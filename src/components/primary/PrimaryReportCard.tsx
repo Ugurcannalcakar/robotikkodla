@@ -1,0 +1,97 @@
+"use client";
+
+import { useState } from "react";
+import { Award, Printer, Star } from "lucide-react";
+
+interface PrimaryReportCardProps {
+  blocksDone: number;
+  numbersDone: number;
+  condDone: number;
+  quizDone: number;
+}
+
+export function PrimaryReportCard({
+  blocksDone,
+  numbersDone,
+  condDone,
+  quizDone,
+}: PrimaryReportCardProps) {
+  const [studentName, setStudentName] = useState("Genç Kodlayıcı");
+
+  const skills = [
+    { name: "Blok Kodlama & Döngüler", score: blocksDone, total: 10, color: "bg-emerald-500" },
+    { name: "Sayısal Örüntü & Kod Matematiği", score: numbersDone, total: 12, color: "bg-indigo-500" },
+    { name: "Koşul (Eğer-İse) Mantığı", score: condDone, total: 10, color: "bg-amber-500" },
+    { name: "Robotik & Algoritma Bilgisi", score: quizDone, total: 10, color: "bg-cyan-500" },
+  ];
+
+  const total = blocksDone + numbersDone + condDone + quizDone;
+  const max = 42;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-semibold text-slate-700">Öğrenci Adı:</label>
+          <input
+            value={studentName}
+            onChange={(e) => setStudentName(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+          />
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+        >
+          <Printer className="h-4 w-4" /> Gelişim Karnesini Yazdır / PDF
+        </button>
+      </div>
+
+      <div className="rounded-3xl border-4 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-8 sm:p-10 shadow-md space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+              robotikkodla.com • İlkokul (7–10 Yaş)
+            </p>
+            <h2 className="text-3xl font-extrabold text-slate-900 mt-1">
+              Blok Kodlama & Robotik Gelişim Karnesi
+            </h2>
+            <p className="text-base font-semibold text-indigo-700 mt-1">
+              Öğrenci: {studentName}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-white font-extrabold shadow-sm">
+            <Award className="h-7 w-7" />
+            <span className="text-xl">{total} / {max}</span>
+            <Star className="h-5 w-5 fill-white" />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {skills.map((s) => {
+            const pct = Math.round((s.score / s.total) * 100);
+            return (
+              <div key={s.name} className="space-y-1.5">
+                <div className="flex justify-between text-sm font-bold text-slate-800">
+                  <span>{s.name}</span>
+                  <span>{s.score} / {s.total} Bölüm ({pct}%)</span>
+                </div>
+                <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className={`h-full rounded-full transition-all ${s.color}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
+          {total >= 32
+            ? "🌟 Müthiş! Artık Ortaokul seviyesindeki Arduino Devre Stüdyosu'na hazırsın!"
+            : total >= 12
+            ? "👏 Harika ilerleme! Döngü ve koşul mantığını çok güzel kavrıyorsun."
+            : "🚀 Harika bir başlangıç! Blok görevleriyle kodlama yolculuğuna başladın."}
+        </div>
+      </div>
+    </div>
+  );
+}

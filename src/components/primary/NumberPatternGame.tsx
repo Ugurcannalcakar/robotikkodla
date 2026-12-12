@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
+
+interface NumPuzzle {
+  id: number;
+  title: string;
+  rule: string;
+  seq: (number | "?")[];
+  options: number[];
+  answer: number;
+}
+
+const PUZZLES: NumPuzzle[] = [
+  { id: 1, title: "1. İkişer Sayma", rule: "Her adımda +2 artıyor", seq: [2, 4, 6, 8, "?"], options: [9, 10, 12], answer: 10 },
+  { id: 2, title: "2. Beşer Sayma", rule: "Her adımda +5 artıyor", seq: [5, 10, 15, 20, "?"], options: [22, 25, 30], answer: 25 },
+  { id: 3, title: "3. Üçer Sayma", rule: "Her adımda +3 artıyor", seq: [3, 6, 9, 12, "?"], options: [14, 15, 18], answer: 15 },
+  { id: 4, title: "4. Geriye Sayma", rule: "Her adımda -2 azalıyor", seq: [20, 18, 16, 14, "?"], options: [10, 12, 13], answer: 12 },
+  { id: 5, title: "5. Onar Sayma", rule: "Her adımda +10 artıyor", seq: [10, 20, 30, 40, "?"], options: [45, 50, 60], answer: 50 },
+  { id: 6, title: "6. İki Katına Çıkma", rule: "Her sayı ×2 oluyor", seq: [1, 2, 4, 8, "?"], options: [12, 14, 16], answer: 16 },
+  { id: 7, title: "7. Dörder Artış", rule: "Her adımda +4 artıyor", seq: [4, 8, 12, 16, "?"], options: [18, 20, 24], answer: 20 },
+  { id: 8, title: "8. Tek Sayılar", rule: "Tek sayılar sırayla gidiyor", seq: [1, 3, 5, 7, "?"], options: [8, 9, 11], answer: 9 },
+  { id: 9, title: "9. Geriye Üçer", rule: "Her adımda -3 azalıyor", seq: [30, 27, 24, 21, "?"], options: [17, 18, 19], answer: 18 },
+  { id: 10, title: "10. Artan Adım", rule: "+1, +2, +3, +4 ekleniyor", seq: [1, 2, 4, 7, "?"], options: [9, 10, 11], answer: 11 },
+  { id: 11, title: "11. Yüzlük Robot", rule: "Her adımda +15 artıyor", seq: [15, 30, 45, 60, "?"], options: [70, 75, 80], answer: 75 },
+  { id: 12, title: "12. Fibonacci Girişi", rule: "Son iki sayıyı topla!", seq: [1, 1, 2, 3, 5, "?"], options: [7, 8, 9], answer: 8 },
+];
+
+interface NumberPatternGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGameProps) {
+  const [idx, setIdx] = useState(0);
+  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const puzzle = PUZZLES[idx];
+
+  const pick = (val: number) => {
+    if (val === puzzle.answer) {
+      setStatus("right");
+      onSolve?.(puzzle.id);
+    } else {
+      setStatus("wrong");
+    }
+  };
+
+  return (
+    <div className="rounded-3xl border border-indigo-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {PUZZLES.map((p, i) => (
+          <button
+            key={p.id}
+            onClick={() => {
+              setIdx(i);
+              setStatus("idle");
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              i === idx
+                ? "border-indigo-500 bg-indigo-100 text-indigo-950"
+                : solvedIds.includes(p.id)
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {solvedIds.includes(p.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {p.title}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-center text-sm font-bold text-indigo-800">
+        İpucu: {puzzle.rule}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-6">
+        {puzzle.seq.map((item, i) => (
+          <div
+            key={i}
+            className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl text-2xl sm:text-3xl font-extrabold ${
+              item === "?"
+                ? "border-4 border-dashed border-indigo-400 bg-indigo-50 text-indigo-700"
+                : "border-2 border-slate-200 bg-white text-slate-900"
+            }`}
+          >
+            {item === "?" && status === "right" ? puzzle.answer : item}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-4">
+        {puzzle.options.map((opt) => (
+          <button
+            key={opt}
+            onClick={() => pick(opt)}
+            className="flex h-20 w-24 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white text-2xl font-extrabold text-slate-900 hover:border-indigo-400 hover:bg-indigo-50 active:scale-95 transition shadow-sm"
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+
+      {status === "right" && (
+        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
+          <span>🎉 Doğru! Kuralı çözdün!</span>
+          {idx < PUZZLES.length - 1 && (
+            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
+              Sonraki →
+            </button>
+          )}
+        </div>
+      )}
+      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Tekrar hesapla! {puzzle.rule}</p>}
+    </div>
+  );
+}

@@ -1,0 +1,108 @@
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2, GitBranch } from "lucide-react";
+
+interface CondScenario {
+  id: number;
+  title: string;
+  rule: string;
+  situation: string;
+  options: string[];
+  answerIdx: number;
+}
+
+const SCENARIOS: CondScenario[] = [
+  { id: 1, title: "1. Yağmur Sensörü", rule: "EĞER yağmur yağıyorsa ŞEMSİYE AÇ, DEĞİLSE GÜNEŞ GÖZLÜĞÜ TAK.", situation: "Şu an dışarıda yağmur yağıyor.", options: ["Şemsiye aç", "Güneş gözlüğü tak", "Uyu"], answerIdx: 0 },
+  { id: 2, title: "2. Park Sensörü", rule: "EĞER mesafe < 20 cm ise DUR, DEĞİLSE İLERİ GİT.", situation: "Sensör 12 cm ölçtü.", options: ["İleri git", "Dur", "Hızlan"], answerIdx: 1 },
+  { id: 3, title: "3. Gece Lambası", rule: "EĞER oda karanlıksa LED'i YAK, DEĞİLSE LED'i SÖNDÜR.", situation: "Güneş doğdu, oda aydınlık.", options: ["LED'i yak", "LED'i söndür", "Bip çal"], answerIdx: 1 },
+  { id: 4, title: "4. Akıllı Klima", rule: "EĞER sıcaklık > 26°C ise FAN AÇ, DEĞİLSE FAN KAPAT.", situation: "Oda sıcaklığı 30°C.", options: ["Fan aç", "Fan kapat", "Işıkları kapat"], answerIdx: 0 },
+  { id: 5, title: "5. Otomatik Kapı", rule: "EĞER biri yaklaşırsa KAPIYI AÇ, DEĞİLSE KAPALI TUT.", situation: "Kimse kapının önünde değil.", options: ["Kapıyı aç", "Kapıyı kapalı tut", "Zil çal"], answerIdx: 1 },
+  { id: 6, title: "6. Robot Pili", rule: "EĞER pil < %20 ise ŞARJA GİT, DEĞİLSE OYNA.", situation: "Robotun pili %15 kaldı.", options: ["Oyna", "Şarja git", "Zıpla"], answerIdx: 1 },
+  { id: 7, title: "7. Trafik Işığı", rule: "EĞER ışık YEŞİL ise GEÇ, DEĞİLSE BEKLE.", situation: "Trafik ışığı kırmızı yanıyor.", options: ["Geç", "Bekle", "Koş"], answerIdx: 1 },
+  { id: 8, title: "8. Çiçek Sulama", rule: "EĞER toprak kuruysa SULA, DEĞİLSE BEKLE.", situation: "Toprak nem sensörü 'KURU' diyor.", options: ["Sula", "Bekle", "Buda"], answerIdx: 0 },
+  { id: 9, title: "9. Skor Kontrolü", rule: "EĞER puan >= 50 ise KUPA VER, DEĞİLSE TEKRAR DENE.", situation: "Öğrencinin puanı 65.", options: ["Kupa ver", "Tekrar dene", "Sıfırla"], answerIdx: 0 },
+  { id: 10, title: "10. Buton Oyunu", rule: "EĞER butona basıldıysa MÜZİK ÇAL, DEĞİLSE SUS.", situation: "Butona kimse basmıyor.", options: ["Müzik çal", "Sus", "Dans et"], answerIdx: 1 },
+];
+
+interface ConditionQuizGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGameProps) {
+  const [idx, setIdx] = useState(0);
+  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const sc = SCENARIOS[idx];
+
+  const pick = (i: number) => {
+    if (i === sc.answerIdx) {
+      setStatus("right");
+      onSolve?.(sc.id);
+    } else {
+      setStatus("wrong");
+    }
+  };
+
+  return (
+    <div className="rounded-3xl border border-amber-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {SCENARIOS.map((s, i) => (
+          <button
+            key={s.id}
+            onClick={() => {
+              setIdx(i);
+              setStatus("idle");
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              i === idx
+                ? "border-amber-500 bg-amber-100 text-amber-950"
+                : solvedIds.includes(s.id)
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {solvedIds.includes(s.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {s.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl bg-slate-900 text-white p-5 space-y-3">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400">
+          <GitBranch className="h-4 w-4" /> KURAL (Koşul)
+        </div>
+        <p className="font-mono text-sm sm:text-base text-cyan-300">{sc.rule}</p>
+        <div className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-amber-100">
+          Durum: {sc.situation}
+        </div>
+      </div>
+
+      <p className="text-center text-sm font-bold text-slate-700">Bu durumda robot ne yapmalı?</p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+        {sc.options.map((opt, i) => (
+          <button
+            key={opt}
+            onClick={() => pick(i)}
+            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-4 text-base font-extrabold text-slate-900 hover:border-amber-400 hover:bg-amber-50 active:scale-95 transition"
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+
+      {status === "right" && (
+        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
+          <span>🎉 Harika mantık!</span>
+          {idx < SCENARIOS.length - 1 && (
+            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
+              Sonraki →
+            </button>
+          )}
+        </div>
+      )}
+      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Kuralı tekrar oku ve bir daha dene!</p>}
+    </div>
+  );
+}

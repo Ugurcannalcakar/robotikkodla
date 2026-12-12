@@ -1,72 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Bot, CheckCircle2, Sparkles } from "lucide-react";
+import { PrimaryHub } from "@/components/primary/PrimaryHub";
 
 export const metadata: Metadata = {
   title: "İlkokul Robotik Kodlama (7–10 Yaş)",
   description:
-    "7-10 yaş ilkokul öğrencileri için hikayeleştirilmiş görsel blok kodlama, temel sensör mantığı ve oyunlaştırılmış algoritma görevleri.",
+    "7-10 yaş ilkokul öğrencileri için Code.org ve Scratch mantığında görsel blok kodlama, döngüler, eğer-ise koşulları, sayısal örüntü, robotik bilgi yarışması ve gelişim karnesi.",
   alternates: { canonical: "/ilkokul" },
 };
 
-const modules = [
-  {
-    title: "1. Hikayeleştirilmiş Blok Kodlama",
-    desc: "Sürükle-bırak bloklarla robot karakteri engellerden geçir, yıldızları topla.",
-    badge: "Algoritma Temelleri",
-  },
-  {
-    title: "2. Koşullar (Eğer-İse) ve Döngüler",
-    desc: "Günlük hayattan örneklerle karar verme ve tekrar eden işlemleri kısaltma.",
-    badge: "Mantıksal Düşünme",
-  },
-  {
-    title: "3. İlk Elektronik: LED & Buzzer",
-    desc: "Trafik lambası ve melodili alarm projeleriyle temel devre mantığına giriş.",
-    badge: "Temel Donanım",
-  },
-];
-
 export default function IlkokulPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-8 sm:p-12">
-        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 mb-4">
+    <div className="mx-auto max-w-7xl px-2.5 py-6 sm:px-6 sm:py-10 lg:px-8 space-y-6 sm:space-y-8">
+      <div className="rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 sm:p-10 print:hidden">
+        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 mb-3">
           <Bot className="h-3.5 w-3.5" />
           7–10 Yaş • İlkokul (1–4. Sınıf)
         </div>
         <h1 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
-          İlkokul İçin Görsel Blok Kodlama ve Robotik
+          Hikayeli Blok Kodlama ve Algoritma Macerası
         </h1>
-        <p className="mt-4 max-w-2xl text-base text-slate-600">
-          Okuma-yazma ile birlikte renkli blokları birleştirerek kendi hikayelerini ve basit robotik sistemlerini kodlayan öğrenciler için oyunlaştırılmış müfredat.
+        <p className="mt-3 max-w-2xl text-base text-slate-600">
+          Görsel bloklarla döngü (tekrarla), koşul (eğer-ise), sayısal örüntü ve robotik mantık görevlerini tamamlayarak yıldızları topla!
         </p>
-        <div className="mt-6">
+
+        <div className="mt-5 flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700">
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Code.org / Scratch Mantığı
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> 42 Benzersiz Görev
+          </span>
           <Link
-            href="/studyo?level=ilkokul"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+            href="/studyo"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-3.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
           >
-            <Sparkles className="h-4 w-4" />
-            İlkokul Stüdyosunu Aç
-            <ArrowRight className="h-4 w-4" />
+            <Sparkles className="h-3.5 w-3.5" /> 4. Sınıf+ Devre Stüdyosuna Göz At <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {modules.map((mod) => (
-          <div key={mod.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 mb-3">
-              {mod.badge}
-            </span>
-            <h2 className="text-lg font-bold text-slate-900">{mod.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{mod.desc}</p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-              <CheckCircle2 className="h-4 w-4" /> Rozet & Puan Destekli
-            </div>
-          </div>
-        ))}
-      </div>
+      <PrimaryHub />
     </div>
   );
 }
