@@ -12,7 +12,11 @@ import {
 } from "@/lib/platformStore";
 
 export function TeacherPortal() {
-  const [data, setData] = useState<PlatformData>({ teachers: [], students: [] });
+  const [data, setData] = useState<PlatformData>({
+    teachers: [],
+    students: [],
+    summerSchool: { enabled: false, defaultWeeks: 4 },
+  });
   const [mode, setMode] = useState<"teacher" | "student">("teacher");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
 

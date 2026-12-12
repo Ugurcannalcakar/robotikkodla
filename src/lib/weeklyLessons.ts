@@ -1,4 +1,4 @@
-import type { TrackId } from "./proceduralEngine";
+import { TOTAL_WEEKS, getDifficultyTier, type TrackId } from "./proceduralEngine";
 
 export interface LessonSlide {
   badge: string;
@@ -102,11 +102,16 @@ const PRIMARY_LESSONS: WeeklyLesson[] = [
   },
 ];
 
-export function getWeeklyLesson(track: TrackId, week: number): WeeklyLesson {
+export function getWeeklyLesson(
+  track: TrackId,
+  week: number,
+  totalWeeks: number = TOTAL_WEEKS
+): WeeklyLesson {
+  const tier = getDifficultyTier(week, totalWeeks);
   if (track === "okul-oncesi") {
-    const exact = PRESCHOOL_LESSONS.find((l) => l.week === week);
-    if (exact) return exact;
-    if (week <= 8) {
+    const exact = PRESCHOOL_LESSONS.find((l) => l.week === tier);
+    if (exact) return { ...exact, week, title: `${week}. Hafta • ${exact.title}` };
+    if (tier <= 8) {
       return {
         week,
         title: `${week}. Hafta • Ters Yön & Daha Uzun Örüntü`,
@@ -130,9 +135,9 @@ export function getWeeklyLesson(track: TrackId, week: number): WeeklyLesson {
     };
   }
 
-  const exact = PRIMARY_LESSONS.find((l) => l.week === week);
-  if (exact) return exact;
-  if (week <= 8) {
+  const exact = PRIMARY_LESSONS.find((l) => l.week === tier);
+  if (exact) return { ...exact, week, title: `${week}. Hafta • ${exact.title}` };
+  if (tier <= 8) {
     return {
       week,
       title: `${week}. Hafta • Orta Seviye Algoritma`,

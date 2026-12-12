@@ -22,14 +22,26 @@ export interface StudentAccount {
   createdAt: string;
 }
 
+export interface SummerSchoolConfig {
+  enabled: boolean;
+  defaultWeeks: number; // 3..8
+}
+
 export interface PlatformData {
   teachers: TeacherAccount[];
   students: StudentAccount[];
+  summerSchool: SummerSchoolConfig;
 }
 
 const STORE_KEY = "rk_platform_store_v1";
 
+const DEFAULT_SUMMER_SCHOOL: SummerSchoolConfig = {
+  enabled: false,
+  defaultWeeks: 4,
+};
+
 const DEFAULT_DATA: PlatformData = {
+  summerSchool: DEFAULT_SUMMER_SCHOOL,
   teachers: [
     {
       id: "t-demo",
@@ -79,6 +91,16 @@ export function loadPlatformData(): PlatformData {
     return {
       teachers: Array.isArray(parsed.teachers) ? parsed.teachers : DEFAULT_DATA.teachers,
       students: Array.isArray(parsed.students) ? parsed.students : DEFAULT_DATA.students,
+      summerSchool:
+        parsed.summerSchool && typeof parsed.summerSchool.enabled === "boolean"
+          ? {
+              enabled: parsed.summerSchool.enabled,
+              defaultWeeks:
+                typeof parsed.summerSchool.defaultWeeks === "number"
+                  ? Math.min(8, Math.max(3, parsed.summerSchool.defaultWeeks))
+                  : 4,
+            }
+          : DEFAULT_SUMMER_SCHOOL,
     };
   } catch {
     return DEFAULT_DATA;

@@ -14,11 +14,13 @@ import {
   Puzzle,
   RefreshCw,
   Sparkles,
+  Sun,
   Trophy,
   X,
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
+import { loadPlatformData } from "@/lib/platformStore";
 import {
   TASKS_PER_WEEK,
   TOTAL_WEEKS,
@@ -28,9 +30,10 @@ import {
 } from "@/lib/proceduralEngine";
 import { getWeeklyLesson } from "@/lib/weeklyLessons";
 
-const BETA_STORAGE_KEY = "rk_weekly_beta_v1";
+const BETA_STORAGE_KEY = "rk_weekly_beta_v2";
 
-type BetaProgress = Record<TrackId, Record<string, number[]>>;
+type ProgramMode = "meb" | "summer";
+type BetaProgress = Record<string, number[]>;
 
 const ACCENT_BADGE: Record<string, string> = {
   amber: "bg-amber-100 text-amber-800 border-amber-200",
@@ -47,6 +50,9 @@ interface WeeklyPlanBetaProps {
 
 export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps) {
   const [track, setTrack] = useState<TrackId>(initialTrack);
+  const [program, setProgram] = useState<ProgramMode>("meb");
+  const [summerEnabled, setSummerEnabled] = useState(false);
+  const [summerWeeks, setSummerWeeks] = useState(4);
   const [week, setWeek] = useState<number>(1);
   const [taskIdx, setTaskIdx] = useState<number>(0);
   const [seedOffset, setSeedOffset] = useState<number>(0);
@@ -58,40 +64,45 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   const [binaryState, setBinaryState] = useState<boolean[]>([]);
   const [coordPick, setCoordPick] = useState<{ x: number; y: number } | null>(null);
 
-  const [progress, setProgress] = useState<BetaProgress>({
-    "okul-oncesi": {},
-    ilkokul: {},
-  });
+  // Memory matching game state
+  const [flippedIds, setFlippedIds] = useState<number[]>([]);
+  const [matchedPairs, setMatchedPairs] = useState<number[]>([]);
+  const [memoryLocked, setMemoryLocked] = useState(false);
+
+  const [progress, setProgress] = useState<BetaProgress>({});
 
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
-      if (t === "okul-oncesi" || t === "ilkokul") {
-        setTrack(t);
-      }
+      if (t === "okul-oncesi" || t === "ilkokul") setTrack(t);
+
+      const store = loadPlatformData();
+      setSummerEnabled(store.summerSchool.enabled);
+      setSummerWeeks(store.summerSchool.defaultWeeks);
+
       const raw = localStorage.getItem(BETA_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<BetaProgress>;
-        setProgress({
-          "okul-oncesi": parsed["okul-oncesi"] || {},
-          ilkokul: parsed.ilkokul || {},
-        });
-      }
+      if (raw) setProgress(JSON.parse(raw) as BetaProgress);
     } catch {
       // ignore
     }
   }, []);
 
+  const totalWeeks = program === "summer" ? summerWeeks : TOTAL_WEEKS;
+  const progressKey = `${track}:${program}:${totalWeeks}:${week}`;
+
   const tasks = useMemo(
-    () => generateWeeklyPlan(track, week, seedOffset),
-    [track, week, seedOffset]
+    () => generateWeeklyPlan(track, week, seedOffset, totalWeeks),
+    [track, week, seedOffset, totalWeeks]
   );
   const task = tasks[taskIdx] || tasks[0];
-  const diff = getDifficultyMeta(week);
-  const lesson = useMemo(() => getWeeklyLesson(track, week), [track, week]);
+  const diff = getDifficultyMeta(week, totalWeeks);
+  const lesson = useMemo(
+    () => getWeeklyLesson(track, week, totalWeeks),
+    [track, week, totalWeeks]
+  );
 
-  const weekDone = progress[track][String(week)] || [];
+  const weekDone = progress[progressKey] || [];
   const allWeekDone = weekDone.length >= tasks.length;
 
   useEffect(() => {
@@ -99,6 +110,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setStatus("idle");
     setShowHint(false);
     setCoordPick(null);
+    setFlippedIds([]);
+    setMatchedPairs([]);
+    setMemoryLocked(false);
     if (task.kind === "binary") {
       setBinaryState(task.bits.map(() => false));
     } else {
@@ -108,14 +122,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   function markTaskDone(idx: number) {
     setProgress((prev) => {
-      const existing = prev[track][String(week)] || [];
+      const existing = prev[progressKey] || [];
       if (existing.includes(idx)) return prev;
       const next: BetaProgress = {
         ...prev,
-        [track]: {
-          ...prev[track],
-          [String(week)]: [...existing, idx],
-        },
+        [progressKey]: [...existing, idx],
       };
       try {
         localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(next));
@@ -162,10 +173,41 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     }
   }
 
+  function handleMemoryFlip(cardId: number) {
+    if (task.kind !== "memory" || memoryLocked) return;
+    const card = task.cards.find((c) => c.id === cardId);
+    if (!card) return;
+    if (matchedPairs.includes(card.pairId) || flippedIds.includes(cardId)) return;
+
+    const nextFlipped = [...flippedIds, cardId];
+    setFlippedIds(nextFlipped);
+
+    if (nextFlipped.length === 2) {
+      const first = task.cards.find((c) => c.id === nextFlipped[0]);
+      const second = task.cards.find((c) => c.id === nextFlipped[1]);
+      if (first && second && first.pairId === second.pairId) {
+        const nextMatched = [...matchedPairs, first.pairId];
+        setMatchedPairs(nextMatched);
+        setFlippedIds([]);
+        const totalPairs = task.cards.length / 2;
+        if (nextMatched.length >= totalPairs) {
+          setStatus("right");
+          markTaskDone(taskIdx);
+        }
+      } else {
+        setMemoryLocked(true);
+        setTimeout(() => {
+          setFlippedIds([]);
+          setMemoryLocked(false);
+        }, 700);
+      }
+    }
+  }
+
   function goNextTask() {
     if (taskIdx < tasks.length - 1) {
       setTaskIdx(taskIdx + 1);
-    } else if (week < TOTAL_WEEKS) {
+    } else if (week < totalWeeks) {
       setWeek(week + 1);
       setTaskIdx(0);
     }
@@ -176,6 +218,12 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setWeek(1);
     setTaskIdx(0);
     setSeedOffset(0);
+  }
+
+  function switchProgram(next: ProgramMode) {
+    setProgram(next);
+    setWeek(1);
+    setTaskIdx(0);
   }
 
   function regenerateWeek() {
@@ -195,13 +243,15 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         <div>
           <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
             <FlaskConical className="h-3.5 w-3.5" />
-            Beta Test Modu • Otomatik Oyun Motoru
+            {program === "summer"
+              ? `Yaz Okulu Modu • ${totalWeeks} Hafta`
+              : `MEB Uyumlu • ${TOTAL_WEEKS} Haftalık Plan`}
           </div>
           <h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-            Haftalık Karma Plan (12 Hafta)
+            Haftalık Karma Plan ({totalWeeks} Hafta × {TASKS_PER_WEEK} Görev)
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-600">
-            Her hafta kolaydan zora giden {TASKS_PER_WEEK} karışık görev üretir. Mevcut 25&apos;erli oyun düzeninize ve yıldızlarınıza hiç dokunulmadı.
+            Eşleştirme dahil genişletilmiş kategori havuzuyla tekrar azaltıldı. Zorluk 1. haftadan {totalWeeks}. haftaya kadar kademeli artar.
           </p>
         </div>
 
@@ -214,8 +264,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         </Link>
       </div>
 
-      {/* Track Switcher + Seed Engine Test Button */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Track Switcher + Summer School Toggle (when enabled from admin) + Engine Test */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
           <button
             onClick={() => switchTrack("okul-oncesi")}
@@ -241,47 +291,111 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </button>
         </div>
 
+        {summerEnabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-amber-200 bg-amber-50 p-1">
+              <button
+                onClick={() => switchProgram("meb")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  program === "meb" ? "bg-slate-900 text-white" : "text-slate-700"
+                }`}
+              >
+                MEB (37 Hafta)
+              </button>
+              <button
+                onClick={() => switchProgram("summer")}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  program === "summer" ? "bg-amber-500 text-white" : "text-amber-800"
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5" />
+                Yaz Okulu
+              </button>
+            </div>
+            {program === "summer" && (
+              <select
+                value={summerWeeks}
+                onChange={(e) => {
+                  setSummerWeeks(Number(e.target.value));
+                  setWeek(1);
+                  setTaskIdx(0);
+                }}
+                className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
+              >
+                {[3, 4, 5, 6, 7, 8].map((w) => (
+                  <option key={w} value={w}>
+                    {w} Haftalık Plan
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         <button
           onClick={regenerateWeek}
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 transition"
-          title="Oyun motorunu test etmek için bu haftanın tüm sorularını yeni tohumla (seed) yeniden üretir"
         >
           <RefreshCw className="h-4 w-4" />
           Farklı Sorular Üret (Set #{seedOffset + 1})
         </button>
       </div>
 
-      {/* Week Selector (scrollable on mobile) */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {Array.from({ length: TOTAL_WEEKS }, (_, i) => i + 1).map((w) => {
-          const doneCount = (progress[track][String(w)] || []).length;
-          const active = w === week;
-          const finished = doneCount >= TASKS_PER_WEEK;
-          return (
-            <button
-              key={w}
-              onClick={() => {
-                setWeek(w);
-                setTaskIdx(0);
-              }}
-              className={`flex shrink-0 flex-col items-center rounded-2xl border px-3.5 py-2 text-xs font-bold transition ${
-                active
-                  ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                  : finished
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              <span className="inline-flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5" />
-                {w}. Hafta
-              </span>
-              <span className={`mt-0.5 text-[10px] ${active ? "text-slate-300" : "text-slate-500"}`}>
-                {finished ? "✓ Tamam" : `${doneCount}/${TASKS_PER_WEEK} görev`}
-              </span>
-            </button>
-          );
-        })}
+      {/* Week Selector (Quick Dropdown + Scrollable Pills) */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 shrink-0 text-slate-500" />
+          <select
+            value={week}
+            onChange={(e) => {
+              setWeek(Number(e.target.value));
+              setTaskIdx(0);
+            }}
+            className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 shadow-sm"
+          >
+            {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((w) => {
+              const key = `${track}:${program}:${totalWeeks}:${w}`;
+              const done = (progress[key] || []).length;
+              const meta = getDifficultyMeta(w, totalWeeks);
+              return (
+                <option key={w} value={w}>
+                  {done >= TASKS_PER_WEEK ? "✓ " : ""}
+                  {w}. Hafta — {meta.label} ({done}/{TASKS_PER_WEEK})
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((w) => {
+            const key = `${track}:${program}:${totalWeeks}:${w}`;
+            const doneCount = (progress[key] || []).length;
+            const active = w === week;
+            const finished = doneCount >= TASKS_PER_WEEK;
+            return (
+              <button
+                key={w}
+                onClick={() => {
+                  setWeek(w);
+                  setTaskIdx(0);
+                }}
+                className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? "border-slate-900 bg-slate-900 text-white shadow-sm"
+                    : finished
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <span>{w}. Hf</span>
+                <span className={`text-[10px] ${active ? "text-slate-300" : "text-slate-500"}`}>
+                  {finished ? "✓" : `${doneCount}/${TASKS_PER_WEEK}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Original Copyright-Free Mini Lesson Cards */}
@@ -289,7 +403,6 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
       {/* Active Task Card */}
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-        {/* Card header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white">
@@ -314,7 +427,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </button>
         </div>
 
-        {/* Compact progress bar + task picker for 24 tasks */}
+        {/* Compact progress bar + task picker */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>Haftalık İlerleme: {weekDone.length}/{tasks.length}</span>
@@ -366,7 +479,6 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
 
-        {/* Prompt */}
         <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 text-center">
           {task.prompt}
         </h2>
@@ -378,9 +490,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               <span
                 key={`${item}-${idx}`}
                 className={`inline-flex items-center justify-center rounded-2xl border-2 border-slate-200 bg-white shadow-sm leading-none ${
-                  track === "okul-oncesi"
+                  track === "okul-oncesi" && item.length <= 6
                     ? "min-w-[5.25rem] h-[5.25rem] sm:min-w-[6.25rem] sm:h-[6.25rem] px-1 text-[3.5rem] sm:text-[4.25rem]"
-                    : "min-w-[3.75rem] h-[3.75rem] sm:min-w-[4.5rem] sm:h-[4.5rem] px-3.5 text-2xl sm:text-3xl font-extrabold text-slate-900"
+                    : "min-w-[3.75rem] h-[3.75rem] sm:min-w-[4.5rem] sm:h-[4.5rem] px-3.5 text-xl sm:text-2xl font-extrabold text-slate-900"
                 }`}
               >
                 {item}
@@ -399,16 +511,15 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         {task.kind === "choice" && (
           <div
             className={`mx-auto grid gap-3 sm:gap-4 ${
-              task.options.length === 3
-                ? "max-w-2xl grid-cols-3"
-                : "max-w-xl grid-cols-2"
+              task.options.length === 3 ? "max-w-2xl grid-cols-3" : "max-w-xl grid-cols-2"
             }`}
           >
             {task.options.map((opt) => {
               const isPicked = pickedValue === opt.value;
               const isRight = isPicked && opt.value === task.correctValue;
               const isWrong = isPicked && opt.value !== task.correctValue;
-              const isEmojiOnly = opt.label.length <= 4 && !/[0-9a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(opt.label);
+              const isEmojiOnly =
+                opt.label.length <= 6 && !/[0-9a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(opt.label);
               return (
                 <button
                   key={opt.value}
@@ -416,7 +527,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   className={`flex flex-col items-center justify-center gap-1 rounded-3xl border-2 font-extrabold shadow-sm transition active:scale-95 ${
                     isEmojiOnly
                       ? "min-h-[7.5rem] sm:min-h-[9rem] px-1 py-3 text-[4rem] sm:text-[5rem] leading-none"
-                      : "min-h-[5rem] sm:min-h-[5.75rem] px-3 py-4 text-xl sm:text-2xl"
+                      : "min-h-[4.75rem] sm:min-h-[5.5rem] px-3 py-4 text-sm sm:text-lg"
                   } ${
                     isRight
                       ? "border-emerald-600 bg-emerald-600 text-white"
@@ -434,17 +545,57 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
 
+        {/* MEMORY / EŞLEŞTİRME GAME */}
+        {task.kind === "memory" && (
+          <div className="space-y-4">
+            <div
+              className={`mx-auto grid gap-3 sm:gap-4 ${
+                task.cards.length <= 6
+                  ? "max-w-md grid-cols-3"
+                  : task.cards.length <= 8
+                    ? "max-w-lg grid-cols-4"
+                    : "max-w-xl grid-cols-4"
+              }`}
+            >
+              {task.cards.map((card) => {
+                const isOpen =
+                  flippedIds.includes(card.id) || matchedPairs.includes(card.pairId);
+                const isMatched = matchedPairs.includes(card.pairId);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => handleMemoryFlip(card.id)}
+                    className={`flex aspect-square items-center justify-center rounded-3xl border-2 text-5xl sm:text-6xl font-extrabold shadow-sm transition active:scale-95 ${
+                      isMatched
+                        ? "border-emerald-500 bg-emerald-50"
+                        : isOpen
+                          ? "border-indigo-400 bg-white"
+                          : "border-indigo-300 bg-gradient-to-br from-indigo-500 to-sky-500 text-white hover:from-indigo-600 hover:to-sky-600"
+                    }`}
+                  >
+                    {isOpen ? card.face : "?"}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-center text-sm font-bold text-slate-600">
+              Eşleşen Çift: {matchedPairs.length} / {task.cards.length / 2}
+            </p>
+          </div>
+        )}
+
         {/* BINARY TASK */}
         {task.kind === "binary" && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
               {task.bits.map((val, i) => {
                 const on = Boolean(binaryState[i]);
                 return (
                   <button
                     key={val}
                     onClick={() => handleToggleBit(i)}
-                    className={`flex h-24 w-16 sm:h-28 sm:w-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 font-extrabold transition active:scale-95 ${
+                    className={`flex h-24 w-14 sm:h-28 sm:w-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 font-extrabold transition active:scale-95 ${
                       on
                         ? "border-amber-500 bg-amber-400 text-slate-900 shadow-lg shadow-amber-300/40"
                         : "border-slate-200 bg-slate-100 text-slate-500 hover:border-slate-300"
@@ -475,7 +626,10 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         {/* COORD TASK */}
         {task.kind === "coord" && (
           <div className="mx-auto max-w-sm">
-            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${task.gridSize}, minmax(0, 1fr))` }}>
+            <div
+              className="grid gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${task.gridSize}, minmax(0, 1fr))` }}
+            >
               {Array.from({ length: task.gridSize * task.gridSize }, (_, idx) => {
                 const rowFromTop = Math.floor(idx / task.gridSize);
                 const x = (idx % task.gridSize) + 1;
@@ -503,7 +657,6 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
 
-        {/* Feedback Banner */}
         {status === "wrong" && (
           <FeedbackBanner status="wrong" message="Yanlış! Tekrar deneyelim." />
         )}
@@ -515,14 +668,13 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             nextLabel={
               taskIdx < tasks.length - 1
                 ? "Sonraki Görev"
-                : week < TOTAL_WEEKS
+                : week < totalWeeks
                   ? `${week + 1}. Haftaya Geç`
                   : "Tamamlandı!"
             }
           />
         )}
 
-        {/* Week Completed Card */}
         {allWeekDone && (
           <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-5 sm:flex-row">
             <div className="flex items-center gap-3">
@@ -534,11 +686,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   {week}. Hafta Tamamlandı!
                 </p>
                 <p className="text-xs text-slate-600">
-                  Harika gidiyorsun. İstersen sonraki haftaya geç veya yeni sorular üret.
+                  Harika gidiyorsun. Sonraki haftaya geçebilir veya yeni set üretebilirsin.
                 </p>
               </div>
             </div>
-            {week < TOTAL_WEEKS && (
+            {week < totalWeeks && (
               <button
                 onClick={() => {
                   setWeek(week + 1);
@@ -555,10 +707,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         )}
       </div>
 
-      {/* Footer note */}
       <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
         <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-        Bu deneme sayfası mevcut oyunlardan tamamen bağımsızdır. Beğenmezseniz kolayca kaldırabiliriz.
+        Bu deneme sayfası mevcut oyunlardan bağımsızdır. Yaz Okulu modülü gizli yönetim panelinden açılıp kapatılabilir.
       </div>
     </div>
   );

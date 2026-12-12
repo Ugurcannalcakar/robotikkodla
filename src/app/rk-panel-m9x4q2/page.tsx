@@ -28,7 +28,11 @@ export default function PrivateAdminPage() {
   const [authError, setAuthError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [data, setData] = useState<PlatformData>({ teachers: [], students: [] });
+  const [data, setData] = useState<PlatformData>({
+    teachers: [],
+    students: [],
+    summerSchool: { enabled: false, defaultWeeks: 4 },
+  });
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"teachers" | "students">("teachers");
 
@@ -133,8 +137,8 @@ export default function PrivateAdminPage() {
   function handleDeleteTeacher(id: string) {
     if (!window.confirm("Bu öğretmeni silmek istediğinize emin misiniz?")) return;
     const next: PlatformData = {
+      ...data,
       teachers: data.teachers.filter((t) => t.id !== id),
-      students: data.students,
     };
     updateStore(next);
   }
@@ -164,7 +168,7 @@ export default function PrivateAdminPage() {
   function handleDeleteStudent(id: string) {
     if (!window.confirm("Bu öğrenciyi silmek istediğinize emin misiniz?")) return;
     const next: PlatformData = {
-      teachers: data.teachers,
+      ...data,
       students: data.students.filter((s) => s.id !== id),
     };
     updateStore(next);
@@ -293,6 +297,58 @@ export default function PrivateAdminPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold text-slate-500">Aktif Oyun / Görev</p>
           <p className="mt-1 text-3xl font-extrabold text-indigo-600">525</p>
+        </div>
+      </div>
+
+      {/* Yaz Okulu Kontrolü */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">
+            ☀️ Yaz Okulu Modülü (İsteğe Bağlı)
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-600">
+            Aktif edildiğinde <code>/haftalik-plan</code> sayfasında <strong>Yaz Okulu (3–8 Hafta)</strong> seçeneği görünür ve öğretmenler kendi hafta sayısını seçebilir.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={data.summerSchool.defaultWeeks}
+            onChange={(e) =>
+              updateStore({
+                ...data,
+                summerSchool: {
+                  ...data.summerSchool,
+                  defaultWeeks: Number(e.target.value),
+                },
+              })
+            }
+            className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
+          >
+            {[3, 4, 5, 6, 7, 8].map((w) => (
+              <option key={w} value={w}>
+                Varsayılan: {w} Hafta
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() =>
+              updateStore({
+                ...data,
+                summerSchool: {
+                  ...data.summerSchool,
+                  enabled: !data.summerSchool.enabled,
+                },
+              })
+            }
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-sm transition ${
+              data.summerSchool.enabled
+                ? "bg-emerald-600 hover:bg-emerald-700"
+                : "bg-slate-700 hover:bg-slate-800"
+            }`}
+          >
+            {data.summerSchool.enabled ? "Aktif (Kapat)" : "Pasif (Aktif Et)"}
+          </button>
         </div>
       </div>
 
