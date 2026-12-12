@@ -20,137 +20,51 @@ interface SortGame {
   items: SortItem[];
 }
 
-const BASE_SORT_GAMES: SortGame[] = [
-  {
-    id: 1,
-    title: "1. Meyve mi, Sebze mi?",
-    labelA: "Meyve",
-    labelB: "Sebze",
-    emojiA: "🍎",
-    emojiB: "🥦",
-    items: [
-      { emoji: "🍓", label: "Çilek", group: "A" },
-      { emoji: "🥕", label: "Havuç", group: "B" },
-      { emoji: "🍌", label: "Muz", group: "A" },
-      { emoji: "🌽", label: "Mısır", group: "B" },
-    ],
-  },
-  {
-    id: 2,
-    title: "2. Uçan mı, Yüzen mi?",
-    labelA: "Uçar",
-    labelB: "Yüzer",
-    emojiA: "☁️",
-    emojiB: "🌊",
-    items: [
-      { emoji: "✈️", label: "Uçak", group: "A" },
-      { emoji: "🚢", label: "Gemi", group: "B" },
-      { emoji: "🦅", label: "Kartal", group: "A" },
-      { emoji: "🐠", label: "Balık", group: "B" },
-    ],
-  },
-  {
-    id: 3,
-    title: "3. Sıcak mı, Soğuk mu?",
-    labelA: "Sıcak",
-    labelB: "Soğuk",
-    emojiA: "🔥",
-    emojiB: "❄️",
-    items: [
-      { emoji: "☀️", label: "Güneş", group: "A" },
-      { emoji: "🍦", label: "Dondurma", group: "B" },
-      { emoji: "🍵", label: "Sıcak Çay", group: "A" },
-      { emoji: "⛄", label: "Kardan Adam", group: "B" },
-    ],
-  },
-  {
-    id: 4,
-    title: "4. Gündüz mü, Gece mi?",
-    labelA: "Gündüz",
-    labelB: "Gece",
-    emojiA: "🌞",
-    emojiB: "🌙",
-    items: [
-      { emoji: "🕶️", label: "Güneş Gözlüğü", group: "A" },
-      { emoji: "⭐", label: "Yıldız", group: "B" },
-      { emoji: "🌈", label: "Gökkuşağı", group: "A" },
-      { emoji: "🦉", label: "Baykuş", group: "B" },
-    ],
-  },
-  {
-    id: 5,
-    title: "5. Karada mı, Denizde mi?",
-    labelA: "Karada",
-    labelB: "Denizde",
-    emojiA: "🌳",
-    emojiB: "🌊",
-    items: [
-      { emoji: "🦁", label: "Aslan", group: "A" },
-      { emoji: "🐳", label: "Balina", group: "B" },
-      { emoji: "🐘", label: "Fil", group: "A" },
-      { emoji: "🐙", label: "Ahtapot", group: "B" },
-    ],
-  },
-  {
-    id: 6,
-    title: "6. Tatlı mı, Ekşi mi?",
-    labelA: "Tatlı",
-    labelB: "Ekşi",
-    emojiA: "🍬",
-    emojiB: "🍋",
-    items: [
-      { emoji: "🍰", label: "Pasta", group: "A" },
-      { emoji: "🍋", label: "Limon", group: "B" },
-      { emoji: "🍯", label: "Bal", group: "A" },
-      { emoji: "🥝", label: "Kivi", group: "B" },
-    ],
-  },
-  {
-    id: 7,
-    title: "7. Kış mı, Yaz mı?",
-    labelA: "Kış",
-    labelB: "Yaz",
-    emojiA: "❄️",
-    emojiB: "☀️",
-    items: [
-      { emoji: "🧤", label: "Eldiven", group: "A" },
-      { emoji: "🩳", label: "Şort", group: "B" },
-      { emoji: "🧣", label: "Atkı", group: "A" },
-      { emoji: "🏖️", label: "Plaj", group: "B" },
-    ],
-  },
-  {
-    id: 8,
-    title: "8. Canlı mı, Robotik mi?",
-    labelA: "Canlı",
-    labelB: "Robotik",
-    emojiA: "🌱",
-    emojiB: "🤖",
-    items: [
-      { emoji: "🐱", label: "Kedi", group: "A" },
-      { emoji: "🤖", label: "Robot", group: "B" },
-      { emoji: "🌻", label: "Çiçek", group: "A" },
-      { emoji: "🔋", label: "Pil", group: "B" },
-    ],
-  },
-];
-
-const EXTRA_SORT_GAMES: SortGame[] = Array.from({ length: 17 }, (_, i) => {
-  const id = 9 + i;
-  const tpl = BASE_SORT_GAMES[i % BASE_SORT_GAMES.length];
-  return { ...tpl, id, title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")}` };
+const mk = (
+  id: number,
+  title: string,
+  labelA: string,
+  emojiA: string,
+  labelB: string,
+  emojiB: string,
+  items: [string, string, "A" | "B"][]
+): SortGame => ({
+  id,
+  title: `${id}. ${title}`,
+  labelA,
+  emojiA,
+  labelB,
+  emojiB,
+  items: items.map(([emoji, label, group]) => ({ emoji, label, group })),
 });
 
-const GAMES: SortGame[] = [...BASE_SORT_GAMES, ...EXTRA_SORT_GAMES];
-
-function speak(text: string) {
-  speakTr(text);
-}
-
-interface SortingGameProps {
-  solvedIds?: number[];
-  onSolve?: (id: number) => void;
-}
+const GAMES: SortGame[] = [
+  mk(1, "Meyve / Sebze", "Meyve", "🍎", "Sebze", "🥦", [["🍓", "Çilek", "A"], ["🥕", "Havuç", "B"], ["🍌", "Muz", "A"], ["🌽", "Mısır", "B"]]),
+  mk(2, "Uçan / Yüzen", "Uçar", "☁️", "Yüzer", "🌊", [["✈️", "Uçak", "A"], ["🚢", "Gemi", "B"], ["🦅", "Kartal", "A"], ["🐠", "Balık", "B"]]),
+  mk(3, "Sıcak / Soğuk", "Sıcak", "🔥", "Soğuk", "❄️", [["☀️", "Güneş", "A"], ["🍦", "Dondurma", "B"], ["🍵", "Çay", "A"], ["⛄", "Kardan Adam", "B"]]),
+  mk(4, "Gündüz / Gece", "Gündüz", "🌞", "Gece", "🌙", [["🕶️", "Gözlük", "A"], ["⭐", "Yıldız", "B"], ["🌈", "Gökkuşağı", "A"], ["🦉", "Baykuş", "B"]]),
+  mk(5, "Kara / Deniz", "Karada", "🌳", "Denizde", "🌊", [["🦁", "Aslan", "A"], ["🐳", "Balina", "B"], ["🐘", "Fil", "A"], ["🐙", "Ahtapot", "B"]]),
+  mk(6, "Tatlı / Ekşi", "Tatlı", "🍬", "Ekşi", "🍋", [["🍰", "Pasta", "A"], ["🍋", "Limon", "B"], ["🍯", "Bal", "A"], ["🥝", "Kivi", "B"]]),
+  mk(7, "Kış / Yaz", "Kış", "❄️", "Yaz", "☀️", [["🧤", "Eldiven", "A"], ["🩳", "Şort", "B"], ["🧣", "Atkı", "A"], ["🏖️", "Plaj", "B"]]),
+  mk(8, "Canlı / Robotik", "Canlı", "🌱", "Robotik", "🤖", [["🐱", "Kedi", "A"], ["🤖", "Robot", "B"], ["🌻", "Çiçek", "A"], ["🔋", "Pil", "B"]]),
+  mk(9, "Yuvarlak / Köşeli", "Yuvarlak", "⚪", "Köşeli", "🟦", [["⚽", "Top", "A"], ["📦", "Kutu", "B"], ["🍊", "Portakal", "A"], ["📚", "Kitap", "B"]]),
+  mk(10, "Hızlı / Yavaş", "Hızlı", "⚡", "Yavaş", "🐢", [["🚀", "Roket", "A"], ["🐌", "Salyangoz", "B"], ["🐆", "Çita", "A"], ["🐢", "Kaplumbağa", "B"]]),
+  mk(11, "Sesli / Sessiz", "Sesli", "🔊", "Sessiz", "🤫", [["🥁", "Davul", "A"], ["📖", "Kitap", "B"], ["🎸", "Gitar", "A"], ["🛏️", "Yastık", "B"]]),
+  mk(12, "Büyük / Küçük", "Büyük", "🐘", "Küçük", "🐜", [["🐳", "Balina", "A"], ["🐝", "Arı", "B"], ["🏠", "Ev", "A"], ["🐞", "Uğur Böceği", "B"]]),
+  mk(13, "Mutfak / Okul", "Mutfak", "🍳", "Okul", "🎒", [["🥄", "Kaşık", "A"], ["✏️", "Kalem", "B"], ["🍽️", "Tabak", "A"], ["📏", "Cetvel", "B"]]),
+  mk(14, "Doğal / Yapay", "Doğal", "🌲", "Yapay", "💻", [["🍎", "Elma", "A"], ["📱", "Telefon", "B"], ["🌊", "Deniz", "A"], ["🚗", "Araba", "B"]]),
+  mk(15, "Yerde / Havada", "Yerde", "🛣️", "Havada", "☁️", [["🚂", "Tren", "A"], ["🚁", "Helikopter", "B"], ["🚲", "Bisiklet", "A"], ["🎈", "Balon", "B"]]),
+  mk(16, "Sağlıklı / Abur Cubur", "Sağlıklı", "🥗", "Abur Cubur", "🍟", [["🥦", "Brokoli", "A"], ["🍩", "Donut", "B"], ["🍎", "Elma", "A"], ["🍭", "Şeker", "B"]]),
+  mk(17, "Işık Verir / Vermez", "Işıklı", "💡", "Işıksız", "🧱", [["☀️", "Güneş", "A"], ["🪑", "Sandalye", "B"], ["🔦", "Fener", "A"], ["🧤", "Eldiven", "B"]]),
+  mk(18, "Islak / Kuru", "Islak", "💧", "Kuru", "🏜️", [["🌧️", "Yağmur", "A"], ["🍞", "Ekmek", "B"], ["🏊", "Havuz", "A"], ["📄", "Kağıt", "B"]]),
+  mk(19, "Sert / Yumuşak", "Sert", "🧱", "Yumuşak", "🧸", [["🔨", "Çekiç", "A"], ["☁️", "Bulut", "B"], ["🔑", "Anahtar", "A"], ["🛏️", "Yastık", "B"]]),
+  mk(20, "Kırmızı / Mavi", "Kırmızı", "🔴", "Mavi", "🔵", [["🍓", "Çilek", "A"], ["🐳", "Balina", "B"], ["❤️", "Kalp", "A"], ["🧊", "Buz", "B"]]),
+  mk(21, "Yüzgeçli / Kanatlı", "Yüzgeçli", "🐠", "Kanatlı", "🦅", [["🐬", "Yunus", "A"], ["🦋", "Kelebek", "B"], ["🦈", "Köpek Balığı", "A"], ["🦉", "Baykuş", "B"]]),
+  mk(22, "Pilli / Pillsiz", "Pilli", "🔋", "Pilsiz", "🧸", [["💻", "Laptop", "A"], ["📚", "Kitap", "B"], ["🔦", "Fener", "A"], ["🪑", "Sandalye", "B"]]),
+  mk(23, "Ağaç / Çiçek", "Ağaç", "🌳", "Çiçek", "🌸", [["🌲", "Çam", "A"], ["🌹", "Gül", "B"], ["🌴", "Palmiye", "A"], ["🌻", "Ayçiçeği", "B"]]),
+  mk(24, "Müzik / Spor", "Müzik", "🎵", "Spor", "⚽", [["🎹", "Piyano", "A"], ["🏀", "Basketbol", "B"], ["🎺", "Trompet", "A"], ["🎾", "Tenis", "B"]]),
+  mk(25, "Sensör / Motor", "Algılar", "👀", "Hareket Eder", "⚙️", [["📷", "Kamera", "A"], ["🚀", "Roket", "B"], ["🎤", "Mikrofon", "A"], ["🚗", "Araba", "B"]]),
+];
 
 function shuffleItems<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -159,6 +73,11 @@ function shuffleItems<T>(arr: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+interface SortingGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
 }
 
 export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
@@ -182,31 +101,31 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
     if (!current) return;
     if (current.group === group) {
       setFeedback("right");
-      speak("Doğru sepete koydun!");
+      speakTr("Doğru sepete koydun!");
       const nextIdx = itemIdx + 1;
       setTimeout(() => {
         setItemIdx(nextIdx);
         setFeedback("idle");
         if (nextIdx >= items.length) {
-          speak("Hepsini doğru ayırdın, harikasın!");
+          speakTr("Hepsini doğru ayırdın, harikasın!");
           onSolve?.(game.id);
         }
       }, 450);
     } else {
       setFeedback("wrong");
-      speak("Bu diğer sepete ait, tekrar dene!");
+      speakTr("Bu diğer sepete ait, tekrar dene!");
     }
   };
 
   return (
-    <div className="rounded-3xl border border-rose-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-rose-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {GAMES.map((g, i) => (
             <button
               key={g.id}
               onClick={() => selectGame(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-rose-500 bg-rose-100 text-rose-950"
                   : solvedIds.includes(g.id)
@@ -220,7 +139,7 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
           ))}
         </div>
         <button
-          onClick={() => speak(current ? `${current.label} hangi sepete gitmeli?` : "Harikasın!")}
+          onClick={() => speakTr(current ? `${current.label} hangi sepete gitmeli?` : "Harikasın!")}
           className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800"
         >
           <Volume2 className="h-3.5 w-3.5" /> Dinle
@@ -232,7 +151,7 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
           <div className="flex flex-col items-center rounded-3xl border-4 border-slate-200 bg-slate-50 px-12 py-6 shadow-sm">
             <span className="text-7xl">{current.emoji}</span>
             <span className="mt-2 text-lg font-extrabold text-slate-900">{current.label}</span>
-            <span className="text-xs text-slate-500">{itemIdx + 1} / {game.items.length}</span>
+            <span className="text-xs text-slate-500">{itemIdx + 1} / {items.length}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4 w-full max-w-lg">

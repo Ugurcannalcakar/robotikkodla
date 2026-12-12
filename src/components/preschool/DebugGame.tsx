@@ -65,7 +65,15 @@ const BASE_DEBUG_LEVELS: DebugLevel[] = [
   },
 ];
 
-const EXTRA_DEBUG_LEVELS: DebugLevel[] = Array.from({ length: 19 }, (_, i) => {
+const DEBUG_TITLES = [
+  "7. Kayıp Yıldız", "8. Duvarı Aş", "9. Hızlı Dönüş", "10. Orman Patikası",
+  "11. Gizli Tünel", "12. Çıkmaz Sokak", "13. Kıvrımlı Yol", "14. Uzay Rotası",
+  "15. Köprüden Geç", "16. Ters Rüzgar", "17. İkili Engel", "18. Şehir Turu",
+  "19. Geri Dönme", "20. Yüksek Tepe", "21. Dar Geçit", "22. Gece Devriyesi",
+  "23. Kristal Avı", "24. Süper Tamir", "25. Büyük Final",
+];
+
+const EXTRA_DEBUG_LEVELS: DebugLevel[] = DEBUG_TITLES.map((title, i) => {
   const id = 7 + i;
   const templates: Omit<DebugLevel, "id" | "title">[] = [
     { start: { x: 0, y: 2 }, target: { x: 2, y: 0 }, obstacles: [{ x: 1, y: 2 }], buggy: ["UP", "RIGHT", "DOWN", "RIGHT"] },
@@ -73,9 +81,10 @@ const EXTRA_DEBUG_LEVELS: DebugLevel[] = Array.from({ length: 19 }, (_, i) => {
     { start: { x: 1, y: 3 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 3 }], buggy: ["UP", "RIGHT", "UP", "DOWN"] },
     { start: { x: 0, y: 1 }, target: { x: 2, y: 3 }, obstacles: [{ x: 0, y: 3 }], buggy: ["RIGHT", "DOWN", "UP", "RIGHT"] },
     { start: { x: 3, y: 0 }, target: { x: 1, y: 2 }, obstacles: [{ x: 3, y: 2 }], buggy: ["LEFT", "DOWN", "DOWN", "RIGHT"] },
+    { start: { x: 0, y: 3 }, target: { x: 3, y: 2 }, obstacles: [{ x: 1, y: 3 }, { x: 2, y: 1 }], buggy: ["UP", "RIGHT", "UP", "RIGHT"] },
   ];
   const tpl = templates[i % templates.length];
-  return { id, title: `${id}. Hata Görevi`, ...tpl };
+  return { id, title, ...tpl };
 });
 
 const DEBUG_LEVELS: DebugLevel[] = [...BASE_DEBUG_LEVELS, ...EXTRA_DEBUG_LEVELS];

@@ -12,75 +12,33 @@ interface PartQuiz {
   options: { emoji: string; label: string; isCorrect: boolean }[];
 }
 
-const BASE_QUIZZES: PartQuiz[] = [
-  {
-    id: 1,
-    title: "1. Robotun Enerjisi",
-    question: "Robot çalışmak için enerjisini hangisinden alır?",
-    hint: "Tıpkı oyuncak arabanın içindeki gibi!",
-    options: [
-      { emoji: "🔋", label: "Pil", isCorrect: true },
-      { emoji: "🍎", label: "Elma", isCorrect: false },
-      { emoji: "🪑", label: "Sandalye", isCorrect: false },
-    ],
-  },
-  {
-    id: 2,
-    title: "2. Robotun Hareketi",
-    question: "Robot ileri ve geri gitmek için hangisini kullanır?",
-    hint: "Dönerek robotu hareket ettirir!",
-    options: [
-      { emoji: "📚", label: "Kitap", isCorrect: false },
-      { emoji: "⚙️", label: "Tekerlek / Motor", isCorrect: true },
-      { emoji: "🎈", label: "Balon", isCorrect: false },
-    ],
-  },
-  {
-    id: 3,
-    title: "3. Robotun Gözleri",
-    question: "Robot önündeki engeli hangisiyle görür?",
-    hint: "Uzaklığı ölçen akıllı sensör!",
-    options: [
-      { emoji: "👀", label: "Mesafe Sensörü", isCorrect: true },
-      { emoji: "🧦", label: "Çorap", isCorrect: false },
-      { emoji: "🥄", label: "Kaşık", isCorrect: false },
-    ],
-  },
-  {
-    id: 4,
-    title: "4. Robotun Işığı",
-    question: "Robot renkli ışık yakmak için hangisini kullanır?",
-    hint: "Küçük renkli ampule benzer!",
-    options: [
-      { emoji: "✏️", label: "Kalem", isCorrect: false },
-      { emoji: "💡", label: "LED Işık", isCorrect: true },
-      { emoji: "🧤", label: "Eldiven", isCorrect: false },
-    ],
-  },
-  {
-    id: 5,
-    title: "5. Robotun Sesi",
-    question: "Robot 'bip bip' diye ses çıkarmak için hangisini kullanır?",
-    hint: "Müzik ve uyarı sesi verir!",
-    options: [
-      { emoji: "🔊", label: "Hoparlör (Buzzer)", isCorrect: true },
-      { emoji: "🍉", label: "Karpuz", isCorrect: false },
-      { emoji: "🛏️", label: "Yastık", isCorrect: false },
-    ],
-  },
+const QUIZZES: PartQuiz[] = [
+  { id: 1, title: "1. Robotun Enerjisi", question: "Robot çalışmak için enerjisini hangisinden alır?", hint: "Tıpkı oyuncak arabanın içindeki gibi!", options: [{ emoji: "🔋", label: "Pil", isCorrect: true }, { emoji: "🍎", label: "Elma", isCorrect: false }, { emoji: "🪑", label: "Sandalye", isCorrect: false }] },
+  { id: 2, title: "2. Robotun Hareketi", question: "Robot ileri ve geri gitmek için hangisini kullanır?", hint: "Dönerek robotu hareket ettirir!", options: [{ emoji: "📚", label: "Kitap", isCorrect: false }, { emoji: "⚙️", label: "Tekerlek / Motor", isCorrect: true }, { emoji: "🎈", label: "Balon", isCorrect: false }] },
+  { id: 3, title: "3. Robotun Gözleri", question: "Robot önündeki engeli hangisiyle görür?", hint: "Uzaklığı ölçen akıllı sensör!", options: [{ emoji: "👀", label: "Mesafe Sensörü", isCorrect: true }, { emoji: "🧦", label: "Çorap", isCorrect: false }, { emoji: "🥄", label: "Kaşık", isCorrect: false }] },
+  { id: 4, title: "4. Robotun Işığı", question: "Robot renkli ışık yakmak için hangisini kullanır?", hint: "Küçük renkli ampule benzer!", options: [{ emoji: "✏️", label: "Kalem", isCorrect: false }, { emoji: "💡", label: "LED Işık", isCorrect: true }, { emoji: "🧤", label: "Eldiven", isCorrect: false }] },
+  { id: 5, title: "5. Robotun Sesi", question: "Robot 'bip bip' diye ses çıkarmak için hangisini kullanır?", hint: "Müzik ve uyarı sesi verir!", options: [{ emoji: "🔊", label: "Hoparlör", isCorrect: true }, { emoji: "🍉", label: "Karpuz", isCorrect: false }, { emoji: "🛏️", label: "Yastık", isCorrect: false }] },
+  { id: 6, title: "6. Robotun Beyni", question: "Robot komutları hangisiyle düşünüp uygular?", hint: "İçinde kodlar saklanan küçük kart!", options: [{ emoji: "🍞", label: "Ekmek", isCorrect: false }, { emoji: "🧠", label: "Kontrol Kartı", isCorrect: true }, { emoji: "🎩", label: "Şapka", isCorrect: false }] },
+  { id: 7, title: "7. Elektrik Taşıyan", question: "Robotun parçalarını birbirine hangisi bağlar?", hint: "İnce ve renkli ipler gibidir!", options: [{ emoji: "🔌", label: "Kablo", isCorrect: true }, { emoji: "🍌", label: "Muz", isCorrect: false }, { emoji: "🧸", label: "Ayıcık", isCorrect: false }] },
+  { id: 8, title: "8. Açma / Kapama", question: "Robotu başlatmak için hangisine basarız?", hint: "Parmağımızla bastığımız düğme!", options: [{ emoji: "🌸", label: "Çiçek", isCorrect: false }, { emoji: "🔘", label: "Buton", isCorrect: true }, { emoji: "🧀", label: "Peynir", isCorrect: false }] },
+  { id: 9, title: "9. Robotun Ekranı", question: "Robot yazıları veya gülen yüzü nerede gösterir?", hint: "Televizyon gibi parlar!", options: [{ emoji: "🖥️", label: "Ekran", isCorrect: true }, { emoji: "🥕", label: "Havuç", isCorrect: false }, { emoji: "👟", label: "Ayakkabı", isCorrect: false }] },
+  { id: 10, title: "10. Güneşle Şarj", question: "Doğa dostu robot enerjisini hangisinden alabilir?", hint: "Gökyüzünde parlayan büyük ışık!", options: [{ emoji: "❄️", label: "Kar Tanesi", isCorrect: false }, { emoji: "☀️", label: "Güneş Paneli", isCorrect: true }, { emoji: "🍩", label: "Donut", isCorrect: false }] },
+  { id: 11, title: "11. Sıcaklık Ölçer", question: "Robot odanın sıcak mı soğuk mu olduğunu nasıl anlar?", hint: "Havanın ısısını ölçer!", options: [{ emoji: "🌡️", label: "Sıcaklık Sensörü", isCorrect: true }, { emoji: "🎸", label: "Gitar", isCorrect: false }, { emoji: "🍪", label: "Kurabiye", isCorrect: false }] },
+  { id: 12, title: "12. Robotun Kolu", question: "Robot kutu veya oyuncak tutmak için hangisini kullanır?", hint: "Açılıp kapanan parmak gibi!", options: [{ emoji: "🍦", label: "Dondurma", isCorrect: false }, { emoji: "🦾", label: "Robot Kol", isCorrect: true }, { emoji: "☁️", label: "Bulut", isCorrect: false }] },
+  { id: 13, title: "13. Uzaktan Kumanda", question: "Robotu oturduğumuz yerden hangisiyle yönetiriz?", hint: "Üzerinde yön tuşları olan cihaz!", options: [{ emoji: "🎮", label: "Kumanda", isCorrect: true }, { emoji: "🥒", label: "Salatalık", isCorrect: false }, { emoji: "🧣", label: "Atkı", isCorrect: false }] },
+  { id: 14, title: "14. Kod Yazma Yeri", question: "Robota görevleri hangi araçla yazarız?", hint: "Ekranı ve klavyesi vardır!", options: [{ emoji: "🚲", label: "Bisiklet", isCorrect: false }, { emoji: "💻", label: "Bilgisayar", isCorrect: true }, { emoji: "🍰", label: "Pasta", isCorrect: false }] },
+  { id: 15, title: "15. Robotun Şarjı", question: "Robotun pili bitince onu neyle doldururuz?", hint: "Prize takılan kablo!", options: [{ emoji: "🔌", label: "Şarj Kablosu", isCorrect: true }, { emoji: "🍕", label: "Pizza", isCorrect: false }, { emoji: "🦋", label: "Kelebek", isCorrect: false }] },
+  { id: 16, title: "16. Uçan Robot", question: "Gökyüzünde uçan küçük robotlara ne denir?", hint: "Pervaneleri dönerek havalanır!", options: [{ emoji: "🐢", label: "Kaplumbağa", isCorrect: false }, { emoji: "🚁", label: "Dron", isCorrect: true }, { emoji: "🥔", label: "Patates", isCorrect: false }] },
+  { id: 17, title: "17. Işığı Fark Eden", question: "Robot karanlık olduğunu nasıl anlar?", hint: "Işık gelince değerini değiştirir!", options: [{ emoji: "🔦", label: "Işık Sensörü", isCorrect: true }, { emoji: "🍇", label: "Üzüm", isCorrect: false }, { emoji: "🪑", label: "Masa", isCorrect: false }] },
+  { id: 18, title: "18. Uzay Robotu", question: "Başka gezegenlerde dolaşan robota ne denir?", hint: "Mars'a giden tekerlekli kaşif!", options: [{ emoji: "🐟", label: "Balık", isCorrect: false }, { emoji: "🚀", label: "Uzay Aracı", isCorrect: true }, { emoji: "🍭", label: "Şeker", isCorrect: false }] },
+  { id: 19, title: "19. Robotun Kulağı", question: "Robot bizim sesimizi hangisiyle duyar?", hint: "Şarkı söylerken kullandığımız alet!", options: [{ emoji: "🎤", label: "Mikrofon", isCorrect: true }, { emoji: "🧤", label: "Eldiven", isCorrect: false }, { emoji: "🍊", label: "Portakal", isCorrect: false }] },
+  { id: 20, title: "20. Akıllı Saat", question: "Kolumuzda adımımızı sayan küçük bilgisayar hangisidir?", hint: "Saati de gösterir!", options: [{ emoji: "🍇", label: "Üzüm", isCorrect: false }, { emoji: "⌚", label: "Akıllı Saat", isCorrect: true }, { emoji: "🥄", label: "Kaşık", isCorrect: false }] },
+  { id: 21, title: "21. Fotoğraf Çeken", question: "Robot etrafındaki renkleri hangi parçayla çeker?", hint: "Fotoğraf makinesi gibidir!", options: [{ emoji: "📷", label: "Kamera", isCorrect: true }, { emoji: "🍞", label: "Ekmek", isCorrect: false }, { emoji: "🧦", label: "Çorap", isCorrect: false }] },
+  { id: 22, title: "22. Temizlik Robotu", question: "Evde kendi kendine yerleri süpüren araç hangisidir?", hint: "Yuvarlak ve tekerleklidir!", options: [{ emoji: "🎸", label: "Gitar", isCorrect: false }, { emoji: "🧹", label: "Robot Süpürge", isCorrect: true }, { emoji: "🍌", label: "Muz", isCorrect: false }] },
+  { id: 23, title: "23. Mıknatıs Gücü", question: "Metal parçaları kendine çeken şey nedir?", hint: "Buzdolabına yapışan taş!", options: [{ emoji: "🧲", label: "Mıknatıs", isCorrect: true }, { emoji: "🍉", label: "Karpuz", isCorrect: false }, { emoji: "🎈", label: "Balon", isCorrect: false }] },
+  { id: 24, title: "24. Çarklı Sistem", question: "Motorun dönüşünü tekerleğe hangisi aktarır?", hint: "Dişli yuvarlak parça!", options: [{ emoji: "🍩", label: "Simit", isCorrect: false }, { emoji: "⚙️", label: "Dişli Çark", isCorrect: true }, { emoji: "🌸", label: "Çiçek", isCorrect: false }] },
+  { id: 25, title: "25. Robot Ustası", question: "Kendi robotunu tasarlayan kişiye ne denir?", hint: "Yeni icatlar yapan bilim insanı!", options: [{ emoji: "🧑‍🔬", label: "Mühendis", isCorrect: true }, { emoji: "🐸", label: "Kurbağa", isCorrect: false }, { emoji: "🌳", label: "Ağaç", isCorrect: false }] },
 ];
-
-const EXTRA_QUIZZES: PartQuiz[] = Array.from({ length: 20 }, (_, i) => {
-  const id = 6 + i;
-  const tpl = BASE_QUIZZES[i % BASE_QUIZZES.length];
-  return { ...tpl, id, title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")}` };
-});
-
-const QUIZZES: PartQuiz[] = [...BASE_QUIZZES, ...EXTRA_QUIZZES];
-
-function speak(text: string) {
-  speakTr(text);
-}
 
 interface RobotPartsGameProps {
   solvedIds?: number[];
@@ -95,18 +53,18 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
   const pick = (correct: boolean, label: string) => {
     if (correct) {
       setStatus("right");
-      speak(`Harika! Doğru cevap ${label}!`);
+      speakTr(`Harika! Doğru cevap ${label}!`);
       onSolve?.(quiz.id);
     } else {
       setStatus("wrong");
-      speak(`Tekrar dene! ${quiz.hint}`);
+      speakTr(`Tekrar dene! ${quiz.hint}`);
     }
   };
 
   return (
-    <div className="rounded-3xl border border-cyan-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-cyan-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {QUIZZES.map((q, i) => (
             <button
               key={q.id}
@@ -114,7 +72,7 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
                 setIdx(i);
                 setStatus("idle");
               }}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-cyan-500 bg-cyan-100 text-cyan-950"
                   : solvedIds.includes(q.id)
@@ -128,7 +86,7 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
           ))}
         </div>
         <button
-          onClick={() => speak(quiz.question)}
+          onClick={() => speakTr(quiz.question)}
           className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-3 py-1 text-xs font-bold text-cyan-800"
         >
           <Volume2 className="h-3.5 w-3.5" /> Soruyu Dinle

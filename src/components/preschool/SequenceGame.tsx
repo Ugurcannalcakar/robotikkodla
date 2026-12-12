@@ -14,155 +14,51 @@ interface SequencePuzzle {
   id: number;
   title: string;
   correct: SequenceStep[];
-  shuffled: SequenceStep[];
 }
 
-const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
-  {
-    id: 1,
-    title: "1. Diş Fırçalama",
-    correct: [
-      { id: "a", emoji: "🖌️", label: "Fırçayı al" },
-      { id: "b", emoji: "✨", label: "Macun sür" },
-      { id: "c", emoji: "😁", label: "Dişleri fırçala" },
-      { id: "d", emoji: "💧", label: "Ağzını çalkala" },
-    ],
-    shuffled: [
-      { id: "c", emoji: "😁", label: "Dişleri fırçala" },
-      { id: "a", emoji: "🖌️", label: "Fırçayı al" },
-      { id: "d", emoji: "💧", label: "Ağzını çalkala" },
-      { id: "b", emoji: "✨", label: "Macun sür" },
-    ],
-  },
-  {
-    id: 2,
-    title: "2. Çiçek Yetiştirme",
-    correct: [
-      { id: "a", emoji: "🌱", label: "Saksıya toprak koy" },
-      { id: "b", emoji: "🌰", label: "Tohum ek" },
-      { id: "c", emoji: "🚿", label: "Sula" },
-      { id: "d", emoji: "🌻", label: "Çiçek açsın" },
-    ],
-    shuffled: [
-      { id: "b", emoji: "🌰", label: "Tohum ek" },
-      { id: "d", emoji: "🌻", label: "Çiçek açsın" },
-      { id: "a", emoji: "🌱", label: "Saksıya toprak koy" },
-      { id: "c", emoji: "🚿", label: "Sula" },
-    ],
-  },
-  {
-    id: 3,
-    title: "3. Sandviç Yapma",
-    correct: [
-      { id: "a", emoji: "🍞", label: "Ekmeği koy" },
-      { id: "b", emoji: "🧀", label: "Peynir ekle" },
-      { id: "c", emoji: "🍅", label: "Domates koy" },
-      { id: "d", emoji: "🥪", label: "Afiyetle ye" },
-    ],
-    shuffled: [
-      { id: "d", emoji: "🥪", label: "Afiyetle ye" },
-      { id: "b", emoji: "🧀", label: "Peynir ekle" },
-      { id: "a", emoji: "🍞", label: "Ekmeği koy" },
-      { id: "c", emoji: "🍅", label: "Domates koy" },
-    ],
-  },
-  {
-    id: 4,
-    title: "4. Yağmurda Dışarı",
-    correct: [
-      { id: "a", emoji: "🌧️", label: "Yağmuru gör" },
-      { id: "b", emoji: "🧥", label: "Yağmurluk giy" },
-      { id: "c", emoji: "🥾", label: "Çizme giy" },
-      { id: "d", emoji: "☂️", label: "Şemsiyeni aç" },
-    ],
-    shuffled: [
-      { id: "c", emoji: "🥾", label: "Çizme giy" },
-      { id: "a", emoji: "🌧️", label: "Yağmuru gör" },
-      { id: "d", emoji: "☂️", label: "Şemsiyeni aç" },
-      { id: "b", emoji: "🧥", label: "Yağmurluk giy" },
-    ],
-  },
-  {
-    id: 5,
-    title: "5. Robotunu Çalıştır",
-    correct: [
-      { id: "a", emoji: "❗", label: "Pil bitti" },
-      { id: "b", emoji: "🔌", label: "Şarja tak" },
-      { id: "c", emoji: "🔋", label: "Tam doldu" },
-      { id: "d", emoji: "🤖", label: "Oynamaya başla" },
-    ],
-    shuffled: [
-      { id: "b", emoji: "🔌", label: "Şarja tak" },
-      { id: "d", emoji: "🤖", label: "Oynamaya başla" },
-      { id: "a", emoji: "❗", label: "Pil bitti" },
-      { id: "c", emoji: "🔋", label: "Tam doldu" },
-    ],
-  },
-  {
-    id: 6,
-    title: "6. El Yıkama",
-    correct: [
-      { id: "a", emoji: "🚰", label: "Musluğu aç" },
-      { id: "b", emoji: "🧼", label: "Sabunla köpürt" },
-      { id: "c", emoji: "💧", label: "Durula" },
-      { id: "d", emoji: "🧻", label: "Havluyla kurula" },
-    ],
-    shuffled: [
-      { id: "c", emoji: "💧", label: "Durula" },
-      { id: "a", emoji: "🚰", label: "Musluğu aç" },
-      { id: "d", emoji: "🧻", label: "Havluyla kurula" },
-      { id: "b", emoji: "🧼", label: "Sabunla köpürt" },
-    ],
-  },
-  {
-    id: 7,
-    title: "7. Okula Hazırlık",
-    correct: [
-      { id: "a", emoji: "⏰", label: "Uyan" },
-      { id: "b", emoji: "🍳", label: "Kahvaltı yap" },
-      { id: "c", emoji: "🎒", label: "Çantanı al" },
-      { id: "d", emoji: "🚌", label: "Servise bin" },
-    ],
-    shuffled: [
-      { id: "b", emoji: "🍳", label: "Kahvaltı yap" },
-      { id: "d", emoji: "🚌", label: "Servise bin" },
-      { id: "a", emoji: "⏰", label: "Uyan" },
-      { id: "c", emoji: "🎒", label: "Çantanı al" },
-    ],
-  },
-  {
-    id: 8,
-    title: "8. Resim Çizme",
-    correct: [
-      { id: "a", emoji: "📄", label: "Kağıdı koy" },
-      { id: "b", emoji: "🖍️", label: "Boyalarını al" },
-      { id: "c", emoji: "🎨", label: "Resmini çiz" },
-      { id: "d", emoji: "🖼️", label: "Duvara as" },
-    ],
-    shuffled: [
-      { id: "d", emoji: "🖼️", label: "Duvara as" },
-      { id: "a", emoji: "📄", label: "Kağıdı koy" },
-      { id: "c", emoji: "🎨", label: "Resmini çiz" },
-      { id: "b", emoji: "🖍️", label: "Boyalarını al" },
-    ],
-  },
-];
-
-const EXTRA_SEQ_PUZZLES: SequencePuzzle[] = Array.from({ length: 17 }, (_, i) => {
-  const id = 9 + i;
-  const tpl = BASE_SEQ_PUZZLES[i % BASE_SEQ_PUZZLES.length];
+function makePuzzle(id: number, title: string, steps: [string, string][]): SequencePuzzle {
   return {
     id,
-    title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")} (${Math.floor(i / 8) + 2})`,
-    correct: tpl.correct,
-    shuffled: [...tpl.correct].sort(() => ((id + i) % 2 === 0 ? -1 : 1)),
+    title: `${id}. ${title}`,
+    correct: steps.map(([emoji, label], i) => ({ id: `${id}-${i}`, emoji, label })),
   };
-});
+}
 
-const PUZZLES: SequencePuzzle[] = [...BASE_SEQ_PUZZLES, ...EXTRA_SEQ_PUZZLES];
+const PUZZLES: SequencePuzzle[] = [
+  makePuzzle(1, "Diş Fırçalama", [["🖌️", "Fırçayı al"], ["✨", "Macun sür"], ["😁", "Dişleri fırçala"], ["💧", "Ağzını çalkala"]]),
+  makePuzzle(2, "Çiçek Yetiştirme", [["🌱", "Toprak koy"], ["🌰", "Tohum ek"], ["🚿", "Sula"], ["🌻", "Çiçek açsın"]]),
+  makePuzzle(3, "Sandviç Yapma", [["🍞", "Ekmeği koy"], ["🧀", "Peynir ekle"], ["🍅", "Domates koy"], ["🥪", "Afiyetle ye"]]),
+  makePuzzle(4, "Yağmurda Dışarı", [["🌧️", "Yağmuru gör"], ["🧥", "Yağmurluk giy"], ["🥾", "Çizme giy"], ["☂️", "Şemsiyeni aç"]]),
+  makePuzzle(5, "Robotunu Şarj Et", [["❗", "Pil bitti"], ["🔌", "Şarja tak"], ["🔋", "Tam doldu"], ["🤖", "Oyna"]]),
+  makePuzzle(6, "El Yıkama", [["🚰", "Musluğu aç"], ["🧼", "Sabunla"], ["💧", "Durula"], ["🧻", "Kurula"]]),
+  makePuzzle(7, "Okula Hazırlık", [["⏰", "Uyan"], ["🍳", "Kahvaltı yap"], ["🎒", "Çantanı al"], ["🚌", "Servise bin"]]),
+  makePuzzle(8, "Resim Çizme", [["📄", "Kağıdı koy"], ["🖍️", "Boya al"], ["🎨", "Resmini çiz"], ["🖼️", "Duvara as"]]),
+  makePuzzle(9, "Kardan Adam", [["❄️", "Kar yağsın"], ["⚪", "Kar topu yap"], ["🥕", "Havuç burun"], ["⛄", "Şapka tak"]]),
+  makePuzzle(10, "Yumurta Pişirme", [["🥚", "Yumurta al"], ["🍳", "Tavaya kır"], ["🔥", "Pişir"], ["🍽️", "Tabağa koy"]]),
+  makePuzzle(11, "Uyku Zamanı", [["🌙", "Gece olsun"], ["👕", "Pijama giy"], ["📖", "Masal dinle"], ["😴", "İyi uykular"]]),
+  makePuzzle(12, "Meyve Salatası", [["🛒", "Meyve al"], ["💧", "Yıka"], ["🔪", "Doğra"], ["🥣", "Karıştırıp ye"]]),
+  makePuzzle(13, "Doğum Günü", [["🎂", "Pasta yap"], ["🕯️", "Mum dik"], ["💨", "Üfle"], ["🎁", "Hediye aç"]]),
+  makePuzzle(14, "Uzaya Yolculuk", [["👨‍🚀", "Kıyafet giy"], ["🚀", "Rokete bin"], ["🔥", "Fırlat"], ["🌕", "Ay'a in"]]),
+  makePuzzle(15, "Pazar Alışverişi", [["📝", "Liste yap"], ["🛍️", "Markete git"], ["🍎", "Meyve seç"], ["🏠", "Eve dön"]]),
+  makePuzzle(16, "Denize Gitme", [["🕶️", "Gözlük al"], ["🧴", "Krem sür"], ["🏖️", "Plaja git"], ["🏊", "Yüz"]]),
+  makePuzzle(17, "Keçi Büyüyor", [["🥚", "Yumurta"], ["🐛", "Tırtıl"], ["🌿", "Koza"], ["🦋", "Kelebek"]]),
+  makePuzzle(18, "Güneş Doğuyor", [["🌌", "Karanlık gece"], ["🌅", "Şafak söker"], ["☀️", "Gündüz olur"], ["🌇", "Akşam batar"]]),
+  makePuzzle(19, "Müzik Konseri", [["🎸", "Gitarı al"], ["🎵", "Akort et"], ["🎤", "Şarkı söyle"], ["👏", "Alkışla"]]),
+  makePuzzle(20, "Kedi Besleme", [["🥣", "Kabı al"], ["🥫", "Mama koy"], ["💧", "Su ekle"], ["🐱", "Kedi yesin"]]),
+  makePuzzle(21, "Boya Karıştır", [["🔴", "Kırmızı al"], ["🟡", "Sarı ekle"], ["🖌️", "Karıştır"], ["🟠", "Turuncu oldu"]]),
+  makePuzzle(22, "Kitap Okuma", [["📚", "Kitap seç"], ["🪑", "Otur"], ["👀", "Sayfa çevir"], ["🧠", "Öğren"]]),
+  makePuzzle(23, "Oda Toplama", [["🧸", "Oyuncak topla"], ["🛏️", "Yatağı düzelt"], ["🧹", "Yeri süpür"], ["✨", "Tertemiz"]]),
+  makePuzzle(24, "Limonata Yap", [["🍋", "Limon sık"], ["💧", "Su ekle"], ["🍯", "Bal kat"], ["🥤", "Soğuk iç"]]),
+  makePuzzle(25, "Robot İnşaatı", [["🔩", "Gövdeyi kur"], ["⚙️", "Tekerlek tak"], ["🔋", "Pili tak"], ["🤖", "Çalıştır"]]),
+];
 
-function speak(text: string) {
-  speakTr(text);
+function shuffle<T>(arr: T[], seed: number): T[] {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = (seed * 7 + i * 3) % (i + 1);
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
 }
 
 interface SequenceGameProps {
@@ -175,6 +71,8 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
   const puzzle = PUZZLES[idx];
   const [picked, setPicked] = useState<string[]>([]);
   const [wrongMsg, setWrongMsg] = useState(false);
+
+  const shuffled = shuffle(puzzle.correct, puzzle.id);
 
   const selectLevel = (i: number) => {
     setIdx(i);
@@ -189,28 +87,28 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
       const next = [...picked, step.id];
       setPicked(next);
       setWrongMsg(false);
-      speak(step.label);
+      speakTr(step.label);
       if (next.length === puzzle.correct.length) {
-        speak("Harika! Doğru sırayla dizdin!");
+        speakTr("Harika! Doğru sırayla dizdin!");
         onSolve?.(puzzle.id);
       }
     } else {
       setWrongMsg(true);
-      speak("İlk önce başka bir şey yapmalıyız. Tekrar dene!");
+      speakTr("İlk önce başka bir şey yapmalıyız. Tekrar dene!");
     }
   };
 
   const done = picked.length === puzzle.correct.length;
 
   return (
-    <div className="rounded-3xl border border-sky-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-sky-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {PUZZLES.map((p, i) => (
             <button
               key={p.id}
               onClick={() => selectLevel(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-sky-500 bg-sky-100 text-sky-950"
                   : solvedIds.includes(p.id)
@@ -224,14 +122,13 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
           ))}
         </div>
         <button
-          onClick={() => speak("Kartlara doğru sırayla dokun!")}
+          onClick={() => speakTr("Kartlara doğru sırayla dokun!")}
           className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800"
         >
           <Volume2 className="h-3.5 w-3.5" /> Dinle
         </button>
       </div>
 
-      {/* Ordered Slots */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-2xl bg-sky-50 border border-sky-200 p-4">
         {puzzle.correct.map((slot, i) => {
           const filled = picked[i] ? puzzle.correct.find((s) => s.id === picked[i]) : null;
@@ -256,9 +153,8 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
         })}
       </div>
 
-      {/* Shuffled Cards */}
       <div className="flex flex-wrap justify-center gap-3">
-        {puzzle.shuffled.map((step) => {
+        {shuffled.map((step) => {
           const used = picked.includes(step.id);
           return (
             <button
