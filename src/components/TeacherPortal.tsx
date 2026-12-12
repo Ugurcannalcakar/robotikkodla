@@ -178,8 +178,8 @@ export function TeacherPortal() {
 
           {authMode === "login" ? (
             <form onSubmit={handleTeacherLogin} className="space-y-3">
-              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
                 Panele Giriş Yap
               </button>
@@ -187,10 +187,10 @@ export function TeacherPortal() {
             </form>
           ) : (
             <form onSubmit={handleTeacherRegister} className="space-y-3">
-              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
                 Ücretsiz Kayıt Ol ve Başla
               </button>
@@ -203,8 +203,8 @@ export function TeacherPortal() {
       {!currentTeacher && !currentStudent && mode === "student" && (
         <form onSubmit={handleStudentLogin} className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-lg font-bold text-slate-900">Öğrenci Girişi</h2>
-          <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-          <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+          <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
           <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
             Eğitime Başla
           </button>
@@ -249,14 +249,14 @@ export function TeacherPortal() {
               <UserPlus className="h-4 w-4 text-indigo-600" /> Sınıfa Yeni Öğrenci Ekle
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-              <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad" required className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-              <input value={sClass} onChange={(e) => setSClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-              <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+              <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad" required className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <input value={sClass} onChange={(e) => setSClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs">
                 <option>Okul Öncesi</option>
                 <option>İlkokul</option>
               </select>
-              <input value={sUser} onChange={(e) => setSUser(e.target.value)} placeholder="Kullanıcı adı (boş=oto)" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-              <input value={sPass} onChange={(e) => setSPass(e.target.value)} placeholder="Şifre" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <input value={sUser} onChange={(e) => setSUser(e.target.value)} placeholder="Kullanıcı adı (boş=oto)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <input value={sPass} onChange={(e) => setSPass(e.target.value)} placeholder="Şifre" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
             </div>
             <button type="submit" className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-700">
               + Öğrenci Ekle

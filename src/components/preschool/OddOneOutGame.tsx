@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface OddLevel {
   id: number;
@@ -48,9 +49,11 @@ interface OddOneOutGameProps {
 export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const level = LEVELS[idx];
 
   const pick = (i: number) => {
+    setPickedIdx(i);
     if (i === level.answerIdx) {
       setStatus("right");
       speakTr("Harika! Farklı olanı hemen buldun!");
@@ -98,36 +101,38 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
       </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 max-w-2xl mx-auto">
-        {level.items.map((item, i) => (
-          <button
-            key={i}
-            onClick={() => pick(i)}
-            className="flex h-36 sm:h-40 items-center justify-center rounded-3xl border-2 border-slate-200 bg-slate-50 text-7xl shadow-sm hover:border-teal-400 hover:bg-teal-50 active:scale-95 transition"
-          >
-            {item}
-          </button>
-        ))}
+        {level.items.map((item, i) => {
+          const isPicked = pickedIdx === i;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={i}
+              onClick={() => pick(i)}
+              className={`relative flex h-36 sm:h-40 items-center justify-center rounded-3xl border-4 text-7xl shadow-sm active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 hover:border-teal-400 hover:bg-teal-50"
+              }`}
+            >
+              {item}
+              {isRight && <span className="absolute right-2 top-1 text-xl font-extrabold">✓</span>}
+              {isWrong && <span className="absolute right-2 top-1 text-xl font-extrabold">✗</span>}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-800">
-          <span>🎉 Bravo! Doğru buldun!</span>
-          {idx < LEVELS.length - 1 && (
-            <button
-              onClick={() => {
-                setIdx(idx + 1);
-                setStatus("idle");
-              }}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
-            >
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message="Doğru! Farklı olanı buldun!"
+          onNext={idx < LEVELS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedIdx(null); } : undefined}
+        />
       )}
-      {status === "wrong" && (
-        <p className="text-center text-sm font-bold text-rose-600">{level.hint} Tekrar dene!</p>
-      )}
+      {status === "wrong" && <FeedbackBanner status="wrong" message={`Yanlış! ${level.hint}`} />}
     </div>
   );
 }

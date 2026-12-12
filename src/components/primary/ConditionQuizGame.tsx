@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, GitBranch } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface CondScenario {
   id: number;
@@ -48,9 +49,11 @@ interface ConditionQuizGameProps {
 export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const sc = SCENARIOS[idx];
 
   const pick = (i: number) => {
+    setPickedIdx(i);
     if (i === sc.answerIdx) {
       setStatus("right");
       onSolve?.(sc.id);
@@ -96,28 +99,36 @@ export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGame
       <p className="text-center text-sm font-bold text-slate-700">Bu durumda robot ne yapmalı?</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-        {sc.options.map((opt, i) => (
-          <button
-            key={opt}
-            onClick={() => pick(i)}
-            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-4 text-base font-extrabold text-slate-900 hover:border-amber-400 hover:bg-amber-50 active:scale-95 transition"
-          >
-            {opt}
-          </button>
-        ))}
+        {sc.options.map((opt, i) => {
+          const isPicked = pickedIdx === i;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={opt}
+              onClick={() => pick(i)}
+              className={`rounded-2xl border-4 px-5 py-4 text-base font-extrabold active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-amber-400 hover:bg-amber-50"
+              }`}
+            >
+              {opt} {isRight && "✓"} {isWrong && "✗"}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
-          <span>🎉 Harika mantık!</span>
-          {idx < SCENARIOS.length - 1 && (
-            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message="Doğru! Harika mantık!"
+          onNext={idx < SCENARIOS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedIdx(null); } : undefined}
+        />
       )}
-      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Kuralı tekrar oku ve bir daha dene!</p>}
+      {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Kuralı tekrar oku." />}
     </div>
   );
 }

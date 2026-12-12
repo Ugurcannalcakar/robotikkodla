@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Bug, CheckCircle2 } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface DebugQ {
   id: number;
@@ -48,6 +49,7 @@ interface PrimaryDebugGameProps {
 export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedOrig, setPickedOrig] = useState<number | null>(null);
   const bug = BUGS[idx];
   const displayOptions = [0, 1, 2].map((offset) => {
     const origIdx = (bug.id + offset) % 3;
@@ -55,6 +57,7 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
   });
 
   const pick = (origIdx: number) => {
+    setPickedOrig(origIdx);
     if (origIdx === bug.answerIdx) {
       setStatus("right");
       onSolve?.(bug.id);
@@ -95,28 +98,36 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
       <p className="text-center text-sm font-bold text-slate-700">Sence hata (bug) nerede?</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-        {displayOptions.map((opt) => (
-          <button
-            key={opt.text}
-            onClick={() => pick(opt.origIdx)}
-            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-4 text-sm sm:text-base font-extrabold text-slate-900 hover:border-rose-400 hover:bg-rose-50 active:scale-95 transition"
-          >
-            {opt.text}
-          </button>
-        ))}
+        {displayOptions.map((opt) => {
+          const isPicked = pickedOrig === opt.origIdx;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={opt.text}
+              onClick={() => pick(opt.origIdx)}
+              className={`rounded-2xl border-4 px-5 py-4 text-sm sm:text-base font-extrabold active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-rose-400 hover:bg-rose-50"
+              }`}
+            >
+              {opt.text} {isRight && "✓"} {isWrong && "✗"}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex flex-col items-center gap-2 rounded-xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-900 text-center">
-          <span>🎉 Süper dedektif! {bug.explain}</span>
-          {idx < BUGS.length - 1 && (
-            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Doğru! ${bug.explain}`}
+          onNext={idx < BUGS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOrig(null); } : undefined}
+        />
       )}
-      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Tekrar incele, hatayı bulabilirsin!</p>}
+      {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Tekrar incele." />}
     </div>
   );
 }

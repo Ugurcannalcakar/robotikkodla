@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Zap } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface LogicPuzzle {
   id: number;
@@ -47,9 +48,11 @@ interface LogicGateGameProps {
 export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedBit, setPickedBit] = useState<0 | 1 | null>(null);
   const p = PUZZLES[idx];
 
   const pick = (v: 0 | 1) => {
+    setPickedBit(v);
     if (v === p.answer) {
       setStatus("right");
       onSolve?.(p.id);
@@ -84,33 +87,39 @@ export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
       </div>
 
       <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
-        <button
-          onClick={() => pick(0)}
-          className="flex flex-col items-center justify-center rounded-3xl border-2 border-slate-300 bg-slate-100 p-6 hover:border-fuchsia-400 active:scale-95 transition"
-        >
-          <span className="text-4xl font-mono font-extrabold text-slate-800">0</span>
-          <span className="text-xs font-bold text-slate-500 mt-1">KAPALI</span>
-        </button>
-        <button
-          onClick={() => pick(1)}
-          className="flex flex-col items-center justify-center rounded-3xl border-2 border-amber-300 bg-amber-50 p-6 hover:border-fuchsia-400 active:scale-95 transition"
-        >
-          <span className="text-4xl font-mono font-extrabold text-amber-700">1</span>
-          <span className="text-xs font-bold text-amber-700 mt-1">AÇIK</span>
-        </button>
+        {([0, 1] as const).map((bit) => {
+          const isPicked = pickedBit === bit;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={bit}
+              onClick={() => pick(bit)}
+              className={`flex flex-col items-center justify-center rounded-3xl border-4 p-6 active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : bit === 0
+                  ? "border-slate-300 bg-slate-100 text-slate-800 hover:border-fuchsia-400"
+                  : "border-amber-300 bg-amber-50 text-amber-700 hover:border-fuchsia-400"
+              }`}
+            >
+              <span className="text-4xl font-mono font-extrabold">{bit} {isRight && "✓"} {isWrong && "✗"}</span>
+              <span className="text-xs font-bold mt-1">{bit === 0 ? "KAPALI" : "AÇIK"}</span>
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
-          <span>🎉 Doğru! Sonuç = {p.answer}</span>
-          {idx < PUZZLES.length - 1 && (
-            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Doğru! Sonuç = ${p.answer}`}
+          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedBit(null); } : undefined}
+        />
       )}
-      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">VE ikisi de 1 ise 1, VEYA biri 1 ise 1 verir!</p>}
+      {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! VE ikisi de 1 ise 1, VEYA biri 1 ise 1 verir." />}
     </div>
   );
 }

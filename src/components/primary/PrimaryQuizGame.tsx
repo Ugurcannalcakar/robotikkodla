@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Cpu } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface QuizQ {
   id: number;
@@ -48,9 +49,11 @@ interface PrimaryQuizGameProps {
 export function PrimaryQuizGame({ solvedIds = [], onSolve }: PrimaryQuizGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const q = QUESTIONS[idx];
 
   const pick = (i: number) => {
+    setPickedIdx(i);
     if (i === q.answerIdx) {
       setStatus("right");
       onSolve?.(q.id);
@@ -89,28 +92,36 @@ export function PrimaryQuizGame({ solvedIds = [], onSolve }: PrimaryQuizGameProp
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-        {q.options.map((opt, i) => (
-          <button
-            key={opt}
-            onClick={() => pick(i)}
-            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-4 text-base font-extrabold text-slate-900 hover:border-cyan-400 hover:bg-cyan-50 active:scale-95 transition"
-          >
-            {opt}
-          </button>
-        ))}
+        {q.options.map((opt, i) => {
+          const isPicked = pickedIdx === i;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={opt}
+              onClick={() => pick(i)}
+              className={`rounded-2xl border-4 px-5 py-4 text-base font-extrabold active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-cyan-400 hover:bg-cyan-50"
+              }`}
+            >
+              {opt} {isRight && "✓"} {isWrong && "✗"}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex flex-col items-center gap-2 rounded-xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-900 text-center">
-          <span>🎉 Doğru! {q.explain}</span>
-          {idx < QUESTIONS.length - 1 && (
-            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Doğru! ${q.explain}`}
+          onNext={idx < QUESTIONS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedIdx(null); } : undefined}
+        />
       )}
-      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Tekrar düşün, başarabilirsin!</p>}
+      {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Tekrar düşün." />}
     </div>
   );
 }

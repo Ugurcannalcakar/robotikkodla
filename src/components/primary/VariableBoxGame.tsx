@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Box, CheckCircle2 } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface VarPuzzle {
   id: number;
@@ -48,10 +49,12 @@ interface VariableBoxGameProps {
 export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedOpt, setPickedOpt] = useState<number | null>(null);
   const p = PUZZLES[idx];
   const displayOptions = [0, 1, 2].map((o) => p.options[(p.id + o) % 3]);
 
   const pick = (v: number) => {
+    setPickedOpt(v);
     if (v === p.answer) {
       setStatus("right");
       onSolve?.(p.id);
@@ -89,28 +92,36 @@ export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProp
       </p>
 
       <div className="flex flex-wrap justify-center gap-4">
-        {displayOptions.map((opt) => (
-          <button
-            key={opt}
-            onClick={() => pick(opt)}
-            className="flex h-20 w-24 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-2xl font-extrabold text-slate-900 hover:border-teal-400 hover:bg-teal-50 active:scale-95 transition shadow-sm"
-          >
-            {opt}
-          </button>
-        ))}
+        {displayOptions.map((opt) => {
+          const isPicked = pickedOpt === opt;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={opt}
+              onClick={() => pick(opt)}
+              className={`flex h-20 w-28 items-center justify-center rounded-2xl border-4 text-2xl font-extrabold active:scale-95 transition shadow-sm ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-400 hover:bg-teal-50"
+              }`}
+            >
+              {opt} {isRight && "✓"} {isWrong && "✗"}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
-          <span>🎉 Doğru! {p.varName} = {p.answer}</span>
-          {idx < PUZZLES.length - 1 && (
-            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Doğru! ${p.varName} = ${p.answer}`}
+          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOpt(null); } : undefined}
+        />
       )}
-      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Satır satır tekrar takip et!</p>}
+      {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Satır satır tekrar takip et." />}
     </div>
   );
 }
