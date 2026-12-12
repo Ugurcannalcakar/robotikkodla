@@ -172,6 +172,36 @@ export function PreschoolHub() {
         </div>
       </div>
 
+      {/* Automatic Next-Game Banner when current game hits 25/25 */}
+      {(() => {
+        const order: { key: keyof ProgressState; label: string; next: TabId; nextLabel: string }[] = [
+          { key: "maze", label: "Labirent", next: "pattern", nextLabel: "Örüntü Oyunu" },
+          { key: "pattern", label: "Örüntü", next: "debug", nextLabel: "Hata Avı" },
+          { key: "debug", label: "Hata Avı", next: "sequence", nextLabel: "Sıralama Oyunu" },
+          { key: "sequence", label: "Sıralama", next: "sorting", nextLabel: "Ayırma Oyunu" },
+          { key: "sorting", label: "Ayırma", next: "memory", nextLabel: "Hafıza Oyunu" },
+          { key: "memory", label: "Hafıza", next: "odd", nextLabel: "Farklıyı Bul" },
+          { key: "odd", label: "Farklıyı Bul", next: "parts", nextLabel: "Robot Parçaları" },
+          { key: "parts", label: "Robot Parçaları", next: "simon", nextLabel: "Renk Sırası" },
+          { key: "simon", label: "Renk Sırası", next: "report", nextLabel: "Gelişim Karnesi" },
+        ];
+        const current = order.find((o) => o.key === tab);
+        if (!current || progress[current.key].length < 25) return null;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm print:hidden">
+            <span className="text-sm sm:text-base font-extrabold text-emerald-900">
+              🎉 Tebrikler! <strong>{current.label}</strong> oyunundaki 25 bölümü de tamamladın!
+            </span>
+            <button
+              onClick={() => setTab(current.next)}
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-emerald-700 transition"
+            >
+              Sonraki Aşamaya Geç: {current.nextLabel} →
+            </button>
+          </div>
+        );
+      })()}
+
       {tab === "roadmap" && (
         <WeeklyRoadmap
           mazeDone={progress.maze.length}

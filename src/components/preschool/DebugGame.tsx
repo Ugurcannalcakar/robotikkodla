@@ -190,7 +190,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
                       : "bg-white border-purple-100"
                   }`}
                 >
-                  {isR ? "🤖" : isT ? "🏁" : isO ? "🪨" : ""}
+                  {isR ? "🤖" : isT ? "🏁" : isO ? "🧱" : ""}
                 </div>
               );
             })}

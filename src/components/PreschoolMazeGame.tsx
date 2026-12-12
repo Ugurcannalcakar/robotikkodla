@@ -414,7 +414,7 @@ export function PreschoolMazeGame({
                   ) : isTarget ? (
                     "🏁"
                   ) : isObstacle ? (
-                    "🪨"
+                    "🧱"
                   ) : hasStar ? (
                     <Star className="h-7 w-7 fill-amber-400 text-amber-500" />
                   ) : (

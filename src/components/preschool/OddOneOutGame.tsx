@@ -37,7 +37,7 @@ const LEVELS: OddLevel[] = [
   { id: 22, title: "22. Mobilya", items: ["🪑", "🛋️", "🛏️", "🌈"], answerIdx: 3, hint: "Biri mobilya değil!" },
   { id: 23, title: "23. Hava", items: ["🌧️", "⚡", "🌪️", "🍰"], answerIdx: 3, hint: "Biri hava olayı değil!" },
   { id: 24, title: "24. Kodlama", items: ["💻", "🤖", "⚙️", "🥕"], answerIdx: 3, hint: "Biri teknoloji değil!" },
-  { id: 25, title: "25. Madalya", items: ["🥇", "🥈", "🥉", "🪨"], answerIdx: 3, hint: "Biri ödül değil!" },
+  { id: 25, title: "25. Madalya", items: ["🥇", "🥈", "🥉", "🧱"], answerIdx: 3, hint: "Biri ödül değil!" },
 ];
 
 interface OddOneOutGameProps {

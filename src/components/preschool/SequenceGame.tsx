@@ -22,23 +22,23 @@ const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
     id: 1,
     title: "1. Diş Fırçalama",
     correct: [
-      { id: "a", emoji: "🪥", label: "Fırçayı al" },
-      { id: "b", emoji: "🫧", label: "Macun sür" },
+      { id: "a", emoji: "🖌️", label: "Fırçayı al" },
+      { id: "b", emoji: "✨", label: "Macun sür" },
       { id: "c", emoji: "😁", label: "Dişleri fırçala" },
       { id: "d", emoji: "💧", label: "Ağzını çalkala" },
     ],
     shuffled: [
       { id: "c", emoji: "😁", label: "Dişleri fırçala" },
-      { id: "a", emoji: "🪥", label: "Fırçayı al" },
+      { id: "a", emoji: "🖌️", label: "Fırçayı al" },
       { id: "d", emoji: "💧", label: "Ağzını çalkala" },
-      { id: "b", emoji: "🫧", label: "Macun sür" },
+      { id: "b", emoji: "✨", label: "Macun sür" },
     ],
   },
   {
     id: 2,
     title: "2. Çiçek Yetiştirme",
     correct: [
-      { id: "a", emoji: "🪴", label: "Saksıya toprak koy" },
+      { id: "a", emoji: "🌱", label: "Saksıya toprak koy" },
       { id: "b", emoji: "🌰", label: "Tohum ek" },
       { id: "c", emoji: "🚿", label: "Sula" },
       { id: "d", emoji: "🌻", label: "Çiçek açsın" },
@@ -46,7 +46,7 @@ const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
     shuffled: [
       { id: "b", emoji: "🌰", label: "Tohum ek" },
       { id: "d", emoji: "🌻", label: "Çiçek açsın" },
-      { id: "a", emoji: "🪴", label: "Saksıya toprak koy" },
+      { id: "a", emoji: "🌱", label: "Saksıya toprak koy" },
       { id: "c", emoji: "🚿", label: "Sula" },
     ],
   },
@@ -86,7 +86,7 @@ const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
     id: 5,
     title: "5. Robotunu Çalıştır",
     correct: [
-      { id: "a", emoji: "🪫", label: "Pil bitti" },
+      { id: "a", emoji: "❗", label: "Pil bitti" },
       { id: "b", emoji: "🔌", label: "Şarja tak" },
       { id: "c", emoji: "🔋", label: "Tam doldu" },
       { id: "d", emoji: "🤖", label: "Oynamaya başla" },
@@ -94,7 +94,7 @@ const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
     shuffled: [
       { id: "b", emoji: "🔌", label: "Şarja tak" },
       { id: "d", emoji: "🤖", label: "Oynamaya başla" },
-      { id: "a", emoji: "🪫", label: "Pil bitti" },
+      { id: "a", emoji: "❗", label: "Pil bitti" },
       { id: "c", emoji: "🔋", label: "Tam doldu" },
     ],
   },
