@@ -88,13 +88,13 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
       </div>
 
       {/* Sequence */}
-      <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-6">
+      <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-6">
         {puzzle.sequence.map((item, i) => (
-          <div key={i} className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-white border-2 border-slate-200 text-3xl sm:text-4xl shadow-xs">
+          <div key={i} className="flex h-[70px] w-[70px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-white border-2 border-slate-200 text-4xl sm:text-5xl shadow-xs">
             {item}
           </div>
         ))}
-        <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-4 border-dashed border-emerald-400 bg-emerald-50 text-3xl font-extrabold text-emerald-600">
+        <div className="flex h-[70px] w-[70px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl border-4 border-dashed border-emerald-400 bg-emerald-50 text-4xl sm:text-5xl font-extrabold text-emerald-600">
           {feedback === "right" ? puzzle.answer : "?"}
         </div>
       </div>
@@ -105,7 +105,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
           <button
             key={opt}
             onClick={() => choose(opt)}
-            className="flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-slate-200 bg-white text-5xl shadow-sm hover:border-emerald-400 hover:bg-emerald-50 active:scale-95 transition"
+            className="flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl border-2 border-slate-200 bg-white text-6xl shadow-sm hover:border-emerald-400 hover:bg-emerald-50 active:scale-95 transition"
           >
             {opt}
           </button>

@@ -155,7 +155,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 items-center">
         <div className="flex justify-center">
-          <div className="grid grid-cols-4 gap-2 bg-purple-50 p-4 rounded-2xl border border-purple-200">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3 bg-purple-50 p-3 sm:p-4 rounded-2xl border border-purple-200 w-full max-w-[360px] sm:max-w-[420px]">
             {Array.from({ length: 16 }).map((_, k) => {
               const x = k % 4;
               const y = Math.floor(k / 4);
@@ -165,7 +165,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
               return (
                 <div
                   key={k}
-                  className={`flex h-16 w-16 items-center justify-center rounded-xl border-2 text-2xl ${
+                  className={`flex aspect-square items-center justify-center rounded-xl border-2 text-4xl ${
                     isR
                       ? "bg-indigo-600 border-indigo-700 text-white"
                       : isT

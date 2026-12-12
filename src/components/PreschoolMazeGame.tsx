@@ -338,14 +338,14 @@ export function PreschoolMazeGame({
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 rounded-3xl border border-amber-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 rounded-3xl border border-amber-200 bg-white p-4 sm:p-8 shadow-sm">
         {/* Grid */}
         <div className="flex flex-col items-center justify-center">
-          <p className="mb-3 rounded-full bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800 border border-amber-200">
+          <p className="mb-3 rounded-full bg-amber-50 px-4 py-1.5 text-sm font-bold text-amber-800 border border-amber-200 text-center">
             {level.hint}
           </p>
 
-          <div className="grid grid-cols-4 gap-2.5 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+          <div className="grid grid-cols-4 gap-2 sm:gap-3 bg-amber-50 p-3 sm:p-4 rounded-2xl border border-amber-200 w-full max-w-[360px] sm:max-w-[440px]">
             {Array.from({ length: level.size * level.size }).map((_, idx) => {
               const x = idx % level.size;
               const y = Math.floor(idx / level.size);
@@ -359,7 +359,7 @@ export function PreschoolMazeGame({
               return (
                 <div
                   key={`${x}-${y}`}
-                  className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-xl border-2 text-2xl transition-all ${
+                  className={`flex aspect-square items-center justify-center rounded-xl border-2 text-4xl sm:text-5xl transition-all ${
                     isRobot
                       ? "bg-indigo-600 border-indigo-700 text-white scale-105 shadow-md"
                       : isTarget

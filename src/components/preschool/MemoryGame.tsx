@@ -115,14 +115,14 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
         </button>
       </div>
 
-      <div className="grid grid-cols-4 gap-3 max-w-md mx-auto">
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-[380px] sm:max-w-lg mx-auto">
         {deck.map((emoji, i) => {
           const open = flipped.includes(i) || matched.includes(i);
           return (
             <button
               key={i}
               onClick={() => flipCard(i)}
-              className={`flex h-20 sm:h-24 items-center justify-center rounded-2xl border-2 text-4xl transition-all ${
+              className={`flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl sm:text-5xl transition-all ${
                 open
                   ? matched.includes(i)
                     ? "border-emerald-400 bg-emerald-50"

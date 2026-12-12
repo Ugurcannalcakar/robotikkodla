@@ -89,12 +89,12 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
         Hangisi diğerlerinden <span className="text-teal-700 underline">farklı</span>?
       </p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 max-w-2xl mx-auto">
         {level.items.map((item, i) => (
           <button
             key={i}
             onClick={() => pick(i)}
-            className="flex h-28 items-center justify-center rounded-3xl border-2 border-slate-200 bg-slate-50 text-6xl shadow-sm hover:border-teal-400 hover:bg-teal-50 active:scale-95 transition"
+            className="flex h-36 sm:h-40 items-center justify-center rounded-3xl border-2 border-slate-200 bg-slate-50 text-7xl shadow-sm hover:border-teal-400 hover:bg-teal-50 active:scale-95 transition"
           >
             {item}
           </button>
