@@ -373,11 +373,15 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
         {/* Visual items or code block */}
         {task.kind === "choice" && task.visualItems && (
-          <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-slate-50 p-5 border border-slate-200/80">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 rounded-3xl bg-slate-50 p-4 sm:p-6 border border-slate-200/80">
             {task.visualItems.map((item, idx) => (
               <span
                 key={`${item}-${idx}`}
-                className="inline-flex min-w-[3.2rem] items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3 text-2xl sm:text-3xl font-extrabold text-slate-900 shadow-sm"
+                className={`inline-flex items-center justify-center rounded-2xl border-2 border-slate-200 bg-white shadow-sm leading-none ${
+                  track === "okul-oncesi"
+                    ? "min-w-[4.25rem] h-[4.25rem] sm:min-w-[5rem] sm:h-[5rem] px-3 text-4xl sm:text-5xl"
+                    : "min-w-[3.5rem] h-[3.5rem] sm:min-w-[4.25rem] sm:h-[4.25rem] px-3.5 text-2xl sm:text-3xl font-extrabold text-slate-900"
+                }`}
               >
                 {item}
               </span>
@@ -393,16 +397,27 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
         {/* CHOICE OPTIONS */}
         {task.kind === "choice" && (
-          <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 sm:gap-4">
+          <div
+            className={`mx-auto grid gap-3 sm:gap-4 ${
+              task.options.length === 3
+                ? "max-w-2xl grid-cols-3"
+                : "max-w-xl grid-cols-2"
+            }`}
+          >
             {task.options.map((opt) => {
               const isPicked = pickedValue === opt.value;
               const isRight = isPicked && opt.value === task.correctValue;
               const isWrong = isPicked && opt.value !== task.correctValue;
+              const isEmojiOnly = opt.label.length <= 4 && !/[0-9a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(opt.label);
               return (
                 <button
                   key={opt.value}
                   onClick={() => handleChoice(opt.value)}
-                  className={`flex min-h-[4.25rem] items-center justify-center gap-2 rounded-2xl border-2 px-4 py-4 text-xl sm:text-2xl font-extrabold shadow-sm transition active:scale-95 ${
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-3xl border-2 px-3 py-5 sm:py-6 font-extrabold shadow-sm transition active:scale-95 ${
+                    isEmojiOnly
+                      ? "min-h-[6.5rem] sm:min-h-[7.5rem] text-5xl sm:text-6xl leading-none"
+                      : "min-h-[4.75rem] sm:min-h-[5.5rem] text-xl sm:text-2xl"
+                  } ${
                     isRight
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : isWrong
@@ -410,9 +425,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                         : "border-slate-200 bg-white text-slate-900 hover:border-indigo-400 hover:bg-indigo-50"
                   }`}
                 >
+                  <span>{opt.label}</span>
                   {isRight && <Check className="h-6 w-6 shrink-0" />}
                   {isWrong && <X className="h-6 w-6 shrink-0" />}
-                  <span>{opt.label}</span>
                 </button>
               );
             })}
