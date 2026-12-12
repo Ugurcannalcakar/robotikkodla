@@ -353,6 +353,33 @@ export function TeacherPortal() {
               <LogOut className="h-3.5 w-3.5" /> Çıkış
             </button>
           </div>
+          {(() => {
+            const myWeeks = data.weeklyScores
+              .filter((w) => w.studentId === currentStudent.id)
+              .sort((a, b) => a.week - b.week);
+            if (myWeeks.length === 0) return null;
+            return (
+              <div className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-2">
+                <h3 className="text-sm font-extrabold text-slate-900">Haftalık Derecelerim</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {myWeeks.map((mw) => {
+                    const ranked = data.weeklyScores
+                      .filter((s) => s.week === mw.week)
+                      .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
+                    const rank = ranked.findIndex((s) => s.studentId === currentStudent.id) + 1;
+                    return (
+                      <div key={mw.week} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                        <span className="font-bold text-slate-800">{mw.week}. Hafta • {mw.completedCount} görev</span>
+                        <span className="font-extrabold text-indigo-700">
+                          {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`} • {mw.points.toLocaleString("tr-TR")} p
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
           <div className="flex flex-wrap gap-3">
             <Link
               href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : "ilkokul"}`}
@@ -410,7 +437,7 @@ export function TeacherPortal() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                  <tr>
+                  <tr className="bg-slate-50 text-[11px] uppercase text-slate-500">
                     <th className="px-4 py-3">Ad Soyad</th>
                     <th className="px-4 py-3">Sınıf / Kademe</th>
                     <th className="px-4 py-3">Kullanıcı Adı</th>
@@ -432,6 +459,46 @@ export function TeacherPortal() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Teacher Weekly Rankings View */}
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div className="border-b border-slate-200 px-5 py-3">
+              <h3 className="text-sm font-bold text-slate-900">Öğrencilerimin Haftalık Dereceleri</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5">Hafta</th>
+                    <th className="px-4 py-2.5">Öğrenci</th>
+                    <th className="px-4 py-2.5">Sıra</th>
+                    <th className="px-4 py-2.5">Tamamlanan</th>
+                    <th className="px-4 py-2.5">En Yüksek Puan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.weeklyScores
+                    .filter((ws) => myStudents.some((ms) => ms.id === ws.studentId))
+                    .sort((a, b) => a.week - b.week || b.points - a.points)
+                    .map((ws) => {
+                      const ranked = data.weeklyScores
+                        .filter((s) => s.week === ws.week)
+                        .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
+                      const rank = ranked.findIndex((s) => s.studentId === ws.studentId) + 1;
+                      return (
+                        <tr key={`${ws.studentId}-${ws.week}`} className="hover:bg-slate-50">
+                          <td className="px-4 py-2.5 font-bold text-slate-700">{ws.week}. Hafta</td>
+                          <td className="px-4 py-2.5 font-semibold text-slate-900">{ws.name}</td>
+                          <td className="px-4 py-2.5 font-bold">{rank === 1 ? "🥇 1." : rank === 2 ? "🥈 2." : rank === 3 ? "🥉 3." : `#${rank}`}</td>
+                          <td className="px-4 py-2.5 text-slate-600">{ws.completedCount} görev</td>
+                          <td className="px-4 py-2.5 font-extrabold text-indigo-700">{ws.points.toLocaleString("tr-TR")} p</td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>

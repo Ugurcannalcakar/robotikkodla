@@ -899,7 +899,42 @@ export function OrtaokulLabHub() {
         </aside>
       </div>
 
-      {/* Weekly Leaderboard (Kahoot-style competition for Ortaokul) */}
+      {/* Weekly Login Prompt + Leaderboard (Kahoot-style competition for Ortaokul) */}
+      {!activeStudent && weekDoneCount > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border-2 border-indigo-300 bg-gradient-to-r from-indigo-50 to-sky-50 p-5 shadow-sm">
+          <div>
+            <p className="text-base font-extrabold text-slate-900">
+              {week}. Hafta Puanın: {points.toLocaleString("tr-TR")} Puan!
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Haftalık sıralamaya girmek ve öğretmeninin dereceni görmesi için giriş yap veya ücretsiz kayıt ol!
+            </p>
+          </div>
+          <Link
+            href="/ogretmen-paneli?mode=student"
+            onClick={() => {
+              try {
+                localStorage.setItem(
+                  "rk_pending_score_v1",
+                  JSON.stringify({
+                    week,
+                    attemptPoints: points,
+                    completedCount: weekDoneCount,
+                    totalTimeMs: Math.max(1000, attemptTimeMs),
+                  })
+                );
+              } catch {
+                // ignore
+              }
+            }}
+            className="shrink-0 inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-700"
+          >
+            Listeye Girmek İçin Giriş Yap / Kayıt Ol
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
+
       <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} showCta />
 
       {/* Module Mini-Lesson / Hint Modal */}
