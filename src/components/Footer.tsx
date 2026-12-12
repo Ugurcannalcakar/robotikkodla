@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Cpu } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
 
 export function Footer() {
   return (
@@ -7,14 +7,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           <div className="space-y-3">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                <Cpu className="h-4 w-4" />
-              </div>
-              <span className="text-base font-bold text-slate-900">
-                robotikkodla.com
-              </span>
-            </Link>
+            <BrandLogo size="sm" />
             <p className="text-sm text-slate-500">
               Okul öncesi ve ilkokul öğrencileri için tamamen ücretsiz, oyunlaştırılmış robotik kodlama ve algoritma platformu.
             </p>

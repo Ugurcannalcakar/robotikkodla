@@ -1,43 +1,124 @@
+"use client";
+
 import Link from "next/link";
-import { Cpu, GraduationCap } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Bot, GraduationCap, Menu, Puzzle, X } from "lucide-react";
+import { useState } from "react";
+import { BrandLogo } from "./BrandLogo";
+
+const navItems = [
+  {
+    href: "/okul-oncesi",
+    label: "Okul Öncesi",
+    badge: "4–6",
+    icon: Puzzle,
+    activeClass: "bg-amber-500 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-amber-50 hover:text-amber-700",
+    badgeActive: "bg-white/25 text-white",
+    badgeIdle: "bg-amber-100 text-amber-700",
+  },
+  {
+    href: "/ilkokul",
+    label: "İlkokul",
+    badge: "7–10",
+    icon: Bot,
+    activeClass: "bg-emerald-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-emerald-50 hover:text-emerald-700",
+    badgeActive: "bg-white/25 text-white",
+    badgeIdle: "bg-emerald-100 text-emerald-700",
+  },
+];
 
 export function Navbar() {
-  return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md print:hidden">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white shadow-sm transition-transform group-hover:scale-105">
-            <Cpu className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">
-              robotikkodla<span className="text-indigo-600">.com</span>
-            </span>
-            <p className="text-[11px] font-medium text-slate-500 leading-none">
-              Robotik & Kodlama Platformu
-            </p>
-          </div>
-        </Link>
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-          <Link href="/okul-oncesi" className="hover:text-amber-600 transition-colors">
-            Okul Öncesi (4–6)
-          </Link>
-          <Link href="/ilkokul" className="hover:text-emerald-600 transition-colors">
-            İlkokul (7–10)
-          </Link>
+  return (
+    <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-lg shadow-[0_1px_12px_rgba(15,23,42,0.04)] print:hidden">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <BrandLogo />
+
+        {/* Desktop pill nav */}
+        <nav className="hidden md:flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/90 p-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold transition-all ${
+                  active ? item.activeClass : item.idleClass
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
+                    active ? item.badgeActive : item.badgeIdle
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        {/* Right actions */}
+        <div className="flex items-center gap-2">
           <Link
             href="/ogretmen-paneli"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-indigo-600"
           >
             <GraduationCap className="h-4 w-4" />
-            Giriş Yap
+            <span>Giriş Yap</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 md:hidden"
+          >
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile menu */}
+      {open && (
+        <div className="border-t border-slate-200/70 bg-white px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href || pathname.startsWith(item.href + "/");
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-bold transition ${
+                    active ? item.activeClass : "bg-slate-50 text-slate-800 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                      active ? item.badgeActive : item.badgeIdle
+                    }`}
+                  >
+                    {item.badge} Yaş
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
