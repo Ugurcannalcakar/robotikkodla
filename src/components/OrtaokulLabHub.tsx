@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Bot,
   Bug,
   CalendarDays,
@@ -18,8 +20,18 @@ import {
   Sun,
   Terminal,
   Thermometer,
+  Volume2,
+  X,
   Zap,
 } from "lucide-react";
+import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
+import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
+import {
+  StudentAccount,
+  calculateKahootPoints,
+  getActiveStudent,
+  saveBestWeeklyAttempt,
+} from "@/lib/platformStore";
 import {
   GateType,
   ORTAOKUL_TOTAL_WEEKS,
@@ -41,6 +53,77 @@ const MODULE_ORDER: { id: LabModule; title: string; sub: string; color: string; 
 
 const TOTAL_WEEK_TASKS = 15; // 3+3+3+2+2+2
 const RESISTORS = [47, 100, 220, 330, 470, 1000, 4700];
+
+const ORTAOKUL_LESSONS: Record<
+  LabModule,
+  { title: string; visual: string; summary: string; code?: string[]; bullets: string[]; tip: string }
+> = {
+  sensor: {
+    title: "Sensörler Nasıl Çalışır?",
+    visual: "📡 → 🧠 → 💡",
+    summary: "Sensörler ortamdaki mesafe, ışık veya sıcaklığı ölçüp sayısal veriye çevirir. Kodumuz bu değeri eşikle karşılaştırıp çıkış üretir.",
+    code: ["if (olcum <= esik) { cikis = HIGH; }", "else { cikis = LOW; }"],
+    bullets: [
+      "Ultrasonik: Ses dalgası gönderip yansıma süresinden cm ölçer.",
+      "LDR: Karanlıkta değer düşer, gece lambasını yakmak için kullanılır.",
+      "Sıcaklık: Eşik aşılınca soğutma fanını devreye sokar.",
+    ],
+    tip: "Önce kaydırıcıyı oynatıp çıkışın hangi değerde değiştiğini gözlemle.",
+  },
+  logic: {
+    title: "Dijital Mantık Kapıları",
+    visual: "A, B → [GATE] → Q",
+    summary: "Tüm bilgisayar işlemcileri sadece 0 ve 1 sinyallerini işleyen mantık kapılarından oluşur.",
+    code: ["AND:  İkisi de 1 → 1", "OR:   En az biri 1 → 1", "XOR:  Farklıysa 1", "NAND: AND tersi  |  NOR: OR tersi"],
+    bullets: [
+      "A ve B anahtarlarına tıklayıp doğruluk tablosunu canlı takip et.",
+      "Görevdeki şartı sağlayan tek kapıyı bulup 'Kontrol Et' butonuna bas.",
+    ],
+    tip: "Tablodaki vurgulanan satır o anki anahtar durumunu gösterir.",
+  },
+  debug: {
+    title: "Kod & Devre Hata Avı",
+    visual: "🐛 → 🔍 → ✅",
+    summary: "Mühendislerin en önemli becerisi, çalışan sistemdeki tek bir hatalı satırı hızlıca bulup düzeltmektir.",
+    bullets: [
+      "C++: `pinMode(..., OUTPUT)`, noktalı virgül (`;`), `>=` operatörlerini kontrol et.",
+      "Python: `==` eşitlik kontrolü ve `range(n)` tekrar sayısına dikkat et.",
+      "Devre: 9V pil 3.3V pinine bağlanmaz, LED dirençsiz bağlanmaz!",
+    ],
+    tip: "Şüphelendiğin satırın üzerine dokun; doğrusu hemen açıklanacaktır.",
+  },
+  robot: {
+    title: "Robotik Rota Planlama",
+    visual: "🤖 → 🧱 → ⭐",
+    summary: "Sanal robot başlangıçta sağa bakar. Engellere çarpmadan hedef yıldıza ulaşacak komut dizisini oluştur.",
+    bullets: [
+      "+ İleri Git: Baktığı yönde 1 kare ilerler.",
+      "↺ Sola Dön / ↻ Sağa Dön: Olduğu yerde yön değiştirir.",
+    ],
+    tip: "Hata yaparsan geri alma (↺) ikonuyla komutları temizleyip yeniden dene.",
+  },
+  electronics: {
+    title: "Ohm Kanunu & LED Koruma",
+    visual: "I = (V - 2V) / R",
+    summary: "LED'ler doğrudan yüksek gerilime bağlanırsa aşırı akımdan yanar. Seri direnç akımı güvenli aralığa (5–25 mA) düşürür.",
+    code: ["3.3V → küçük direnç (100Ω–220Ω)", "5V   → orta direnç (220Ω–330Ω)", "9V   → büyük direnç (330Ω–1kΩ)"],
+    bullets: [
+      "25 mA üstü: LED yanar / patlar!",
+      "5 mA altı: Işık çok sönük kalır.",
+    ],
+    tip: "Kaynak voltajı arttıkça daha yüksek Ω direnç seçmelisin.",
+  },
+  algo: {
+    title: "Algoritma & Çıktı Takibi",
+    visual: "for / while / array",
+    summary: "Kodu çalıştırmadan kâğıt üzerinde satır satır izleyerek (trace) çıktısını tahmin etme becerisidir.",
+    bullets: [
+      "Dizilerde (array) ilk eleman her zaman `[0]` indeksindedir.",
+      "`%` (mod) operatörü bölme işleminden kalanı verir.",
+    ],
+    tip: "Her döngü turunda değişkenin yeni değerini aklında tut.",
+  },
+};
 
 function evalGate(gate: GateType, a: boolean, b: boolean): boolean {
   const x = a ? 1 : 0;
@@ -82,6 +165,20 @@ export function OrtaokulLabHub() {
   const [mod, setMod] = useState<LabModule>("sensor");
   const [points, setPoints] = useState(0);
   const [doneIds, setDoneIds] = useState<string[]>([]);
+  const [showLessonModal, setShowLessonModal] = useState(false);
+
+  // Kahoot-style ranking integration
+  const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
+  const taskStartRef = useRef<number>(0);
+  const [streak, setStreak] = useState(0);
+  const [attemptTimeMs, setAttemptTimeMs] = useState(0);
+  const [lastEarnText, setLastEarnText] = useState<string | null>(null);
+  const [scoreRefresh, setScoreRefresh] = useState(0);
+
+  useEffect(() => {
+    setActiveStudentState(getActiveStudent());
+    taskStartRef.current = Date.now();
+  }, []);
 
   const weekData = useMemo(() => generateOrtaokulWeek(week), [week]);
   const tierMeta = getOrtaokulTier(week);
@@ -118,6 +215,10 @@ export function OrtaokulLabHub() {
   const [algoIdx, setAlgoIdx] = useState(0);
   const [algoPick, setAlgoPick] = useState<string | null>(null);
 
+  useEffect(() => {
+    taskStartRef.current = Date.now();
+  }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx]);
+
   const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
   const sActive = sMission.compare === "lte" ? sensorVal <= sMission.threshold : sensorVal >= sMission.threshold;
   const lMission = weekData.logics[logicIdx] || weekData.logics[0];
@@ -152,10 +253,34 @@ export function OrtaokulLabHub() {
     setAlgoPick(null);
   };
 
-  const completeMission = (key: string, reward = 100) => {
+  const completeMission = (key: string) => {
     if (doneIds.includes(key)) return;
-    setDoneIds((d) => [...d, key]);
-    setPoints((p) => p + reward);
+    const elapsedMs = Math.max(500, Date.now() - taskStartRef.current);
+    const nextStreak = streak + 1;
+    const earned = calculateKahootPoints(elapsedMs, 0, nextStreak);
+    const nextPoints = points + earned.points;
+    const nextTime = attemptTimeMs + elapsedMs;
+    const nextDone = [...doneIds, key];
+    const weekDone = nextDone.filter((id) => id.includes(`-${week}-`)).length;
+
+    setStreak(nextStreak);
+    setDoneIds(nextDone);
+    setPoints(nextPoints);
+    setAttemptTimeMs(nextTime);
+    setLastEarnText(
+      `+${earned.points} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`
+    );
+
+    if (activeStudent) {
+      saveBestWeeklyAttempt({
+        student: activeStudent,
+        week,
+        attemptPoints: nextPoints,
+        completedCount: weekDone,
+        totalTimeMs: nextTime,
+      });
+      setScoreRefresh((r) => r + 1);
+    }
   };
 
   const nextModuleOf = (current: LabModule): { id: LabModule; title: string } | null => {
@@ -202,8 +327,8 @@ export function OrtaokulLabHub() {
     }
     setRobotPos({ x, y, dir });
     if (x === rTask.goal.x && y === rTask.goal.y) {
-      completeMission(rTask.id, 150);
-      setRobotFeedback("✓ Tebrikler! Robot hedefe ulaştı (+150 Puan).");
+      completeMission(rTask.id);
+      setRobotFeedback("✓ Tebrikler! Robot hedefe ulaştı.");
     } else {
       setRobotFeedback("Henüz hedef yıldıza ulaşmadı. Eksik komut ekle!");
     }
@@ -628,7 +753,7 @@ export function OrtaokulLabHub() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id, 120); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)! (+120 Puan)`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
+                <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
                 {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, () => { setElecIdx((i) => i + 1); setResistor(47); setElecFeedback(null); })}
               </div>
             </>
@@ -646,7 +771,7 @@ export function OrtaokulLabHub() {
                 <p className="text-sm font-bold text-slate-800">{aTask.prompt}</p>
                 <div className="grid grid-cols-2 gap-3">
                   {aTask.options.map((opt) => (
-                    <button key={opt} onClick={() => { setAlgoPick(opt); if (opt === aTask.answer) completeMission(aTask.id, 120); }} className={`rounded-2xl border-2 py-3.5 text-base font-extrabold transition ${algoPick === opt ? (opt === aTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-purple-400"}`}>
+                    <button key={opt} onClick={() => { setAlgoPick(opt); if (opt === aTask.answer) completeMission(aTask.id); }} className={`rounded-2xl border-2 py-3.5 text-base font-extrabold transition ${algoPick === opt ? (opt === aTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-purple-400"}`}>
                       {opt}
                     </button>
                   ))}
@@ -665,9 +790,28 @@ export function OrtaokulLabHub() {
         {/* Right Task & Hint Panel */}
         <aside className="lg:col-span-3 space-y-4">
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
-              <Sparkles className="h-3.5 w-3.5" /> Aktif Görev ({week}. Hafta)
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
+                <Sparkles className="h-3.5 w-3.5" /> Aktif Görev ({week}. Hafta)
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLessonModal(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-indigo-700"
+              >
+                <BookOpen className="h-3 w-3" /> Konuyu Öğren
+              </button>
             </div>
+            {lastEarnText && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-900">
+                ⚡ {lastEarnText}
+                {!activeStudent && (
+                  <Link href="/ogretmen-paneli?mode=student" className="ml-1.5 underline text-indigo-700">
+                    Sıralamaya gir
+                  </Link>
+                )}
+              </div>
+            )}
             <h3 className="text-base font-extrabold text-slate-900">
               {mod === "sensor" ? sMission.title : mod === "logic" ? lMission.title : mod === "debug" ? dTask.title : mod === "robot" ? rTask.title : mod === "electronics" ? eTask.title : aTask.title}
             </h3>
@@ -683,6 +827,86 @@ export function OrtaokulLabHub() {
           </div>
         </aside>
       </div>
+
+      {/* Weekly Leaderboard (Kahoot-style competition for Ortaokul) */}
+      <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} showCta />
+
+      {/* Module Mini-Lesson / Hint Modal */}
+      {showLessonModal && (() => {
+        const ml = ORTAOKUL_LESSONS[mod];
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={() => setShowLessonModal(false)}
+          >
+            <div
+              className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 mb-1">
+                    Ortaokul Mini Ders &amp; İpucu
+                  </span>
+                  <h3 className="text-xl font-extrabold text-slate-900">{ml.title}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLessonModal(false)}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 p-4 text-xl sm:text-2xl font-mono font-extrabold text-cyan-300">
+                {ml.visual}
+              </div>
+
+              <p className="text-sm text-slate-700 leading-relaxed">{ml.summary}</p>
+
+              {ml.code && (
+                <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-3.5 text-xs font-mono text-emerald-300">
+                  {ml.code.join("\n")}
+                </pre>
+              )}
+
+              <ul className="space-y-1.5 text-sm text-slate-700">
+                {ml.bullets.map((b) => (
+                  <li key={b} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800">
+                İpucu: {ml.tip}
+              </p>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockMobileAudio();
+                    speakTr(`${ml.title}. ${ml.summary}`);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-100"
+                >
+                  <Volume2 className="h-4 w-4" /> Sesli Dinle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLessonModal(false)}
+                  className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-700"
+                >
+                  Anladım, Göreve Dön
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
