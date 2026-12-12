@@ -28,6 +28,7 @@ import { RobotPartsGame } from "./RobotPartsGame";
 import { SimonRobotGame } from "./SimonRobotGame";
 import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
+import { unlockMobileAudio } from "@/lib/preschoolAudio";
 
 type TabId =
   | "roadmap"
@@ -119,21 +120,21 @@ export function PreschoolHub() {
 
   const tabs: { id: TabId; label: string; icon: typeof Puzzle; badge?: string }[] = [
     { id: "roadmap", label: "Ders Yolu", icon: CalendarDays, badge: "8 Hafta" },
-    { id: "maze", label: "Labirent", icon: Puzzle, badge: `${progress.maze.length}/10` },
-    { id: "pattern", label: "Örüntü", icon: Grid3x3, badge: `${progress.pattern.length}/10` },
-    { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/6` },
-    { id: "sequence", label: "Sıralama", icon: ListOrdered, badge: `${progress.sequence.length}/8` },
-    { id: "sorting", label: "Ayırma", icon: Layers, badge: `${progress.sorting.length}/8` },
-    { id: "memory", label: "Hafıza", icon: Brain, badge: `${progress.memory.length}/5` },
-    { id: "odd", label: "Farklıyı Bul", icon: Eye, badge: `${progress.odd.length}/8` },
-    { id: "parts", label: "Robot Parçaları", icon: Cpu, badge: `${progress.parts.length}/5` },
-    { id: "simon", label: "Renk Sırası", icon: Music, badge: `${progress.simon.length}/5` },
+    { id: "maze", label: "Labirent", icon: Puzzle, badge: `${progress.maze.length}/25` },
+    { id: "pattern", label: "Örüntü", icon: Grid3x3, badge: `${progress.pattern.length}/25` },
+    { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/25` },
+    { id: "sequence", label: "Sıralama", icon: ListOrdered, badge: `${progress.sequence.length}/25` },
+    { id: "sorting", label: "Ayırma", icon: Layers, badge: `${progress.sorting.length}/25` },
+    { id: "memory", label: "Hafıza", icon: Brain, badge: `${progress.memory.length}/25` },
+    { id: "odd", label: "Farklıyı Bul", icon: Eye, badge: `${progress.odd.length}/25` },
+    { id: "parts", label: "Robot Parçaları", icon: Cpu, badge: `${progress.parts.length}/25` },
+    { id: "simon", label: "Renk Sırası", icon: Music, badge: `${progress.simon.length}/25` },
     { id: "cards", label: "Kartlar", icon: Printer },
     { id: "report", label: "Karne", icon: Award },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onPointerDown={() => unlockMobileAudio()}>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex flex-wrap gap-2">
           {tabs.map((t) => {
@@ -167,7 +168,7 @@ export function PreschoolHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
-          {totalStars} / 65
+          {totalStars} / 225
         </div>
       </div>
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Play, Volume2 } from "lucide-react";
+import { playTone, unlockMobileAudio } from "@/lib/preschoolAudio";
 
 type ColorId = "red" | "blue" | "green" | "yellow";
 
@@ -12,33 +13,14 @@ const COLORS: { id: ColorId; label: string; bg: string; active: string; freq: nu
   { id: "yellow", label: "Sarı", bg: "bg-amber-400", active: "ring-8 ring-amber-200 scale-105", freq: 523 },
 ];
 
-const LEVELS: { id: number; title: string; seq: ColorId[] }[] = [
-  { id: 1, title: "1. İki Renk", seq: ["red", "blue"] },
-  { id: 2, title: "2. Üç Renk", seq: ["green", "red", "yellow"] },
-  { id: 3, title: "3. Dans Eden Robot", seq: ["blue", "yellow", "blue", "green"] },
-  { id: 4, title: "4. Süper Hafıza", seq: ["red", "green", "blue", "yellow"] },
-  { id: 5, title: "5. Usta Robot", seq: ["yellow", "red", "blue", "green", "red"] },
-];
+const COLOR_IDS: ColorId[] = ["red", "blue", "green", "yellow"];
 
-function playBeep(freq: number) {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = freq;
-    gain.gain.value = 0.08;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    setTimeout(() => {
-      osc.stop();
-      ctx.close();
-    }, 260);
-  } catch {
-    // ignore
-  }
-}
+const LEVELS: { id: number; title: string; seq: ColorId[] }[] = Array.from({ length: 25 }, (_, i) => {
+  const id = i + 1;
+  const len = i < 5 ? 2 : i < 10 ? 3 : i < 15 ? 4 : i < 20 ? 5 : 6;
+  const seq: ColorId[] = Array.from({ length: len }, (_, k) => COLOR_IDS[(i * 3 + k * 2 + (k % 3)) % 4]);
+  return { id, title: `${id}. Bölüm (${len} Renk)`, seq };
+});
 
 interface SimonRobotGameProps {
   solvedIds?: number[];
@@ -54,13 +36,14 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
   const [status, setStatus] = useState<"idle" | "won" | "wrong">("idle");
 
   const playSequence = async (targetSeq: ColorId[] = level.seq) => {
+    unlockMobileAudio();
     setPlaying(true);
     setUserSeq([]);
     setStatus("idle");
     for (const c of targetSeq) {
       const def = COLORS.find((x) => x.id === c)!;
       setLit(c);
-      playBeep(def.freq);
+      playTone(def.freq, 260, 0.12);
       await new Promise((r) => setTimeout(r, 520));
       setLit(null);
       await new Promise((r) => setTimeout(r, 200));
@@ -70,9 +53,10 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
 
   const tap = (c: ColorId) => {
     if (playing || status === "won") return;
+    unlockMobileAudio();
     const def = COLORS.find((x) => x.id === c)!;
     setLit(c);
-    playBeep(def.freq);
+    playTone(def.freq, 220, 0.12);
     setTimeout(() => setLit(null), 220);
 
     const next = [...userSeq, c];
@@ -91,9 +75,9 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
   };
 
   return (
-    <div className="rounded-3xl border border-orange-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-orange-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {LEVELS.map((l, i) => (
             <button
               key={l.id}
@@ -102,7 +86,7 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
                 setUserSeq([]);
                 setStatus("idle");
               }}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-orange-500 bg-orange-100 text-orange-950"
                   : solvedIds.includes(l.id)
@@ -111,7 +95,7 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
               }`}
             >
               {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {l.title}
+              {l.id}
             </button>
           ))}
         </div>
@@ -126,7 +110,7 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
       </div>
 
       <p className="text-center text-sm font-bold text-slate-700">
-        Önce <span className="text-orange-600">&quot;Sırayı Çal&quot;</span>a bas, sonra robotun yaktığı renkleri aynı sırayla tekrarla! ({userSeq.length}/{level.seq.length})
+        {level.title} — Önce <span className="text-orange-600">&quot;Sırayı Çal&quot;</span>a bas! ({userSeq.length}/{level.seq.length})
       </p>
 
       <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
@@ -150,8 +134,7 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
           {idx < LEVELS.length - 1 && (
             <button
               onClick={() => {
-                const nextIdx = idx + 1;
-                setIdx(nextIdx);
+                setIdx(idx + 1);
                 setUserSeq([]);
                 setStatus("idle");
               }}

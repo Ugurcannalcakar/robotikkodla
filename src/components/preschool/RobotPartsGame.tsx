@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
+import { speakTr } from "@/lib/preschoolAudio";
 
 interface PartQuiz {
   id: number;
@@ -11,7 +12,7 @@ interface PartQuiz {
   options: { emoji: string; label: string; isCorrect: boolean }[];
 }
 
-const QUIZZES: PartQuiz[] = [
+const BASE_QUIZZES: PartQuiz[] = [
   {
     id: 1,
     title: "1. Robotun Enerjisi",
@@ -69,14 +70,16 @@ const QUIZZES: PartQuiz[] = [
   },
 ];
 
+const EXTRA_QUIZZES: PartQuiz[] = Array.from({ length: 20 }, (_, i) => {
+  const id = 6 + i;
+  const tpl = BASE_QUIZZES[i % BASE_QUIZZES.length];
+  return { ...tpl, id, title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")}` };
+});
+
+const QUIZZES: PartQuiz[] = [...BASE_QUIZZES, ...EXTRA_QUIZZES];
+
 function speak(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "tr-TR";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }
+  speakTr(text);
 }
 
 interface RobotPartsGameProps {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
+import { speakTr } from "@/lib/preschoolAudio";
 
 interface MemoryTheme {
   id: number;
@@ -15,6 +16,26 @@ const THEMES: MemoryTheme[] = [
   { id: 3, title: "3. Meyveler", pairs: ["🍎", "🍌", "🍓", "🍇"] },
   { id: 4, title: "4. Uzay", pairs: ["🚀", "🌙", "⭐", "🪐"] },
   { id: 5, title: "5. Araçlar", pairs: ["🚗", "✈️", "🚢", "🚂"] },
+  { id: 6, title: "6. Deniz", pairs: ["🐠", "🐙", "🐳", "🦀"] },
+  { id: 7, title: "7. Hava", pairs: ["☀️", "🌧️", "🌈", "❄️"] },
+  { id: 8, title: "8. Müzik", pairs: ["🥁", "🎸", "🎹", "🎵"] },
+  { id: 9, title: "9. Spor", pairs: ["⚽", "🏀", "🎾", "🏈"] },
+  { id: 10, title: "10. Şekiller", pairs: ["🔴", "🟦", "🔺", "🟢"] },
+  { id: 11, title: "11. Çiçekler", pairs: ["🌻", "🌹", "🌷", "🌼"] },
+  { id: 12, title: "12. Tatlılar", pairs: ["🍦", "🍰", "🍩", "🍪"] },
+  { id: 13, title: "13. Okul", pairs: ["📚", "✏️", "🎒", "📏"] },
+  { id: 14, title: "14. Sebzeler", pairs: ["🥕", "🥦", "🌽", "🍅"] },
+  { id: 15, title: "15. Kış", pairs: ["⛄", "🧤", "🧣", "🎿"] },
+  { id: 16, title: "16. Böcekler", pairs: ["🐝", "🦋", "🐞", "🐜"] },
+  { id: 17, title: "17. Elektronik", pairs: ["💡", "🔌", "💻", "📱"] },
+  { id: 18, title: "18. Orman", pairs: ["🌳", "🦊", "🦉", "🍄"] },
+  { id: 19, title: "19. Kahvaltı", pairs: ["🥚", "🍞", "🧀", "🍯"] },
+  { id: 20, title: "20. Oyuncak", pairs: ["🧸", "🎈", "🎲", "🪁"] },
+  { id: 21, title: "21. Çiftlik", pairs: ["🐮", "🐔", "🐑", "🐴"] },
+  { id: 22, title: "22. Gece", pairs: ["🌙", "⭐", "🦉", "🛌"] },
+  { id: 23, title: "23. Yaz", pairs: ["🏖️", "🕶️", "🍉", "🏊"] },
+  { id: 24, title: "24. Bilim", pairs: ["🔬", "🧪", "🧲", "🔭"] },
+  { id: 25, title: "25. Şampiyon", pairs: ["🏆", "🥇", "🥈", "🥉"] },
 ];
 
 function buildDeck(pairs: string[]) {
@@ -24,16 +45,6 @@ function buildDeck(pairs: string[]) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
-}
-
-function speak(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "tr-TR";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }
 }
 
 interface MemoryGameProps {
@@ -69,9 +80,9 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
         const nextMatched = [...matched, a, b];
         setMatched(nextMatched);
         setFlipped([]);
-        speak("Eşleştirdin!");
+        speakTr("Eşleştirdin!");
         if (nextMatched.length === deck.length) {
-          speak("Harika! Tüm çiftleri buldun!");
+          speakTr("Harika! Tüm çiftleri buldun!");
           onSolve?.(theme.id);
         }
       } else {
@@ -87,14 +98,14 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
   const done = matched.length === deck.length;
 
   return (
-    <div className="rounded-3xl border border-indigo-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-indigo-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {THEMES.map((t, i) => (
             <button
               key={t.id}
               onClick={() => selectTheme(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-indigo-500 bg-indigo-100 text-indigo-950"
                   : solvedIds.includes(t.id)
@@ -103,7 +114,7 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
               }`}
             >
               {solvedIds.includes(t.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {t.title}
+              {t.id}
             </button>
           ))}
         </div>
@@ -114,6 +125,8 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
           <RotateCcw className="h-3.5 w-3.5" /> Karıştır
         </button>
       </div>
+
+      <p className="text-center text-sm font-bold text-indigo-800">{theme.title}</p>
 
       <div className="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-[380px] sm:max-w-lg mx-auto">
         {deck.map((emoji, i) => {

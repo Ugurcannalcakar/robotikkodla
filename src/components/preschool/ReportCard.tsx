@@ -29,20 +29,20 @@ export function ReportCard({
   const [childName, setChildName] = useState("Minik Mühendis");
 
   const skills = [
-    { name: "Yön Kavramı & Döngü (Labirent)", score: mazeDone, total: 10, color: "bg-amber-500" },
-    { name: "Örüntü & Renk/Şekil Algısı", score: patternDone, total: 10, color: "bg-emerald-500" },
-    { name: "Problem Çözme & Hata Ayıklama", score: debugDone, total: 6, color: "bg-purple-500" },
-    { name: "Sıralama (Günlük Hayat Algoritması)", score: sequenceDone, total: 8, color: "bg-sky-500" },
-    { name: "Sınıflandırma (Eğer-İse Mantığı)", score: sortingDone, total: 8, color: "bg-rose-500" },
-    { name: "Hafıza & Eşleştirme", score: memoryDone, total: 5, color: "bg-indigo-500" },
-    { name: "Dikkat & Farklı Olanı Bulma", score: oddDone, total: 8, color: "bg-teal-500" },
-    { name: "Robot Parçalarını Tanıma", score: partsDone, total: 5, color: "bg-cyan-500" },
-    { name: "Sesli Komut & Hafıza (Robot Söyledi)", score: simonDone, total: 5, color: "bg-orange-500" },
+    { name: "Yön Kavramı & Döngü (Labirent)", score: mazeDone, total: 25, color: "bg-amber-500" },
+    { name: "Örüntü & Renk/Şekil Algısı", score: patternDone, total: 25, color: "bg-emerald-500" },
+    { name: "Problem Çözme & Hata Ayıklama", score: debugDone, total: 25, color: "bg-purple-500" },
+    { name: "Sıralama (Günlük Hayat Algoritması)", score: sequenceDone, total: 25, color: "bg-sky-500" },
+    { name: "Sınıflandırma (Eğer-İse Mantığı)", score: sortingDone, total: 25, color: "bg-rose-500" },
+    { name: "Hafıza & Eşleştirme", score: memoryDone, total: 25, color: "bg-indigo-500" },
+    { name: "Dikkat & Farklı Olanı Bulma", score: oddDone, total: 25, color: "bg-teal-500" },
+    { name: "Robot Parçalarını Tanıma", score: partsDone, total: 25, color: "bg-cyan-500" },
+    { name: "Sesli Komut & Hafıza (Robot Söyledi)", score: simonDone, total: 25, color: "bg-orange-500" },
   ];
 
   const totalStars =
     mazeDone + patternDone + debugDone + sequenceDone + sortingDone + memoryDone + oddDone + partsDone + simonDone;
-  const maxStars = 65;
+  const maxStars = 225;
 
   return (
     <div className="space-y-6">

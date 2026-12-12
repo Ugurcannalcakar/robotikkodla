@@ -30,7 +30,9 @@ interface Level {
   maxCmds: number;
 }
 
-const LEVELS: Level[] = [
+import { speakTr } from "@/lib/preschoolAudio";
+
+const BASE_LEVELS: Level[] = [
   {
     id: 1,
     title: "1. İlk Adım",
@@ -192,6 +194,50 @@ const LEVELS: Level[] = [
   },
 ];
 
+const EXTRA_TITLES = [
+  "11. Orman Yolu", "12. Yıldız Köprüsü", "13. Kutu Labirenti", "14. Hızlı Adım", "15. Gizli Geçit",
+  "16. Robot Koşusu", "17. Dönemeç", "18. Uzay Üssü", "19. Kristal Yolu", "20. Mini Şampiyon",
+  "21. Ay Yürüyüşü", "22. Altın Rota", "23. Süper Döngü", "24. Büyük Sınav", "25. Efsane Robot",
+];
+
+const EXTRA_LEVELS: Level[] = EXTRA_TITLES.map((title, i) => {
+  const id = 11 + i;
+  const start = i % 2 === 0 ? { x: 0, y: 3 } : { x: 0, y: 0 };
+  const target = i % 2 === 0 ? { x: 3, y: 0 } : { x: 3, y: 3 };
+  const obsSets = [
+    [{ x: 1, y: 1 }, { x: 2, y: 2 }],
+    [{ x: 1, y: 2 }, { x: 2, y: 1 }],
+    [{ x: 0, y: 1 }, { x: 2, y: 0 }],
+    [{ x: 1, y: 3 }, { x: 2, y: 1 }],
+    [{ x: 2, y: 2 }, { x: 3, y: 1 }],
+  ];
+  const rawObs = obsSets[i % obsSets.length].filter(
+    (o) => !(o.x === start.x && o.y === start.y) && !(o.x === target.x && o.y === target.y)
+  );
+  const starPool = [
+    { x: 1, y: 0 }, { x: 2, y: 3 }, { x: 3, y: 2 }, { x: 0, y: 2 },
+  ].filter(
+    (s) =>
+      !(s.x === start.x && s.y === start.y) &&
+      !(s.x === target.x && s.y === target.y) &&
+      !rawObs.some((o) => o.x === s.x && o.y === s.y)
+  );
+  return {
+    id,
+    title,
+    hint: i % 3 === 0 ? "2x Tekrar ile hedefe ulaş!" : "Engellerden kaç ve yıldızları topla!",
+    size: 4,
+    start,
+    target,
+    obstacles: rawObs,
+    stars: starPool.slice(0, 2),
+    allowRepeat: true,
+    maxCmds: 12,
+  };
+});
+
+const LEVELS: Level[] = [...BASE_LEVELS, ...EXTRA_LEVELS];
+
 const dirLabels: Record<Direction, string> = {
   UP: "Yukarı",
   DOWN: "Aşağı",
@@ -200,13 +246,7 @@ const dirLabels: Record<Direction, string> = {
 };
 
 function speakTurkish(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "tr-TR";
-    utterance.rate = 0.95;
-    window.speechSynthesis.speak(utterance);
-  }
+  speakTr(text);
 }
 
 interface PreschoolMazeGameProps {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, RotateCcw, Volume2 } from "lucide-react";
+import { speakTr } from "@/lib/preschoolAudio";
 
 interface SequenceStep {
   id: string;
@@ -16,7 +17,7 @@ interface SequencePuzzle {
   shuffled: SequenceStep[];
 }
 
-const PUZZLES: SequencePuzzle[] = [
+const BASE_SEQ_PUZZLES: SequencePuzzle[] = [
   {
     id: 1,
     title: "1. Diş Fırçalama",
@@ -147,14 +148,21 @@ const PUZZLES: SequencePuzzle[] = [
   },
 ];
 
+const EXTRA_SEQ_PUZZLES: SequencePuzzle[] = Array.from({ length: 17 }, (_, i) => {
+  const id = 9 + i;
+  const tpl = BASE_SEQ_PUZZLES[i % BASE_SEQ_PUZZLES.length];
+  return {
+    id,
+    title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")} (${Math.floor(i / 8) + 2})`,
+    correct: tpl.correct,
+    shuffled: [...tpl.correct].sort(() => ((id + i) % 2 === 0 ? -1 : 1)),
+  };
+});
+
+const PUZZLES: SequencePuzzle[] = [...BASE_SEQ_PUZZLES, ...EXTRA_SEQ_PUZZLES];
+
 function speak(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "tr-TR";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }
+  speakTr(text);
 }
 
 interface SequenceGameProps {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
+import { speakTr } from "@/lib/preschoolAudio";
 
 interface OddLevel {
   id: number;
@@ -20,17 +21,24 @@ const LEVELS: OddLevel[] = [
   { id: 6, title: "6. Deniz", items: ["🐠", "🐙", "🐳", "✈️"], answerIdx: 3, hint: "Biri denizde yaşamaz!" },
   { id: 7, title: "7. Kış", items: ["⛄", "❄️", "🧤", "🏖️"], answerIdx: 3, hint: "Biri yaza ait!" },
   { id: 8, title: "8. Robotlar", items: ["🤖", "🔋", "🔌", "🌻"], answerIdx: 3, hint: "Biri robot parçası değil!" },
+  { id: 9, title: "9. Sebzeler", items: ["🥕", "🥦", "🌽", "🍦"], answerIdx: 3, hint: "Biri sebze değil!" },
+  { id: 10, title: "10. Araçlar", items: ["🚗", "🚌", "🚂", "🍎"], answerIdx: 3, hint: "Biri araç değil!" },
+  { id: 11, title: "11. Müzik", items: ["🥁", "🎸", "🎹", "🧦"], answerIdx: 3, hint: "Biri müzik aleti değil!" },
+  { id: 12, title: "12. Okul", items: ["📚", "✏️", "🎒", "🐶"], answerIdx: 3, hint: "Biri okul eşyası değil!" },
+  { id: 13, title: "13. Uzay", items: ["🚀", "🪐", "☄️", "🍌"], answerIdx: 3, hint: "Biri uzayda olmaz!" },
+  { id: 14, title: "14. Spor", items: ["⚽", "🏀", "🎾", "🛏️"], answerIdx: 3, hint: "Biri spor topu değil!" },
+  { id: 15, title: "15. Çiçekler", items: ["🌻", "🌹", "🌷", "🔨"], answerIdx: 3, hint: "Biri çiçek değil!" },
+  { id: 16, title: "16. Kıyafet", items: ["👕", "👖", "🧥", "🍉"], answerIdx: 3, hint: "Biri kıyafet değil!" },
+  { id: 17, title: "17. Böcekler", items: ["🐝", "🦋", "🐞", "🚁"], answerIdx: 3, hint: "Biri böcek değil!" },
+  { id: 18, title: "18. Yaz", items: ["🕶️", "🏖️", "🍉", "⛄"], answerIdx: 3, hint: "Biri kışa ait!" },
+  { id: 19, title: "19. Işıklar", items: ["💡", "🔦", "🕯️", "🥦"], answerIdx: 3, hint: "Biri ışık vermez!" },
+  { id: 20, title: "20. Tatlılar", items: ["🍰", "🍩", "🍪", "🧅"], answerIdx: 3, hint: "Biri tatlı değil!" },
+  { id: 21, title: "21. Kuşlar", items: ["🦅", "🦉", "🐧", "🐟"], answerIdx: 3, hint: "Biri kuş değil!" },
+  { id: 22, title: "22. Mobilya", items: ["🪑", "🛋️", "🛏️", "🌈"], answerIdx: 3, hint: "Biri mobilya değil!" },
+  { id: 23, title: "23. Hava", items: ["🌧️", "⚡", "🌪️", "🍰"], answerIdx: 3, hint: "Biri hava olayı değil!" },
+  { id: 24, title: "24. Kodlama", items: ["💻", "🤖", "⚙️", "🥕"], answerIdx: 3, hint: "Biri teknoloji değil!" },
+  { id: 25, title: "25. Madalya", items: ["🥇", "🥈", "🥉", "🪨"], answerIdx: 3, hint: "Biri ödül değil!" },
 ];
-
-function speak(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "tr-TR";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }
-}
 
 interface OddOneOutGameProps {
   solvedIds?: number[];
@@ -45,18 +53,18 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
   const pick = (i: number) => {
     if (i === level.answerIdx) {
       setStatus("right");
-      speak("Harika! Farklı olanı hemen buldun!");
+      speakTr("Harika! Farklı olanı hemen buldun!");
       onSolve?.(level.id);
     } else {
       setStatus("wrong");
-      speak("Tekrar bak! " + level.hint);
+      speakTr("Tekrar bak! " + level.hint);
     }
   };
 
   return (
-    <div className="rounded-3xl border border-teal-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="rounded-3xl border border-teal-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {LEVELS.map((l, i) => (
             <button
               key={l.id}
@@ -64,7 +72,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
                 setIdx(i);
                 setStatus("idle");
               }}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
                 i === idx
                   ? "border-teal-500 bg-teal-100 text-teal-950"
                   : solvedIds.includes(l.id)
@@ -73,12 +81,12 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
               }`}
             >
               {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {l.title}
+              {l.id}
             </button>
           ))}
         </div>
         <button
-          onClick={() => speak(`Hangisi farklı? ${level.hint}`)}
+          onClick={() => speakTr(`Hangisi farklı? ${level.hint}`)}
           className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-3 py-1 text-xs font-bold text-teal-800"
         >
           <Volume2 className="h-3.5 w-3.5" /> Dinle
@@ -86,7 +94,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
       </div>
 
       <p className="text-center text-base font-bold text-slate-700">
-        Hangisi diğerlerinden <span className="text-teal-700 underline">farklı</span>?
+        {level.title} — Hangisi <span className="text-teal-700 underline">farklı</span>?
       </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 max-w-2xl mx-auto">

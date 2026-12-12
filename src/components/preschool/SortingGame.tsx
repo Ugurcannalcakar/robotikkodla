@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, RotateCcw, Volume2 } from "lucide-react";
+import { speakTr } from "@/lib/preschoolAudio";
 
 interface SortItem {
   emoji: string;
@@ -19,7 +20,7 @@ interface SortGame {
   items: SortItem[];
 }
 
-const GAMES: SortGame[] = [
+const BASE_SORT_GAMES: SortGame[] = [
   {
     id: 1,
     title: "1. Meyve mi, Sebze mi?",
@@ -134,14 +135,16 @@ const GAMES: SortGame[] = [
   },
 ];
 
+const EXTRA_SORT_GAMES: SortGame[] = Array.from({ length: 17 }, (_, i) => {
+  const id = 9 + i;
+  const tpl = BASE_SORT_GAMES[i % BASE_SORT_GAMES.length];
+  return { ...tpl, id, title: `${id}. ${tpl.title.replace(/^\d+\.\s*/, "")}` };
+});
+
+const GAMES: SortGame[] = [...BASE_SORT_GAMES, ...EXTRA_SORT_GAMES];
+
 function speak(text: string) {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "tr-TR";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }
+  speakTr(text);
 }
 
 interface SortingGameProps {

@@ -14,7 +14,7 @@ interface DebugLevel {
   buggy: Dir[];
 }
 
-const DEBUG_LEVELS: DebugLevel[] = [
+const BASE_DEBUG_LEVELS: DebugLevel[] = [
   {
     id: 1,
     title: "1. Yanlış Yön",
@@ -64,6 +64,21 @@ const DEBUG_LEVELS: DebugLevel[] = [
     buggy: ["UP", "RIGHT", "UP", "RIGHT", "DOWN"], // Son ok UP olmalı
   },
 ];
+
+const EXTRA_DEBUG_LEVELS: DebugLevel[] = Array.from({ length: 19 }, (_, i) => {
+  const id = 7 + i;
+  const templates: Omit<DebugLevel, "id" | "title">[] = [
+    { start: { x: 0, y: 2 }, target: { x: 2, y: 0 }, obstacles: [{ x: 1, y: 2 }], buggy: ["UP", "RIGHT", "DOWN", "RIGHT"] },
+    { start: { x: 0, y: 0 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 0 }], buggy: ["RIGHT", "DOWN", "LEFT", "RIGHT"] },
+    { start: { x: 1, y: 3 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 3 }], buggy: ["UP", "RIGHT", "UP", "DOWN"] },
+    { start: { x: 0, y: 1 }, target: { x: 2, y: 3 }, obstacles: [{ x: 0, y: 3 }], buggy: ["RIGHT", "DOWN", "UP", "RIGHT"] },
+    { start: { x: 3, y: 0 }, target: { x: 1, y: 2 }, obstacles: [{ x: 3, y: 2 }], buggy: ["LEFT", "DOWN", "DOWN", "RIGHT"] },
+  ];
+  const tpl = templates[i % templates.length];
+  return { id, title: `${id}. Hata Görevi`, ...tpl };
+});
+
+const DEBUG_LEVELS: DebugLevel[] = [...BASE_DEBUG_LEVELS, ...EXTRA_DEBUG_LEVELS];
 
 const CYCLE: Record<Dir, Dir> = { RIGHT: "DOWN", DOWN: "LEFT", LEFT: "UP", UP: "RIGHT" };
 const LABEL: Record<Dir, string> = { UP: "Yukarı", DOWN: "Aşağı", LEFT: "Sola", RIGHT: "Sağa" };
