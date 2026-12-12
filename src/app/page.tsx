@@ -1,16 +1,16 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Blocks,
   Bot,
   CheckCircle2,
-  Code2,
-  Cpu,
+  Gamepad2,
   GraduationCap,
+  Printer,
   Puzzle,
   Sparkles,
-  Trophy,
-  Usb,
+  Star,
+  Volume2,
+  Zap,
 } from "lucide-react";
 
 const tiers = [
@@ -20,13 +20,20 @@ const tiers = [
     age: "4–6 Yaş",
     title: "Okul Öncesi",
     subtitle: "Okuma-Yazma Gerektirmeyen Algoritma",
+    stats: "9 Oyun • 225 Bölüm",
     description:
-      "Türkçe sesli yönlendirme, büyük dokunmatik yön-ok butonları ve örüntü bulmacalarıyla erken yaşta algoritmik düşünme.",
-    features: ["Sesli Yön-Ok Labirenti", "2x Tekrar Döngü Oyunları", "Veli Gelişim Karnesi (PDF)"],
-    badge: "Sesli & Dokunmatik",
+      "Türkçe sesli yönlendirme, büyük dokunmatik yön-ok butonları ve eğlenceli örüntü bulmacalarıyla erken yaşta algoritmik düşünme.",
+    features: [
+      "Sesli Yön-Ok Labirenti & 2x Döngü",
+      "Örüntü, Sıralama, Ayırma ve Hafıza",
+      "Yazdırılabilir Kartlar & Gelişim Karnesi",
+    ],
+    tags: ["Labirent", "Örüntü", "Hata Avı", "Hafıza", "Robot Parçaları"],
     color: "from-amber-500 to-orange-500",
-    bgLight: "bg-amber-50 border-amber-200 hover:border-amber-400",
+    borderColor: "border-amber-200 hover:border-amber-400",
+    softBg: "from-amber-50 via-orange-50/40 to-white",
     textAccent: "text-amber-700",
+    ctaBg: "bg-amber-500 group-hover:bg-amber-600",
     icon: Puzzle,
   },
   {
@@ -34,149 +41,189 @@ const tiers = [
     href: "/ilkokul",
     age: "7–10 Yaş",
     title: "İlkokul",
-    subtitle: "Hikayeleştirilmiş Blok Kodlama",
+    subtitle: "Hikayeleştirilmiş Görsel Blok Kodlama",
+    stats: "12 Kategori • 300 Görev",
     description:
-      "Renkli sürükle-bırak bloklarla robot karakterleri yönetme, temel koşul (Eğer-İse) ve sensör mantığını keşfetme.",
-    features: ["Görsel Blok Görevleri", "Temel LED & Buzzer Mantığı", "Oyunlaştırılmış Rozetler"],
-    badge: "Görsel Bloklar",
+      "Döngü matematiği, koşul (Eğer-İse), ikili kod (0/1), koordinat avı ve piksel kodlamayla temelden güçlü algoritma becerisi.",
+    features: [
+      "12 Farklı İnteraktif Oyun Kategorisi",
+      "Değişken Kutuları & Mantık Kapıları",
+      "Otomatik Gelişim Karnesi (300 Yıldız)",
+    ],
+    tags: ["Eğer-İse", "Döngü", "İkili Kod", "Piksel", "Koordinat"],
     color: "from-emerald-500 to-teal-500",
-    bgLight: "bg-emerald-50 border-emerald-200 hover:border-emerald-400",
+    borderColor: "border-emerald-200 hover:border-emerald-400",
+    softBg: "from-emerald-50 via-teal-50/40 to-white",
     textAccent: "text-emerald-700",
+    ctaBg: "bg-emerald-600 group-hover:bg-emerald-700",
     icon: Bot,
   },
+];
+
+const stats = [
+  { value: "525", label: "Benzersiz Oyun & Görev", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
+  { value: "21", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
+  { value: "%100", label: "Ücretsiz & Kurulumsuz", icon: Zap, color: "text-emerald-600 bg-emerald-50" },
+  { value: "Sesli", label: "Mobil & Tablet Uyumlu", icon: Volume2, color: "text-rose-600 bg-rose-50" },
+];
+
+const steps = [
   {
-    id: "ortaokul",
-    href: "/ortaokul",
-    age: "10–14 Yaş",
-    title: "Ortaokul",
-    subtitle: "Bloktan Koda & Sanal Devre",
-    description:
-      "Google Blockly ile blok kodlarken yan panelde canlı C++/Python kodunu gör, sanal devre simülatöründe test et.",
-    features: ["Blockly + Canlı Kod Önizleme", "Tarayıcı Devre Simülatörü", "Arduino / ESP32 Başlangıç"],
-    badge: "Blok + Simülatör",
-    color: "from-indigo-500 to-blue-600",
-    bgLight: "bg-indigo-50 border-indigo-200 hover:border-indigo-400",
-    textAccent: "text-indigo-700",
-    icon: Blocks,
+    step: "1",
+    title: "Yaş Grubunu Seç",
+    desc: "Okul öncesi (4–6) veya ilkokul (7–10) kademesinden tek tıkla başla. Üyelik zorunluluğu yok.",
+    color: "bg-amber-500",
   },
   {
-    id: "lise",
-    href: "/lise",
-    age: "14–18 Yaş",
-    title: "Lise",
-    subtitle: "C++ / MicroPython & Yarışma",
-    description:
-      "VS Code tabanlı Monaco editör, Web Serial ile doğrudan karta kod yükleme ve TEKNOFEST / TÜBİTAK proje şablonları.",
-    features: ["Arduino C++ & MicroPython IDE", "Web Serial Doğrudan Yükleme", "TEKNOFEST & TÜBİTAK Kampı"],
-    badge: "Pro IDE & Yarışma",
-    color: "from-purple-600 to-fuchsia-600",
-    bgLight: "bg-purple-50 border-purple-200 hover:border-purple-400",
-    textAccent: "text-purple-700",
-    icon: Code2,
+    step: "2",
+    title: "Oyna, Düşün & Kodla",
+    desc: "Her oyunda nasıl oynanır rehberi, sesli anlatım ve anında yeşil/kırmızı geri bildirim ile öğren.",
+    color: "bg-emerald-600",
+  },
+  {
+    step: "3",
+    title: "İlerlemeyi & Karneyi Gör",
+    desc: "Toplanan yıldızları takip et, dönem sonu yazdırılabilir gelişim karnesini ve etkinlik kartlarını al.",
+    color: "bg-indigo-600",
   },
 ];
 
 export default function HomePage() {
-  const activeTiers = tiers.filter((t) => t.id === "okul-oncesi" || t.id === "ilkokul");
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-xs font-semibold text-indigo-700 mb-6">
-            <Sparkles className="h-3.5 w-3.5" />
-            Türkiye Yüzyılı Maarif Modeli ile Uyumlu K–12 Robotik Platformu
+      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-white to-white py-16 sm:py-24">
+        {/* Decorative background glows */}
+        <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-orange-200/40 via-rose-200/40 to-indigo-200/40 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 top-24 h-56 w-56 rounded-full bg-amber-200/30 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 top-16 h-64 w-64 rounded-full bg-emerald-200/30 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/90 px-4 py-1.5 text-xs font-bold text-indigo-700 shadow-sm backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+            Türkiye Yüzyılı Maarif Modeli ile Uyumlu • Ücretsiz Test Sürümü
           </div>
 
-          <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+          <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl leading-[1.15]">
             Türkiye&apos;nin{" "}
             <span className="bg-gradient-to-r from-orange-500 via-rose-500 to-indigo-600 bg-clip-text text-transparent">
               ROBOTİK KODLA
-            </span>{" "}
-            Platformu
+            </span>
+            MA Platformu
           </h1>
 
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600">
-            Bilgisayara hiçbir program veya sürücü kurmadan; tarayıcı üzerinden{" "}
-            <strong>blok kodlama</strong>, <strong>Arduino C++</strong>,{" "}
-            <strong>MicroPython</strong> ve <strong>canlı devre simülasyonu</strong> ile
+          <p className="mx-auto mt-6 max-w-2xl text-base text-slate-600 sm:text-lg leading-relaxed">
+            Bilgisayara hiçbir program kurmadan; telefon, tablet veya bilgisayardan{" "}
+            <strong className="text-slate-900">sesli algoritma oyunları</strong>,{" "}
+            <strong className="text-slate-900">görsel blok mantığı</strong> ve{" "}
+            <strong className="text-slate-900">eğlenceli robotik görevlerle</strong>{" "}
             geleceğin mühendislerini yetiştirin.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <Link
               href="/okul-oncesi"
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3.5 text-base font-semibold text-white shadow-md hover:bg-amber-600 transition-all"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
             >
               <Puzzle className="h-5 w-5" />
-              Okul Öncesi (4–6 Yaş)
+              Okul Öncesi Başla
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/ilkokul"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-semibold text-white shadow-md hover:bg-emerald-700 transition-all"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
             >
               <Bot className="h-5 w-5" />
-              İlkokul (7–10 Yaş)
+              İlkokul Başla
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/ogretmen-paneli"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-white px-6 py-3.5 text-base font-bold text-slate-800 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50/50"
             >
               <GraduationCap className="h-5 w-5 text-indigo-600" />
               Öğretmen & Öğrenci Girişi
             </Link>
           </div>
+
+          {/* Highlight Stats Bar */}
+          <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            {stats.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur"
+                >
+                  <div className={`mb-2 flex h-10 w-10 items-center justify-center rounded-xl ${item.color}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <p className="text-2xl font-extrabold text-slate-900">{item.value}</p>
+                  <p className="mt-0.5 text-xs font-medium text-slate-500">{item.label}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* 4-Tier K-12 Selector */}
-      <section className="py-16 bg-white">
+      {/* Active Tier Cards */}
+      <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Yaş Grubuna Göre K–12 Eğitim Yolculuğu
+          <div className="mb-12 text-center">
+            <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
+              Eğitim Kademeleri
+            </span>
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Yaş Grubuna Özel Tasarlanmış Oyun Dünyası
             </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Her kademe, öğrencinin bilişsel gelişimine uygun arayüz ve araçlarla özel olarak tasarlandı.
+            <p className="mx-auto mt-3 max-w-xl text-base text-slate-600">
+              Her kademe, çocuğun yaşına ve dikkat süresine uygun görsel, sesli ve adım adım ilerleyen görevlerden oluşur.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-4xl mx-auto">
-            {activeTiers.map((tier) => {
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+            {tiers.map((tier) => {
               const Icon = tier.icon;
               return (
                 <Link
                   key={tier.id}
                   href={tier.href}
-                  className={`group flex flex-col justify-between rounded-2xl border p-6 transition-all hover:-translate-y-1 hover:shadow-lg ${tier.bgLight}`}
+                  className={`group flex flex-col justify-between rounded-3xl border-2 bg-gradient-to-br p-7 shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl ${tier.softBg} ${tier.borderColor}`}
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="mb-5 flex items-center justify-between">
                       <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${tier.color} text-white shadow-sm`}
+                        className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${tier.color} text-white shadow-md`}
                       >
-                        <Icon className="h-6 w-6" />
+                        <Icon className="h-7 w-7" />
                       </div>
-                      <span
-                        className={`rounded-full bg-white px-3 py-1 text-xs font-bold shadow-sm ${tier.textAccent}`}
-                      >
-                        {tier.age}
-                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className={`rounded-full bg-white px-3 py-1 text-xs font-extrabold shadow-sm ${tier.textAccent}`}>
+                          {tier.age}
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-500">{tier.stats}</span>
+                      </div>
                     </div>
 
-                    <h3 className="text-xl font-bold text-slate-900">{tier.title}</h3>
-                    <p className={`text-xs font-semibold mt-0.5 ${tier.textAccent}`}>
-                      {tier.subtitle}
-                    </p>
-                    <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                      {tier.description}
-                    </p>
+                    <h3 className="text-2xl font-extrabold text-slate-900">{tier.title}</h3>
+                    <p className={`mt-1 text-sm font-bold ${tier.textAccent}`}>{tier.subtitle}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-600">{tier.description}</p>
 
-                    <ul className="mt-4 space-y-2">
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {tier.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <ul className="mt-5 space-y-2.5">
                       {tier.features.map((feat) => (
-                        <li key={feat} className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                        <li key={feat} className="flex items-center gap-2 text-sm font-medium text-slate-700">
                           <CheckCircle2 className={`h-4 w-4 shrink-0 ${tier.textAccent}`} />
                           {feat}
                         </li>
@@ -184,8 +231,10 @@ export default function HomePage() {
                     </ul>
                   </div>
 
-                  <div className={`mt-6 flex items-center gap-1 text-sm font-bold ${tier.textAccent}`}>
-                    Müfredatı İncele
+                  <div
+                    className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-white shadow-sm transition ${tier.ctaBg}`}
+                  >
+                    {tier.title} Oyunlarına Gir
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </div>
                 </Link>
@@ -195,38 +244,60 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Key Advantages */}
-      <section className="py-16 bg-slate-50 border-t border-slate-200/70">
+      {/* How It Works */}
+      <section className="border-t border-slate-200/70 bg-slate-50 py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600 mb-4">
-                <Puzzle className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">Okul Öncesi (225 Bölüm)</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Okuma-yazma gerektirmeyen sesli labirent, örüntü, sıralama, ayırma, hafıza ve robot parçaları oyunları.
-              </p>
-            </div>
+          <div className="mb-12 text-center">
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              3 Kolay Adımda Hemen Başlayın
+            </h2>
+          </div>
 
-            <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 mb-4">
-                <Bot className="h-6 w-6" />
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-3">
+            {steps.map((s) => (
+              <div
+                key={s.step}
+                className="relative rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+                <div
+                  className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl text-base font-extrabold text-white shadow-sm ${s.color}`}
+                >
+                  {s.step}
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
               </div>
-              <h3 className="text-lg font-bold text-slate-900">İlkokul (300 Görev)</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Blok kodlama, döngü matematiği, eğer-ise mantığı, ikili kod (0/1), koordinat avı ve piksel kodlama.
-              </p>
-            </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 mb-4">
-                <GraduationCap className="h-6 w-6" />
+      {/* Teacher / Parent Callout */}
+      <section className="bg-white py-14 sm:py-16">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 p-8 text-white shadow-xl sm:p-10">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+            <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+              <div className="max-w-xl">
+                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
+                  <Printer className="h-3.5 w-3.5" />
+                  Sınıf & Ev Kullanımına Uygun
+                </div>
+                <h2 className="text-2xl font-extrabold sm:text-3xl">
+                  Öğretmen &amp; Öğrenci Panelini Keşfedin
+                </h2>
+                <p className="mt-2 text-sm text-indigo-100 sm:text-base">
+                  Sınıfınızdaki öğrencilere kullanıcı adı ve şifre oluşturun, yıldızlarını takip edin ve yazdırılabilir gelişim karneleri hazırlayın.
+                </p>
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Öğretmen & Öğrenci Paneli</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Öğrencilere kullanıcı adı ve şifre verin, sınıf bazlı takip ve dönem sonu yazdırılabilir gelişim karneleri oluşturun.
-              </p>
+              <Link
+                href="/ogretmen-paneli"
+                className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-extrabold text-indigo-700 shadow-md transition hover:-translate-y-0.5 hover:bg-indigo-50"
+              >
+                <GraduationCap className="h-5 w-5" />
+                Panele Git
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </div>

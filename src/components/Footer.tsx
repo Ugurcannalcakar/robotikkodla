@@ -32,7 +32,6 @@ export function Footer() {
             <h3 className="text-sm font-semibold text-slate-900 mb-3">Platform</h3>
             <ul className="space-y-2 text-sm">
               <li><Link href="/ogretmen-paneli" className="hover:text-indigo-600">Öğretmen & Öğrenci Paneli</Link></li>
-              <li><Link href="/admin" className="hover:text-indigo-600">Site Yönetim Paneli (Admin)</Link></li>
               <li><Link href="/sitemap.xml" className="hover:text-indigo-600">Site Haritası</Link></li>
             </ul>
           </div>
