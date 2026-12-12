@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Binary, Blocks, Cpu, Crosshair, GitBranch, Hash, HelpCircle, Star } from "lucide-react";
+import { Award, Binary, Blocks, Bug, Cpu, Crosshair, GitBranch, Hash, HelpCircle, Repeat, Star } from "lucide-react";
 import { PrimaryBlockGame } from "./PrimaryBlockGame";
 import { NumberPatternGame } from "./NumberPatternGame";
 import { ConditionQuizGame } from "./ConditionQuizGame";
 import { PrimaryQuizGame } from "./PrimaryQuizGame";
 import { BinaryGame } from "./BinaryGame";
 import { CoordinateGame } from "./CoordinateGame";
+import { LoopMathGame } from "./LoopMathGame";
+import { PrimaryDebugGame } from "./PrimaryDebugGame";
 import { PrimaryReportCard } from "./PrimaryReportCard";
 
-type TabId = "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "report";
+type TabId = "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "report";
 
 interface ProgressState {
   blocks: number[];
@@ -19,6 +21,8 @@ interface ProgressState {
   quiz: number[];
   binary: number[];
   coord: number[];
+  loop: number[];
+  debug: number[];
 }
 
 const STORAGE_KEY = "rk_primary_progress_v1";
@@ -54,6 +58,16 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
     howToPlay: "Alttaki eksen yatay konumu (x), soldaki eksen dikey konumu (y) gösterir. İstenen (x, y) noktasındaki kareye dokunun.",
     skill: "Koordinat düzlemi ve Scratch x-y hareket temeli",
   },
+  loop: {
+    title: "Döngü Matematiği",
+    howToPlay: "Kod bloğunun kaç kez tekrarlandığını takip ederek döngü sonunda oluşacak toplam değeri hesaplayın.",
+    skill: "Döngü takibi (trace) ve zihinden işlem",
+  },
+  debug: {
+    title: "Hata Avı (Debugging)",
+    howToPlay: "Verilen robot veya devre sorununu dikkatlice okuyup hataya (bug) sebep olan seçeneği bulun.",
+    skill: "Hata ayıklama ve neden-sonuç ilişkisi",
+  },
 };
 
 export function PrimaryHub() {
@@ -66,6 +80,8 @@ export function PrimaryHub() {
     quiz: [],
     binary: [],
     coord: [],
+    loop: [],
+    debug: [],
   });
 
   useEffect(() => {
@@ -80,6 +96,8 @@ export function PrimaryHub() {
           quiz: Array.isArray(parsed.quiz) ? parsed.quiz : [],
           binary: Array.isArray(parsed.binary) ? parsed.binary : [],
           coord: Array.isArray(parsed.coord) ? parsed.coord : [],
+          loop: Array.isArray(parsed.loop) ? parsed.loop : [],
+          debug: Array.isArray(parsed.debug) ? parsed.debug : [],
         });
       }
     } catch {
@@ -106,7 +124,9 @@ export function PrimaryHub() {
     progress.cond.length +
     progress.quiz.length +
     progress.binary.length +
-    progress.coord.length;
+    progress.coord.length +
+    progress.loop.length +
+    progress.debug.length;
 
   const tabs: { id: TabId; label: string; icon: typeof Blocks; badge?: string }[] = [
     { id: "blocks", label: "Blok Kodlama", icon: Blocks, badge: `${progress.blocks.length}/25` },
@@ -115,6 +135,8 @@ export function PrimaryHub() {
     { id: "quiz", label: "Robotik Bilgi", icon: Cpu, badge: `${progress.quiz.length}/25` },
     { id: "binary", label: "İkili Kod (0/1)", icon: Binary, badge: `${progress.binary.length}/25` },
     { id: "coord", label: "Koordinat (x,y)", icon: Crosshair, badge: `${progress.coord.length}/25` },
+    { id: "loop", label: "Döngü Matematiği", icon: Repeat, badge: `${progress.loop.length}/25` },
+    { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/25` },
     { id: "report", label: "Karne", icon: Award },
   ];
 
@@ -124,7 +146,9 @@ export function PrimaryHub() {
     { key: "cond", label: "Eğer-İse Mantığı", next: "quiz", nextLabel: "Robotik Bilgi" },
     { key: "quiz", label: "Robotik Bilgi", next: "binary", nextLabel: "İkili Kod (0/1)" },
     { key: "binary", label: "İkili Kod (0/1)", next: "coord", nextLabel: "Koordinat (x,y)" },
-    { key: "coord", label: "Koordinat (x,y)", next: "report", nextLabel: "Gelişim Karnesi" },
+    { key: "coord", label: "Koordinat (x,y)", next: "loop", nextLabel: "Döngü Matematiği" },
+    { key: "loop", label: "Döngü Matematiği", next: "debug", nextLabel: "Hata Avı" },
+    { key: "debug", label: "Hata Avı", next: "report", nextLabel: "Gelişim Karnesi" },
   ];
   const activeOrder = order.find((o) => o.key === tab);
 
@@ -163,7 +187,7 @@ export function PrimaryHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
           <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
-          {totalStars} / 150
+          {totalStars} / 200
         </div>
       </div>
 
@@ -212,6 +236,8 @@ export function PrimaryHub() {
       {tab === "quiz" && <PrimaryQuizGame solvedIds={progress.quiz} onSolve={(id) => markDone("quiz", id)} />}
       {tab === "binary" && <BinaryGame solvedIds={progress.binary} onSolve={(id) => markDone("binary", id)} />}
       {tab === "coord" && <CoordinateGame solvedIds={progress.coord} onSolve={(id) => markDone("coord", id)} />}
+      {tab === "loop" && <LoopMathGame solvedIds={progress.loop} onSolve={(id) => markDone("loop", id)} />}
+      {tab === "debug" && <PrimaryDebugGame solvedIds={progress.debug} onSolve={(id) => markDone("debug", id)} />}
       {tab === "report" && (
         <PrimaryReportCard
           blocksDone={progress.blocks.length}
@@ -220,6 +246,8 @@ export function PrimaryHub() {
           quizDone={progress.quiz.length}
           binaryDone={progress.binary.length}
           coordDone={progress.coord.length}
+          loopDone={progress.loop.length}
+          debugDone={progress.debug.length}
         />
       )}
     </div>

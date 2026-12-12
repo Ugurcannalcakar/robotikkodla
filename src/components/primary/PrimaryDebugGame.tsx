@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import { Bug, CheckCircle2 } from "lucide-react";
+
+interface DebugQ {
+  id: number;
+  title: string;
+  problem: string;
+  options: string[];
+  answerIdx: number;
+  explain: string;
+}
+
+const BUGS: DebugQ[] = [
+  { id: 1, title: "1. Yanmayan LED", problem: "Robot kodu: 'LED'i YAK' yazıyor ama devreye pil bağlanmamış.", options: ["Pil / güç eksik", "LED rengi yanlış", "Ekran küçük"], answerIdx: 0, explain: "Elektrik olmadan hiçbir elektronik parça çalışmaz." },
+  { id: 2, title: "2. Hemen Sönen Işık", problem: "LED_YAK → LED_SÖNDÜR (arada bekleme yok!)", options: ["Bekle bloğu eksik", "Kablo kısa", "Direnç yok"], answerIdx: 0, explain: "Bekle komutu olmazsa LED gözle görünmeyecek kadar hızlı yanıp söner." },
+  { id: 3, title: "3. Yanan LED", problem: "LED doğrudan 5V'a bağlandı ve kısa sürede bozuldu.", options: ["Direnç eksik", "Buzzer eksik", "Servo ters"], answerIdx: 0, explain: "LED mutlaka dirençle (örn. 220Ω) korunmalıdır." },
+  { id: 4, title: "4. Sonsuz Dönüş", problem: "Robot hep aynı yerde kendi etrafında dönüyor.", options: ["İleri git eksik", "Pil dolu", "Işık açık"], answerIdx: 0, explain: "Sadece 'Sağa Dön' yazılırsa robot yerinde döner." },
+  { id: 5, title: "5. Ters Sensör", problem: "Park sensörü engel yokken bile ötüyor.", options: ["Koşul (< yerine >) ters", "Tekerlek büyük", "Renk kırmızı"], answerIdx: 0, explain: "Mesafe < 20 yerine > 20 yazılırsa uzakken öter!" },
+  { id: 6, title: "6. Sessiz Buzzer", problem: "Buzzer'a sabit 5V verildi ama melodi çalmadı.", options: ["Frekans (tone) gerek", "Kablo mavi", "Düğme büyük"], answerIdx: 0, explain: "Pasif buzzer'da ses için farklı frekanslı sinyal gerekir." },
+  { id: 7, title: "7. Sayılmayan Puan", problem: "Oyun bitiyor ama puan hep 0 kalıyor.", options: ["puan = puan + 1 eksik", "Ekran parlak", "Ses kısık"], answerIdx: 0, explain: "Skor değişkenini her başarıda artırmak gerekir." },
+  { id: 8, title: "8. Açılmayan Kapı", problem: "Kodda 'kapiAc()' yazıldı ama hiç çağrılmadı.", options: ["Fonksiyon çağrılmamış", "Kapı yeşil", "İnternet yok"], answerIdx: 0, explain: "Bir görevi tanımlamak yetmez, çalıştırmak da gerekir." },
+  { id: 9, title: "9. Çarpan Robot", problem: "Robot tam duvarın önünde durmak yerine duvara çarpıyor.", options: ["Durma mesafesi çok küçük", "Tekerlek mavi", "Pil yeni"], answerIdx: 0, explain: "Mesafe eşiği 2 cm yerine 15–20 cm seçilmelidir." },
+  { id: 10, title: "10. Yanlış Pin", problem: "LED 13. pine takılı ama kod 9. pini yakıyor.", options: ["Pin numarası uyuşmuyor", "Direnç beyaz", "Masa eğri"], answerIdx: 0, explain: "Koddaki pin ile kablodaki pin aynı olmalıdır." },
+  { id: 11, title: "11. Donan Program", problem: "Döngüde 'bekle' olmadığı için sistem sürekli ekran basıyor.", options: ["Gecikme (delay) eklenmeli", "Klavye siyah", "Pil küçük"], answerIdx: 0, explain: "Kısa bir bekleme eklemek programı düzenli çalıştırır." },
+  { id: 12, title: "12. Eksik GND", problem: "Sadece 5V kablosu bağlandı, eksi hat boş kaldı.", options: ["GND (devre tamamlanmadı)", "Servo açısı 0", "Sıcaklık yüksek"], answerIdx: 0, explain: "Elektrik akımının dönmesi için GND bağlantısı şarttır." },
+  { id: 13, title: "13. Yanlış Yön", problem: "Robot sola dönmek yerine sağa dönüyor.", options: ["Dönüş bloğu ters", "Buzzer açık", "Ekran kapalı"], answerIdx: 0, explain: "'Sağa Dön' yerine 'Sola Dön' bloğu seçilmelidir." },
+  { id: 14, title: "14. Sıfırlanan Liste", problem: "Her turda 'skor = 0' komutu döngünün içinde kalmış.", options: ["skor = 0 dışarı alınmalı", "Kablo uzun", "Pil 9V"], answerIdx: 0, explain: "Başlangıç değerleri döngünün dışına (setup) yazılır." },
+  { id: 15, title: "15. Ters LED Bacağı", problem: "LED'in uzun bacağı (Anot) GND'ye bağlanmış.", options: ["LED ters takılmış", "Renk sarı", "Buton küçük"], answerIdx: 0, explain: "LED tek yönlüdür: Uzun bacak (+), kısa bacak (−)." },
+  { id: 16, title: "16. Çalışmayan Buton", problem: "Buton kodda okunuyor ama 'EĞER basıldıysa' yok.", options: ["Koşul kontrolü eksik", "LED sönük", "Ekran büyük"], answerIdx: 0, explain: "Okunan değerin bir karar bloğuyla kontrol edilmesi gerekir." },
+  { id: 17, title: "17. Aşırı Servo Açısı", problem: "Standart servo motora 250° açısı gönderildi.", options: ["Servo 0–180° çalışır", "Pil çok dolu", "Işık fazla"], answerIdx: 0, explain: "SG90 servo motorlar en fazla 180° dönebilir." },
+  { id: 18, title: "18. Karanlıkta Kapalı", problem: "Gece lambası gündüz yanıp gece sönüyor.", options: ["Işık koşulu ters yazılmış", "LED bozuk", "Düğme yok"], answerIdx: 0, explain: "Karanlıkta yakmak için 'ışık < eşik' kullanılmalıdır." },
+  { id: 19, title: "19. Tek Seferlik Kod", problem: "Yanıp sönme kodu 'başlangıçta' bloğuna konulmuş.", options: ["'süresiz' bloğuna alınmalı", "Kablo kırmızı", "Masa küçük"], answerIdx: 0, explain: "Sürekli tekrarlanacak kodlar loop içine yazılır." },
+  { id: 20, title: "20. Yazı Hatası", problem: "Kodda 'digitalWrit(13, HIGH)' yazılmış.", options: ["Eksik harf ('e' yok)", "LED büyük", "Direnç 220Ω"], answerIdx: 0, explain: "Kodlamada tek bir harf hatası bile programı durdurur." },
+  { id: 21, title: "21. Ters Motor", problem: "İleri denildiğinde robot geri gidiyor.", options: ["Motor uçları/yönü ters", "Sensör tozlu", "Ekran mavi"], answerIdx: 0, explain: "Motor bağlantısını veya yön kodunu ters çevirmek gerekir." },
+  { id: 22, title: "22. Boş Ekran", problem: "LCD ekranda hiçbir yazı yok çünkü 'lcd.print' yazılmamış.", options: ["Yazdırma komutu eksik", "Kablo yeni", "Buton mavi"], answerIdx: 0, explain: "Ekranda yazı görmek için yazdırma bloğu eklenmelidir." },
+  { id: 23, title: "23. Bitmeyen Döngü", problem: "Sayaç hiç artırılmadığı için döngü hiç bitmiyor.", options: ["sayac++ eksik", "Pil zayıf", "LED yeşil"], answerIdx: 0, explain: "Döngünün bitmesi için koşulu değiştiren artış gerekir." },
+  { id: 24, title: "24. Yanlış Sıra", problem: "Önce 'mesajı yaz' sonra 'sensörü oku' çalıştırıldı.", options: ["Önce sensör okunmalı", "Buzzer küçük", "Kablo sarı"], answerIdx: 0, explain: "Algoritmada her zaman önce veri okunur, sonra kullanılır." },
+  { id: 25, title: "25. Usta Dedektif", problem: "Robot hem dirençsiz LED yakıyor hem 'bekle' bloğu yok.", options: ["Direnç + Bekle eklenmeli", "Sadece renk değiş", "Sadece sil"], answerIdx: 0, explain: "İyi bir mühendis hem donanımı hem kodu birlikte kontrol eder!" },
+];
+
+interface PrimaryDebugGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGameProps) {
+  const [idx, setIdx] = useState(0);
+  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const bug = BUGS[idx];
+  const displayOptions = [0, 1, 2].map((offset) => {
+    const origIdx = (bug.id + offset) % 3;
+    return { text: bug.options[origIdx], origIdx };
+  });
+
+  const pick = (origIdx: number) => {
+    if (origIdx === bug.answerIdx) {
+      setStatus("right");
+      onSolve?.(bug.id);
+    } else {
+      setStatus("wrong");
+    }
+  };
+
+  return (
+    <div className="rounded-3xl border border-rose-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {BUGS.map((b, i) => (
+          <button
+            key={b.id}
+            onClick={() => {
+              setIdx(i);
+              setStatus("idle");
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              i === idx
+                ? "border-rose-500 bg-rose-100 text-rose-950"
+                : solvedIds.includes(b.id)
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {solvedIds.includes(b.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {b.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl bg-rose-50 border border-rose-200 p-5 text-center space-y-2">
+        <Bug className="h-8 w-8 text-rose-600 mx-auto" />
+        <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">{bug.problem}</h3>
+      </div>
+
+      <p className="text-center text-sm font-bold text-slate-700">Sence hata (bug) nerede?</p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+        {displayOptions.map((opt) => (
+          <button
+            key={opt.text}
+            onClick={() => pick(opt.origIdx)}
+            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 py-4 text-sm sm:text-base font-extrabold text-slate-900 hover:border-rose-400 hover:bg-rose-50 active:scale-95 transition"
+          >
+            {opt.text}
+          </button>
+        ))}
+      </div>
+
+      {status === "right" && (
+        <div className="flex flex-col items-center gap-2 rounded-xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-900 text-center">
+          <span>🎉 Süper dedektif! {bug.explain}</span>
+          {idx < BUGS.length - 1 && (
+            <button onClick={() => { setIdx(idx + 1); setStatus("idle"); }} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
+              Sonraki →
+            </button>
+          )}
+        </div>
+      )}
+      {status === "wrong" && <p className="text-center text-sm font-bold text-rose-600">Tekrar incele, hatayı bulabilirsin!</p>}
+    </div>
+  );
+}
