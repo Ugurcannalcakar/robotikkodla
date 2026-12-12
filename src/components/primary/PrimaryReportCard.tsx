@@ -8,6 +8,8 @@ interface PrimaryReportCardProps {
   numbersDone: number;
   condDone: number;
   quizDone: number;
+  binaryDone: number;
+  coordDone: number;
 }
 
 export function PrimaryReportCard({
@@ -15,6 +17,8 @@ export function PrimaryReportCard({
   numbersDone,
   condDone,
   quizDone,
+  binaryDone,
+  coordDone,
 }: PrimaryReportCardProps) {
   const [studentName, setStudentName] = useState("Genç Kodlayıcı");
 
@@ -23,10 +27,12 @@ export function PrimaryReportCard({
     { name: "Sayısal Örüntü & Kod Matematiği", score: numbersDone, total: 12, color: "bg-indigo-500" },
     { name: "Koşul (Eğer-İse) Mantığı", score: condDone, total: 10, color: "bg-amber-500" },
     { name: "Robotik & Algoritma Bilgisi", score: quizDone, total: 10, color: "bg-cyan-500" },
+    { name: "İkili Kod (0 ve 1) Sistemi", score: binaryDone, total: 10, color: "bg-violet-500" },
+    { name: "Koordinat & Konum (x, y)", score: coordDone, total: 10, color: "bg-sky-500" },
   ];
 
-  const total = blocksDone + numbersDone + condDone + quizDone;
-  const max = 42;
+  const total = blocksDone + numbersDone + condDone + quizDone + binaryDone + coordDone;
+  const max = 62;
 
   return (
     <div className="space-y-6">
@@ -76,7 +82,7 @@ export function PrimaryReportCard({
                   <span>{s.name}</span>
                   <span>{s.score} / {s.total} Bölüm ({pct}%)</span>
                 </div>
-                <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
                   <div className={`h-full rounded-full transition-all ${s.color}`} style={{ width: `${pct}%` }} />
                 </div>
               </div>
@@ -85,10 +91,10 @@ export function PrimaryReportCard({
         </div>
 
         <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
-          {total >= 32
+          {total >= 45
             ? "🌟 Müthiş! Artık Ortaokul seviyesindeki Arduino Devre Stüdyosu'na hazırsın!"
-            : total >= 12
-            ? "👏 Harika ilerleme! Döngü ve koşul mantığını çok güzel kavrıyorsun."
+            : total >= 18
+            ? "👏 Harika ilerleme! Döngü, koşul ve ikili kod mantığını çok güzel kavrıyorsun."
             : "🚀 Harika bir başlangıç! Blok görevleriyle kodlama yolculuğuna başladın."}
         </div>
       </div>

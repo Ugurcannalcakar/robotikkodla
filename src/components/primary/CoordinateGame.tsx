@@ -1,0 +1,125 @@
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2, Crosshair } from "lucide-react";
+
+const COORD_LEVELS: { id: number; title: string; x: number; y: number; emoji: string }[] = [
+  { id: 1, title: "1. İlk Nokta", x: 2, y: 1, emoji: "🤖" },
+  { id: 2, title: "2. Yıldız", x: 4, y: 2, emoji: "⭐" },
+  { id: 3, title: "3. Roket", x: 1, y: 3, emoji: "🚀" },
+  { id: 4, title: "4. Elmas", x: 3, y: 4, emoji: "💎" },
+  { id: 5, title: "5. Hazine", x: 0, y: 2, emoji: "🏆" },
+  { id: 6, title: "6. Anahtar", x: 4, y: 0, emoji: "🔑" },
+  { id: 7, title: "7. Kupa", x: 2, y: 3, emoji: "🥇" },
+  { id: 8, title: "8. Pil", x: 3, y: 1, emoji: "🔋" },
+  { id: 9, title: "9. Gezegen", x: 1, y: 4, emoji: "🪐" },
+  { id: 10, title: "10. Usta Hedef", x: 4, y: 4, emoji: "🎯" },
+];
+
+interface CoordinateGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps) {
+  const [idx, setIdx] = useState(0);
+  const level = COORD_LEVELS[idx];
+  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+
+  const loadLevel = (i: number) => {
+    setIdx(i);
+    setStatus("idle");
+  };
+
+  const clickCell = (cx: number, cy: number) => {
+    if (cx === level.x && cy === level.y) {
+      setStatus("right");
+      onSolve?.(level.id);
+    } else {
+      setStatus("wrong");
+    }
+  };
+
+  return (
+    <div className="rounded-3xl border border-sky-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {COORD_LEVELS.map((l, i) => (
+          <button
+            key={l.id}
+            onClick={() => loadLevel(i)}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+              i === idx
+                ? "border-sky-500 bg-sky-100 text-sky-950"
+                : solvedIds.includes(l.id)
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {l.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="text-center space-y-1">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
+          <Crosshair className="h-3.5 w-3.5" /> Koordinat Avı (Scratch x, y Temeli)
+        </div>
+        <p className="text-lg sm:text-xl font-extrabold text-slate-900">
+          <span className="text-3xl mr-1">{level.emoji}</span> hedefini bul:{" "}
+          <span className="font-mono text-sky-700">(x: {level.x}, y: {level.y})</span>
+        </p>
+      </div>
+
+      <div className="max-w-[340px] mx-auto space-y-1">
+        {[4, 3, 2, 1, 0].map((y) => (
+          <div key={y} className="flex items-center gap-1">
+            <span className="w-5 text-right text-xs font-mono font-bold text-slate-500">{y}</span>
+            <div className="grid grid-cols-5 gap-1 flex-1">
+              {[0, 1, 2, 3, 4].map((x) => {
+                const found = status === "right" && x === level.x && y === level.y;
+                return (
+                  <button
+                    key={x}
+                    onClick={() => clickCell(x, y)}
+                    className={`flex aspect-square items-center justify-center rounded-xl border-2 text-2xl transition ${
+                      found
+                        ? "border-emerald-500 bg-emerald-100"
+                        : "border-slate-200 bg-slate-50 hover:border-sky-400 hover:bg-sky-50"
+                    }`}
+                  >
+                    {found ? level.emoji : ""}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <div className="flex items-center gap-1 pt-1">
+          <span className="w-5" />
+          <div className="grid grid-cols-5 gap-1 flex-1 text-center text-xs font-mono font-bold text-slate-500">
+            {[0, 1, 2, 3, 4].map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {status === "right" && (
+        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
+          <span>🎉 Tam isabet! (x: {level.x}, y: {level.y})</span>
+          {idx < COORD_LEVELS.length - 1 && (
+            <button onClick={() => loadLevel(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
+              Sonraki →
+            </button>
+          )}
+        </div>
+      )}
+      {status === "wrong" && (
+        <p className="text-center text-sm font-bold text-rose-600">
+          Yanlış kare! Önce yatayda (x={level.x}), sonra dikeyde (y={level.y}) bak.
+        </p>
+      )}
+    </div>
+  );
+}
