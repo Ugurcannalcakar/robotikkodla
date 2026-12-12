@@ -30,7 +30,7 @@ export default function IlkokulPage() {
             <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Code.org / Scratch Mantığı
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> 42 Benzersiz Görev
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> 150 Benzersiz Görev
           </span>
           <Link
             href="/studyo"

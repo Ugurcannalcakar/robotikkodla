@@ -23,6 +23,21 @@ const SCENARIOS: CondScenario[] = [
   { id: 8, title: "8. Çiçek Sulama", rule: "EĞER toprak kuruysa SULA, DEĞİLSE BEKLE.", situation: "Toprak nem sensörü 'KURU' diyor.", options: ["Sula", "Bekle", "Buda"], answerIdx: 0 },
   { id: 9, title: "9. Skor Kontrolü", rule: "EĞER puan >= 50 ise KUPA VER, DEĞİLSE TEKRAR DENE.", situation: "Öğrencinin puanı 65.", options: ["Kupa ver", "Tekrar dene", "Sıfırla"], answerIdx: 0 },
   { id: 10, title: "10. Buton Oyunu", rule: "EĞER butona basıldıysa MÜZİK ÇAL, DEĞİLSE SUS.", situation: "Butona kimse basmıyor.", options: ["Müzik çal", "Sus", "Dans et"], answerIdx: 1 },
+  { id: 11, title: "11. Yangın Alarmı", rule: "EĞER duman varsa ALARM ÇAL, DEĞİLSE YEŞİL IŞIK YAK.", situation: "Mutfakta duman algılandı.", options: ["Yeşil ışık yak", "Alarm çal", "Klima aç"], answerIdx: 1 },
+  { id: 12, title: "12. Asansör Yükü", rule: "EĞER ağırlık > 500 kg ise UYAR, DEĞİLSE HAREKET ET.", situation: "Asansörde 350 kg var.", options: ["Uyar", "Hareket et", "Kapıyı kilitle"], answerIdx: 1 },
+  { id: 13, title: "13. Akıllı Musluk", rule: "EĞER el algılandıysa SU AKIT, DEĞİLSE SUYU KES.", situation: "Elini musluğun altına uzattın.", options: ["Su akıt", "Suyu kes", "Işık yak"], answerIdx: 0 },
+  { id: 14, title: "14. Donma Uyarısı", rule: "EĞER sıcaklık <= 0°C ise 'BUZ' YAZ, DEĞİLSE 'NORMAL' YAZ.", situation: "Dışarısı -3°C.", options: ["NORMAL yaz", "BUZ yaz", "SICAK yaz"], answerIdx: 1 },
+  { id: 15, title: "15. Çizgi İzleyen", rule: "EĞER çizgi sağdaysa SAĞA DÖN, DEĞİLSE İLERİ GİT.", situation: "Siyah çizgi tam ortada.", options: ["Sağa dön", "İleri git", "Geri git"], answerIdx: 1 },
+  { id: 16, title: "16. Şifre Kontrolü", rule: "EĞER şifre == 1234 ise KAPI AÇ, DEĞİLSE HATA VER.", situation: "Kullanıcı 1234 girdi.", options: ["Kapı aç", "Hata ver", "Kapat"], answerIdx: 0 },
+  { id: 17, title: "17. Kedi Mama Kabı", rule: "EĞER mama boşsa DOLDUR, DEĞİLSE BEKLE.", situation: "Kap tamamen dolu.", options: ["Doldur", "Bekle", "Ses çıkar"], answerIdx: 1 },
+  { id: 18, title: "18. Akıllı Çöp Kutusu", rule: "EĞER mesafe < 10 cm ise KAPAĞI AÇ, DEĞİLSE KAPAT.", situation: "Elini 6 cm yaklaştırdın.", options: ["Kapağı aç", "Kapat", "Bip çal"], answerIdx: 0 },
+  { id: 19, title: "19. Oyun Canı", rule: "EĞER can == 0 ise 'OYUN BİTTİ', DEĞİLSE DEVAM ET.", situation: "Oyuncunun 2 canı var.", options: ["OYUN BİTTİ", "Devam et", "Çıkış yap"], answerIdx: 1 },
+  { id: 20, title: "20. Güneş Paneli", rule: "EĞER ışık > 600 ise ŞARJ ET, DEĞİLSE PİL KULLAN.", situation: "Işık sensörü 850 ölçtü.", options: ["Pil kullan", "Şarj et", "Uyku modu"], answerIdx: 1 },
+  { id: 21, title: "21. Bisiklet Kaskı", rule: "EĞER kask takılıysa BAŞLA, DEĞİLSE UYARI VER.", situation: "Kask takılı değil.", options: ["Başla", "Uyarı ver", "Hızlan"], answerIdx: 1 },
+  { id: 22, title: "22. Ses Ölçer", rule: "EĞER ses > 80 dB ise 'SESSİZ OL', DEĞİLSE 'İYİ'.", situation: "Sınıfta ses 90 dB.", options: ["SESSİZ OL", "İYİ", "Alkışla"], answerIdx: 0 },
+  { id: 23, title: "23. Kuru Çamaşır", rule: "EĞER yağmur varsa İÇERİ AL, DEĞİLSE DIŞARIDA BIRAK.", situation: "Hava güneşli.", options: ["İçeri al", "Dışarıda bırak", "Yıka"], answerIdx: 1 },
+  { id: 24, title: "24. Çalar Saat", rule: "EĞER saat == 07:00 ise ÇAL, DEĞİLSE BEKLE.", situation: "Saat şu an 07:00.", options: ["Çal", "Bekle", "Kapan"], answerIdx: 0 },
+  { id: 25, title: "25. Robot Şampiyonu", rule: "EĞER tüm görevler bittiyse MADALYA VER, DEĞİLSE DEVAM ET.", situation: "Tüm 25 görev tamamlandı!", options: ["Madalya ver", "Devam et", "Sil"], answerIdx: 0 },
 ];
 
 interface ConditionQuizGameProps {

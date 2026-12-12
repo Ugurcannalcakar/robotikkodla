@@ -4,16 +4,31 @@ import { useState } from "react";
 import { CheckCircle2, Crosshair } from "lucide-react";
 
 const COORD_LEVELS: { id: number; title: string; x: number; y: number; emoji: string }[] = [
-  { id: 1, title: "1. İlk Nokta", x: 2, y: 1, emoji: "🤖" },
-  { id: 2, title: "2. Yıldız", x: 4, y: 2, emoji: "⭐" },
-  { id: 3, title: "3. Roket", x: 1, y: 3, emoji: "🚀" },
-  { id: 4, title: "4. Elmas", x: 3, y: 4, emoji: "💎" },
-  { id: 5, title: "5. Hazine", x: 0, y: 2, emoji: "🏆" },
+  { id: 1, title: "1. İlk Robot", x: 0, y: 0, emoji: "🤖" },
+  { id: 2, title: "2. Yıldız", x: 2, y: 1, emoji: "⭐" },
+  { id: 3, title: "3. Roket", x: 4, y: 2, emoji: "🚀" },
+  { id: 4, title: "4. Elmas", x: 1, y: 3, emoji: "💎" },
+  { id: 5, title: "5. Hazine", x: 3, y: 4, emoji: "🏆" },
   { id: 6, title: "6. Anahtar", x: 4, y: 0, emoji: "🔑" },
-  { id: 7, title: "7. Kupa", x: 2, y: 3, emoji: "🥇" },
+  { id: 7, title: "7. Kupa", x: 0, y: 4, emoji: "🥇" },
   { id: 8, title: "8. Pil", x: 3, y: 1, emoji: "🔋" },
   { id: 9, title: "9. Gezegen", x: 1, y: 4, emoji: "🪐" },
-  { id: 10, title: "10. Usta Hedef", x: 4, y: 4, emoji: "🎯" },
+  { id: 10, title: "10. Hedef Tahtası", x: 4, y: 4, emoji: "🎯" },
+  { id: 11, title: "11. Güneş", x: 2, y: 0, emoji: "☀️" },
+  { id: 12, title: "12. Ay", x: 0, y: 2, emoji: "🌙" },
+  { id: 13, title: "13. Merkez Üs", x: 2, y: 2, emoji: "🏠" },
+  { id: 14, title: "14. Şimşek", x: 3, y: 0, emoji: "⚡" },
+  { id: 15, title: "15. Işık", x: 1, y: 1, emoji: "💡" },
+  { id: 16, title: "16. Hoparlör", x: 4, y: 1, emoji: "🔊" },
+  { id: 17, title: "17. Çark", x: 0, y: 1, emoji: "⚙️" },
+  { id: 18, title: "18. Bilgisayar", x: 2, y: 3, emoji: "💻" },
+  { id: 19, title: "19. Mıknatıs", x: 3, y: 2, emoji: "🧲" },
+  { id: 20, title: "20. Dron", x: 1, y: 2, emoji: "🚁" },
+  { id: 21, title: "21. Kamera", x: 4, y: 3, emoji: "📷" },
+  { id: 22, title: "22. Pusula", x: 0, y: 3, emoji: "🧭" },
+  { id: 23, title: "23. Kalkan", x: 3, y: 3, emoji: "🛡️" },
+  { id: 24, title: "24. Kitap", x: 1, y: 0, emoji: "📚" },
+  { id: 25, title: "25. Altın Bayrak", x: 2, y: 4, emoji: "🏁" },
 ];
 
 interface CoordinateGameProps {

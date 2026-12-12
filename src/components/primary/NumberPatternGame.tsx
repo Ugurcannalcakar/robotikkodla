@@ -23,8 +23,21 @@ const PUZZLES: NumPuzzle[] = [
   { id: 8, title: "8. Tek Sayılar", rule: "Tek sayılar sırayla gidiyor", seq: [1, 3, 5, 7, "?"], options: [8, 9, 11], answer: 9 },
   { id: 9, title: "9. Geriye Üçer", rule: "Her adımda -3 azalıyor", seq: [30, 27, 24, 21, "?"], options: [17, 18, 19], answer: 18 },
   { id: 10, title: "10. Artan Adım", rule: "+1, +2, +3, +4 ekleniyor", seq: [1, 2, 4, 7, "?"], options: [9, 10, 11], answer: 11 },
-  { id: 11, title: "11. Yüzlük Robot", rule: "Her adımda +15 artıyor", seq: [15, 30, 45, 60, "?"], options: [70, 75, 80], answer: 75 },
+  { id: 11, title: "11. On Beşer Sayma", rule: "Her adımda +15 artıyor", seq: [15, 30, 45, 60, "?"], options: [70, 75, 80], answer: 75 },
   { id: 12, title: "12. Fibonacci Girişi", rule: "Son iki sayıyı topla!", seq: [1, 1, 2, 3, 5, "?"], options: [7, 8, 9], answer: 8 },
+  { id: 13, title: "13. Altışar Artış", rule: "Her adımda +6 artıyor", seq: [6, 12, 18, 24, "?"], options: [28, 30, 32], answer: 30 },
+  { id: 14, title: "14. Yedişer Sayma", rule: "Her adımda +7 artıyor", seq: [7, 14, 21, 28, "?"], options: [33, 35, 36], answer: 35 },
+  { id: 15, title: "15. Geriye Beşer", rule: "Her adımda -5 azalıyor", seq: [50, 45, 40, 35, "?"], options: [25, 30, 32], answer: 30 },
+  { id: 16, title: "16. Sekizer Sayma", rule: "Her adımda +8 artıyor", seq: [8, 16, 24, 32, "?"], options: [38, 40, 42], answer: 40 },
+  { id: 17, title: "17. Geriye Onar", rule: "Her adımda -10 azalıyor", seq: [90, 80, 70, 60, "?"], options: [40, 50, 55], answer: 50 },
+  { id: 18, title: "18. Üç Katı", rule: "Her sayı ×3 oluyor", seq: [1, 3, 9, 27, "?"], options: [54, 72, 81], answer: 81 },
+  { id: 19, title: "19. Çift Sayılar", rule: "Çift sayılar +2 gidiyor", seq: [12, 14, 16, 18, "?"], options: [19, 20, 22], answer: 20 },
+  { id: 20, title: "20. Yüzden Geriye", rule: "Her adımda -15 azalıyor", seq: [100, 85, 70, 55, "?"], options: [35, 40, 45], answer: 40 },
+  { id: 21, title: "21. Kare Sayılar", rule: "1×1, 2×2, 3×3, 4×4...", seq: [1, 4, 9, 16, "?"], options: [20, 25, 30], answer: 25 },
+  { id: 22, title: "22. Dokuzar Artış", rule: "Her adımda +9 artıyor", seq: [9, 18, 27, 36, "?"], options: [42, 45, 48], answer: 45 },
+  { id: 23, title: "23. Yirmi Beşer", rule: "Her adımda +25 artıyor", seq: [25, 50, 75, 100, "?"], options: [120, 125, 150], answer: 125 },
+  { id: 24, title: "24. Yarıya İnme", rule: "Her adımda ikiye bölünüyor", seq: [64, 32, 16, 8, "?"], options: [2, 4, 6], answer: 4 },
+  { id: 25, title: "25. Şampiyon Dizisi", rule: "+2, +4, +6, +8 ekleniyor", seq: [2, 4, 8, 14, "?"], options: [20, 22, 24], answer: 22 },
 ];
 
 interface NumberPatternGameProps {
@@ -70,9 +83,7 @@ export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGame
         ))}
       </div>
 
-      <p className="text-center text-sm font-bold text-indigo-800">
-        İpucu: {puzzle.rule}
-      </p>
+      <p className="text-center text-sm font-bold text-indigo-800">İpucu: {puzzle.rule}</p>
 
       <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-6">
         {puzzle.seq.map((item, i) => (

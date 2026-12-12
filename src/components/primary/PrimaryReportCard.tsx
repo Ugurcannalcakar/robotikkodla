@@ -23,16 +23,16 @@ export function PrimaryReportCard({
   const [studentName, setStudentName] = useState("Genç Kodlayıcı");
 
   const skills = [
-    { name: "Blok Kodlama & Döngüler", score: blocksDone, total: 10, color: "bg-emerald-500" },
-    { name: "Sayısal Örüntü & Kod Matematiği", score: numbersDone, total: 12, color: "bg-indigo-500" },
-    { name: "Koşul (Eğer-İse) Mantığı", score: condDone, total: 10, color: "bg-amber-500" },
-    { name: "Robotik & Algoritma Bilgisi", score: quizDone, total: 10, color: "bg-cyan-500" },
-    { name: "İkili Kod (0 ve 1) Sistemi", score: binaryDone, total: 10, color: "bg-violet-500" },
-    { name: "Koordinat & Konum (x, y)", score: coordDone, total: 10, color: "bg-sky-500" },
+    { name: "Blok Kodlama & Döngüler", score: blocksDone, total: 25, color: "bg-emerald-500" },
+    { name: "Sayısal Örüntü & Kod Matematiği", score: numbersDone, total: 25, color: "bg-indigo-500" },
+    { name: "Koşul (Eğer-İse) Mantığı", score: condDone, total: 25, color: "bg-amber-500" },
+    { name: "Robotik & Algoritma Bilgisi", score: quizDone, total: 25, color: "bg-cyan-500" },
+    { name: "İkili Kod (0 ve 1) Sistemi", score: binaryDone, total: 25, color: "bg-violet-500" },
+    { name: "Koordinat & Konum (x, y)", score: coordDone, total: 25, color: "bg-sky-500" },
   ];
 
   const total = blocksDone + numbersDone + condDone + quizDone + binaryDone + coordDone;
-  const max = 62;
+  const max = 150;
 
   return (
     <div className="space-y-6">
@@ -91,10 +91,10 @@ export function PrimaryReportCard({
         </div>
 
         <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
-          {total >= 45
+          {total >= 110
             ? "🌟 Müthiş! Artık Ortaokul seviyesindeki Arduino Devre Stüdyosu'na hazırsın!"
-            : total >= 18
-            ? "👏 Harika ilerleme! Döngü, koşul ve ikili kod mantığını çok güzel kavrıyorsun."
+            : total >= 40
+            ? "👏 Harika ilerleme! Döngü, koşul, koordinat ve ikili kod mantığını çok güzel kavrıyorsun."
             : "🚀 Harika bir başlangıç! Blok görevleriyle kodlama yolculuğuna başladın."}
         </div>
       </div>

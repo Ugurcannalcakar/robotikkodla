@@ -23,6 +23,21 @@ const QUESTIONS: QuizQ[] = [
   { id: 8, title: "8. Çıkış Birimi", q: "Aşağıdakilerden hangisi bir ÇIKIŞ (Output) elemanıdır?", options: ["Buton", "Işık Sensörü", "Hoparlör / LED"], answerIdx: 2, explain: "LED ve hoparlör dışarıya ışık veya ses verir." },
   { id: 9, title: "9. Giriş Birimi", q: "Aşağıdakilerden hangisi bir GİRİŞ (Input) elemanıdır?", options: ["Basmalı Buton", "LED", "Servo Motor"], answerIdx: 0, explain: "Buton dışarıdan komut alarak karta bilgi gönderir." },
   { id: 10, title: "10. Servo Motor", q: "Robot kolun 0°–180° arasında hassas dönmesini sağlayan motor?", options: ["Fener", "Servo Motor", "Buzzer"], answerIdx: 1, explain: "Servo motor verilen açıya dönüp orada sabit kalır." },
+  { id: 11, title: "11. Değişken Nedir?", q: "Oyun puanı gibi değişen bilgileri sakladığımız kutuya ne denir?", options: ["Kablo", "Değişken", "Pil"], answerIdx: 1, explain: "Değişkenler skor, süre veya isim gibi verileri tutar." },
+  { id: 12, title: "12. Koşul Bloğu", q: "Karar vermek için kullanılan 'EĞER ... İSE' bloğuna ne denir?", options: ["Koşul", "Direnç", "Ses"], answerIdx: 0, explain: "Koşul blokları robotun duruma göre farklı karar almasını sağlar." },
+  { id: 13, title: "13. Breadboard", q: "Lehim yapmadan devre kurulan delikli tahtanın adı nedir?", options: ["Monitör", "Breadboard", "Klavye"], answerIdx: 1, explain: "Breadboard ile parçaları kolayca takıp çıkarabiliriz." },
+  { id: 14, title: "14. Buzzer", q: "Robotun 'bip' veya melodi çıkarmasını sağlayan parça hangisidir?", options: ["Buzzer", "Direnç", "Pil"], answerIdx: 0, explain: "Buzzer elektrik sinyalini sese dönüştürür." },
+  { id: 15, title: "15. Ultrasonik Sensör", q: "Ses dalgasıyla engel mesafesini ölçen sensör hangisidir?", options: ["LDR", "Ultrasonik (HC-SR04)", "LED"], answerIdx: 1, explain: "Yarasalar gibi ses yansımasını ölçerek mesafeyi bulur." },
+  { id: 16, title: "16. LDR Nedir?", q: "Ortamdaki ışık miktarını ölçen sensör hangisidir?", options: ["Motor", "Servo", "LDR (Fotoresistör)"], answerIdx: 2, explain: "Karanlıkta yanan sokak lambaları LDR mantığıyla çalışır." },
+  { id: 17, title: "17. RGB LED", q: "Tek LED'de kırmızı, yeşil ve mavi karıştıran parça hangisidir?", options: ["RGB LED", "Düğme", "Kablo"], answerIdx: 0, explain: "Üç ana rengin karışımıyla binlerce renk üretilebilir." },
+  { id: 18, title: "18. Potansiyometre", q: "Çevirerek ses veya parlaklık ayarladığımız döner direnç?", options: ["Buzzer", "Potansiyometre", "Ekran"], answerIdx: 1, explain: "Radyo ses düğmeleri birer potansiyometredir." },
+  { id: 19, title: "19. GND Pini", q: "Devrede eksi (−) toprak hattını temsil eden pin hangisidir?", options: ["GND", "5V", "D13"], answerIdx: 0, explain: "GND (Ground) akımın geri döndüğü ortak toprak hattıdır." },
+  { id: 20, title: "20. 5V Pini", q: "Arduino'da sensörlere güç veren artı (+) pin hangisidir?", options: ["GND", "5V", "RX"], answerIdx: 1, explain: "5V pini devredeki bileşenlere 5 volt elektrik verir." },
+  { id: 21, title: "21. Piksel Nedir?", q: "Bilgisayar ekranındaki en küçük renkli noktacığa ne denir?", options: ["Piksel", "Kablo", "Motor"], answerIdx: 0, explain: "Milyonlarca piksel birleşerek ekrandaki resmi oluşturur." },
+  { id: 22, title: "22. Programlama Dili", q: "Aşağıdakilerden hangisi bir programlama dilidir?", options: ["Scratch / Python", "Buzdolabı", "Bisiklet"], answerIdx: 0, explain: "Scratch blok tabanlı, Python metin tabanlı kodlama dilidir." },
+  { id: 23, title: "23. LCD Ekran", q: "Sensör ölçümlerini yazı olarak gösteren küçük ekran?", options: ["Buzzer", "LCD Ekran", "Direnç"], answerIdx: 1, explain: "16x2 LCD ekran iki satır yazı gösterebilir." },
+  { id: 24, title: "24. DC Motor", q: "Robot arabaların tekerleklerini döndüren motor hangisidir?", options: ["DC Motor", "LED", "LDR"], answerIdx: 0, explain: "DC motor elektrik verilince sürekli dönerek tekerlek çevirir." },
+  { id: 25, title: "25. Güvenli Kullanım", q: "Devrede değişiklik yaparken ilk ne yapmalıyız?", options: ["Hızlıca bağla", "Gücü / pili çıkar", "Su dök"], answerIdx: 1, explain: "Kısa devre olmaması için önce enerjiyi kesmeliyiz." },
 ];
 
 interface PrimaryQuizGameProps {
