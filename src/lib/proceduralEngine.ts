@@ -1,5 +1,5 @@
 // Deterministic Seeded Procedural Task Engine for robotikkodla.com
-// Supports unlimited reproducible tasks organized by week and track.
+// Smooth week-by-week difficulty scaling from Week 1 to Week 12+.
 
 export type TrackId = "okul-oncesi" | "ilkokul";
 
@@ -24,16 +24,16 @@ export type ChoiceTask = TaskBase & {
 
 export type BinaryTask = TaskBase & {
   kind: "binary";
-  bits: number[]; // e.g. [8,4,2,1] or [16,8,4,2,1]
+  bits: number[];
   target: number;
   explanation: string;
 };
 
 export type CoordTask = TaskBase & {
   kind: "coord";
-  gridSize: number; // 3, 4, or 5
-  targetX: number; // 1-indexed from left
-  targetY: number; // 1-indexed from bottom
+  gridSize: number;
+  targetX: number;
+  targetY: number;
   explanation: string;
 };
 
@@ -73,9 +73,9 @@ function uniqueNumberOptions(
 ): { label: string; value: string }[] {
   const set = new Set<number>([correct]);
   let guard = 0;
-  while (set.size < count && guard < 100) {
+  while (set.size < count && guard < 120) {
     guard++;
-    const delta = randInt(rng, 1, spread) * (rng() < 0.5 ? -1 : 1);
+    const delta = randInt(rng, 1, Math.max(2, spread)) * (rng() < 0.5 ? -1 : 1);
     const candidate = correct + delta;
     if (!allowNegative && candidate < 0) continue;
     set.add(candidate);
@@ -87,12 +87,12 @@ function uniqueNumberOptions(
 }
 
 export function getDifficultyMeta(week: number): {
-  label: "Kolay" | "Orta" | "İleri";
+  label: string;
   color: string;
 } {
-  if (week <= 4) return { label: "Kolay", color: "bg-emerald-100 text-emerald-700" };
-  if (week <= 8) return { label: "Orta", color: "bg-amber-100 text-amber-800" };
-  return { label: "İleri", color: "bg-rose-100 text-rose-700" };
+  if (week <= 4) return { label: `Seviye ${week} • Kolay`, color: "bg-emerald-100 text-emerald-700" };
+  if (week <= 8) return { label: `Seviye ${week} • Orta`, color: "bg-amber-100 text-amber-800" };
+  return { label: `Seviye ${week} • İleri`, color: "bg-rose-100 text-rose-700" };
 }
 
 const EMOJI_SETS: string[][] = [
@@ -111,36 +111,69 @@ function genEmojiPattern(
   id: string
 ): ChoiceTask {
   const pool = EMOJI_SETS[randInt(rng, 0, EMOJI_SETS.length - 1)];
-  const [a, b, c] = shuffle(rng, pool);
+  const [a, b, c, d] = shuffle(rng, pool);
 
-  let template: string[];
+  let shown: string[];
+  let answer: string;
   let ruleName: string;
-  if (week <= 3) {
-    template = [a, b, a, b, a];
+
+  if (week <= 2) {
+    shown = [a, b, a];
+    answer = b;
     ruleName = "İki sembol sırayla tekrar ediyor (A-B).";
-  } else if (week <= 6) {
-    const pick = randInt(rng, 0, 1);
-    if (pick === 0) {
-      template = [a, a, b, a, a];
-      ruleName = "İki aynı, bir farklı kuralı (A-A-B).";
+  } else if (week <= 4) {
+    if (rng() < 0.5) {
+      shown = [a, b, a, b, a];
+      answer = b;
+      ruleName = "İki sembol sırayla tekrar ediyor (A-B).";
     } else {
-      template = [a, b, b, a, b];
+      shown = [a, a, b, a, a];
+      answer = b;
+      ruleName = "İki aynı, bir farklı kuralı (A-A-B).";
+    }
+  } else if (week <= 6) {
+    const mode = randInt(rng, 0, 2);
+    if (mode === 0) {
+      shown = [a, b, b, a, b];
+      answer = b;
       ruleName = "Bir farklı, iki aynı kuralı (A-B-B).";
+    } else if (mode === 1) {
+      shown = [a, a, b, b, a];
+      answer = a;
+      ruleName = "İkişer tekrar kuralı (A-A-B-B).";
+    } else {
+      shown = [a, b, c, a, b];
+      answer = c;
+      ruleName = "Üç sembol sırayla tekrar ediyor (A-B-C).";
+    }
+  } else if (week <= 9) {
+    const mode = randInt(rng, 0, 1);
+    if (mode === 0) {
+      shown = [a, b, c, a, b];
+      answer = c;
+      ruleName = "Üçlü örüntü kuralı (A-B-C).";
+    } else {
+      shown = [a, a, b, c, a, a];
+      answer = b;
+      ruleName = "Dörtlü örüntü kuralı (A-A-B-C).";
     }
   } else {
-    template = [a, b, c, a, b];
-    ruleName = "Üç sembol sırayla tekrar ediyor (A-B-C).";
+    if (rng() < 0.5) {
+      shown = [a, b, c, b, a, b];
+      answer = c;
+      ruleName = "Yansımalı örüntü kuralı (A-B-C-B).";
+    } else {
+      shown = [a, b, c, d, a, b];
+      answer = c;
+      ruleName = "Dört farklı sembollü ileri örüntü (A-B-C-D).";
+    }
   }
 
-  const shown = template;
-  const answer =
-    week <= 3 ? b : week <= 6 ? b : c;
-  const displaySeq = [...shown, "❓"];
-
-  const optionEmojis = shuffle(rng, Array.from(new Set([answer, a, b, c])).slice(0, 3));
-  if (optionEmojis.length < 3) {
-    const extra = pool.find((e) => !optionEmojis.includes(e));
-    if (extra) optionEmojis.push(extra);
+  const optCount = week >= 7 ? 4 : 3;
+  const optSet = new Set<string>([answer]);
+  for (const e of shuffle(rng, pool)) {
+    if (optSet.size >= optCount) break;
+    optSet.add(e);
   }
 
   return {
@@ -151,9 +184,9 @@ function genEmojiPattern(
     categoryLabel: "Örüntü",
     accent: "amber",
     prompt: "Soru işareti (?) yerine hangisi gelmeli?",
-    hint: "Baştan itibaren sırayı yüksek sesle okuyarak tekrar eden parçayı bulun.",
-    visualItems: displaySeq,
-    options: shuffle(rng, optionEmojis).map((e) => ({ label: e, value: e })),
+    hint: "Baştan itibaren sırayı yüksek sesle okuyarak tekrar eden grubu bulun.",
+    visualItems: [...shown, "❓"],
+    options: shuffle(rng, Array.from(optSet)).map((e) => ({ label: e, value: e })),
     correctValue: answer,
     explanation: ruleName,
   };
@@ -165,10 +198,12 @@ function genCountObjects(
   index: number,
   id: string
 ): ChoiceTask {
-  const icons = ["⭐", "🍎", "🎈", "🤖", "🍓", "🦋"];
+  const icons = ["⭐", "🍎", "🎈", "🤖", "🍓", "🦋", "🚀", "🐼"];
   const icon = icons[randInt(rng, 0, icons.length - 1)];
-  const min = week <= 3 ? 2 : week <= 7 ? 4 : 6;
-  const max = week <= 3 ? 5 : week <= 7 ? 8 : 10;
+
+  // Smooth week-by-week range growth
+  const min = Math.min(10, Math.max(2, week));
+  const max = Math.min(15, week + 3);
   const target = randInt(rng, min, max);
   const items = Array.from({ length: target }, () => icon);
 
@@ -182,7 +217,7 @@ function genCountObjects(
     prompt: `Aşağıda kaç tane ${icon} var?`,
     hint: "Her şekle parmağınızla tek tek dokunarak sayın.",
     visualItems: items,
-    options: uniqueNumberOptions(rng, target, 2, 3, false),
+    options: uniqueNumberOptions(rng, target, week <= 4 ? 2 : 3, week >= 6 ? 4 : 3, false),
     correctValue: String(target),
     explanation: `Toplam ${target} adet ${icon} bulunuyor.`,
   };
@@ -200,15 +235,20 @@ function genDirectionStep(
     { label: "Yukarı ⬆️", value: "up", arrow: "⬆️", opposite: "down" },
     { label: "Aşağı ⬇️", value: "down", arrow: "⬇️", opposite: "up" },
   ];
-  const chosen = dirs[randInt(rng, 0, dirs.length - 1)];
-  const isOpposite = week >= 5 && rng() < 0.5;
-  const answer = isOpposite
-    ? dirs.find((d) => d.value === chosen.opposite)!
-    : chosen;
 
+  const chosen = dirs[randInt(rng, 0, dirs.length - 1)];
+  const isOpposite = week >= 4 && (week >= 8 || rng() < 0.6);
+  const isDouble = week >= 10 && rng() < 0.5;
+  const answer = isDouble
+    ? chosen
+    : isOpposite
+      ? dirs.find((d) => d.value === chosen.opposite)!
+      : chosen;
+
+  const optCount = week >= 3 ? 4 : 3;
   const opts = shuffle(
     rng,
-    [answer, ...shuffle(rng, dirs.filter((d) => d.value !== answer.value)).slice(0, 2)]
+    [answer, ...shuffle(rng, dirs.filter((d) => d.value !== answer.value)).slice(0, optCount - 1)]
   );
 
   return {
@@ -218,18 +258,24 @@ function genDirectionStep(
     kind: "choice",
     categoryLabel: "Yön Bilgisi",
     accent: "emerald",
-    prompt: isOpposite
-      ? `Bu okun TAM TERSİ yön hangisidir?`
-      : `Robot hangi yöne bakıyor?`,
-    hint: isOpposite
-      ? "Okun gösterdiği yönün karşı tarafını düşünün."
-      : "Okun ucunun hangi tarafa baktığına dikkat edin.",
+    prompt: isDouble
+      ? "Bu okun TERSİNİN TERSİ hangi yöndür?"
+      : isOpposite
+        ? "Bu okun TAM TERSİ yön hangisidir?"
+        : "Robot hangi yöne bakıyor?",
+    hint: isDouble
+      ? "İki kez tersine dönmek başlangıç yönüne geri getirir."
+      : isOpposite
+        ? "Okun gösterdiği yönün karşı tarafını düşünün."
+        : "Okun ucunun hangi tarafa baktığına dikkat edin.",
     visualItems: [chosen.arrow],
     options: opts.map((d) => ({ label: d.label, value: d.value })),
     correctValue: answer.value,
-    explanation: isOpposite
-      ? `${chosen.label} yönünün tersi ${answer.label} yönüdür.`
-      : `Doğru yön ${answer.label}.`,
+    explanation: isDouble
+      ? `Tersinin tersi yine ${answer.label} yönüdür.`
+      : isOpposite
+        ? `${chosen.label} yönünün tersi ${answer.label} yönüdür.`
+        : `Doğru yön ${answer.label}.`,
   };
 }
 
@@ -240,8 +286,22 @@ function genSimpleRepeat(
   id: string
 ): ChoiceTask {
   const icon = ["🚀", "🚗", "🐢", "🐰"][randInt(rng, 0, 3)];
-  const times = week <= 4 ? randInt(rng, 2, 3) : randInt(rng, 2, 4);
-  const steps = week <= 4 ? 1 : randInt(rng, 1, 2);
+  const times =
+    week <= 2
+      ? randInt(rng, 2, 3)
+      : week <= 5
+        ? randInt(rng, 2, 4)
+        : week <= 8
+          ? randInt(rng, 3, 5)
+          : randInt(rng, 4, 6);
+  const steps =
+    week <= 3
+      ? 1
+      : week <= 6
+        ? randInt(rng, 1, 2)
+        : week <= 9
+          ? randInt(rng, 2, 3)
+          : randInt(rng, 2, 4);
   const total = times * steps;
 
   return {
@@ -252,9 +312,9 @@ function genSimpleRepeat(
     categoryLabel: "Mini Döngü",
     accent: "violet",
     prompt: `${icon} robotu ${times} kez "${steps} adım ileri" giderse toplam kaç adım atar?`,
-    hint: "Her tekrarı parmaklarınızla sayarak toplayabilirsiniz.",
+    hint: "Her tekrarı sırayla toplayarak bulabilirsiniz.",
     visualItems: Array.from({ length: times }, () => `${steps}️⃣`),
-    options: uniqueNumberOptions(rng, total, 2, 3, false),
+    options: uniqueNumberOptions(rng, total, week <= 4 ? 2 : 4, week >= 7 ? 4 : 3, false),
     correctValue: String(total),
     explanation: `${times} kez ${steps} adım = ${total} adım eder.`,
   };
@@ -266,13 +326,7 @@ function genOddColor(
   index: number,
   id: string
 ): ChoiceTask {
-  const pairs: [string, string, string][] = [
-    ["🍎", "🚗", "Diğerleri meyve / yiyecek"],
-    ["🐶", "🐱", "Diğerleri araç"],
-    ["⭐", "🌙", "Diğerleri gökyüzü"],
-    ["🔵", "🔴", "Diğerleri aynı şekil/renk grubu"],
-  ];
-  const groupItems = [
+  const easyGroups = [
     { main: ["🍎", "🍌", "🍓"], odd: "🚗", why: "Diğerleri meyve, araba bir taşıttır." },
     { main: ["🐶", "🐱", "🐰"], odd: "🚀", why: "Diğerleri hayvan, roket bir araçtır." },
     { main: ["🚗", "🚲", "⛵"], odd: "🍇", why: "Diğerleri ulaşım aracı, üzüm bir meyvedir." },
@@ -280,10 +334,18 @@ function genOddColor(
     { main: ["🔴", "🔵", "🟢"], odd: "🐱", why: "Diğerleri geometrik renkli dairedir." },
     { main: ["📚", "✏️", "🎒"], odd: "🍦", why: "Diğerleri okul eşyasıdır." },
   ];
-  void pairs;
-  const pick = groupItems[randInt(rng, 0, groupItems.length - 1)];
-  const chosen3 = shuffle(rng, pick.main).slice(0, 3);
-  const all = shuffle(rng, [...chosen3, pick.odd]);
+  const harderGroups = [
+    { main: ["🐦", "🦋", "✈️"], odd: "🐢", why: "Diğerleri uçabilir, kaplumbağa karada yürür." },
+    { main: ["🐟", "🐬", "🐙"], odd: "🦁", why: "Diğerleri suda yaşar, aslan karada yaşar." },
+    { main: ["☀️", "🔥", "🌋"], odd: "❄️", why: "Diğerleri sıcaktır, kar soğuktur." },
+    { main: ["🌲", "🌷", "🌻"], odd: "🤖", why: "Diğerleri canlı bitkidir, robot makinedir." },
+    { main: ["🎸", "🥁", "🎺"], odd: "⚽", why: "Diğerleri müzik aletidir, top oyuncaktır." },
+    { main: ["🍰", "🍪", "🍩"], odd: "🥕", why: "Diğerleri tatlıdır, havuç sebzedir." },
+  ];
+
+  const pool = week <= 4 ? easyGroups : week <= 8 ? [...easyGroups, ...harderGroups] : harderGroups;
+  const pick = pool[randInt(rng, 0, pool.length - 1)];
+  const all = shuffle(rng, [...pick.main, pick.odd]);
 
   return {
     id,
@@ -310,33 +372,64 @@ function genNumberPattern(
   let nextVal = 0;
   let explanation = "";
 
-  if (week <= 4) {
-    const step = randInt(rng, 2, 5);
-    const start = randInt(rng, 1, 10);
+  if (week <= 2) {
+    const step = week === 1 ? randInt(rng, 1, 2) : randInt(rng, 2, 3);
+    const start = randInt(rng, 1, week * 5);
     seq = [0, 1, 2, 3].map((i) => start + i * step);
     nextVal = start + 4 * step;
     explanation = `Sayılar her adımda +${step} artıyor.`;
-  } else if (week <= 8) {
-    const mode = randInt(rng, 0, 1);
-    if (mode === 0) {
-      const step = randInt(rng, 3, 7);
-      const start = randInt(rng, 35, 70);
+  } else if (week <= 4) {
+    const step = randInt(rng, week, week + 3);
+    const start = randInt(rng, 3, 18);
+    seq = [0, 1, 2, 3].map((i) => start + i * step);
+    nextVal = start + 4 * step;
+    explanation = `Sayılar her adımda +${step} artıyor.`;
+  } else if (week <= 6) {
+    if (rng() < 0.5) {
+      const step = randInt(rng, 3, 6);
+      const start = randInt(rng, 35, 65);
       seq = [0, 1, 2, 3].map((i) => start - i * step);
       nextVal = start - 4 * step;
       explanation = `Sayılar her adımda -${step} azalıyor.`;
     } else {
-      const start = randInt(rng, 2, 5);
+      const start = randInt(rng, 2, 4);
       seq = [start, start * 2, start * 4, start * 8];
       nextVal = start * 16;
       explanation = "Her sayı bir öncekinin 2 katı (×2).";
     }
+  } else if (week <= 8) {
+    const start = randInt(rng, 2, 6);
+    if (rng() < 0.5) {
+      const mult = 3;
+      seq = [start, start * mult, start * mult * mult, start * mult * mult * mult];
+      nextVal = start * mult * mult * mult * mult;
+      explanation = "Her sayı bir öncekinin 3 katı (×3).";
+    } else {
+      const step = randInt(rng, 6, 11);
+      const s0 = randInt(rng, 45, 95);
+      seq = [0, 1, 2, 3].map((i) => s0 - i * step);
+      nextVal = s0 - 4 * step;
+      explanation = `Sayılar her adımda -${step} azalıyor.`;
+    }
+  } else if (week <= 10) {
+    const a = randInt(rng, 3, 6);
+    const b = randInt(rng, 1, 4);
+    const start = randInt(rng, 5, 15);
+    seq = [start, start + a, start + a - b, start + 2 * a - b];
+    nextVal = start + 2 * a - 2 * b;
+    explanation = `Kural sırayla +${a} ve -${b} şeklinde ilerliyor.`;
   } else {
-    const a = randInt(rng, 2, 4);
-    const b = randInt(rng, 5, 9);
-    const start = randInt(rng, 2, 8);
-    seq = [start, start + a, start + a + b, start + 2 * a + b];
-    nextVal = start + 2 * a + 2 * b;
-    explanation = `Kural sırayla +${a} ve +${b} şeklinde ilerliyor.`;
+    // Growing difference: +d, +(d+1), +(d+2), +(d+3)...
+    const start = randInt(rng, 1, 10);
+    const d0 = randInt(rng, 2, 4);
+    seq = [
+      start,
+      start + d0,
+      start + d0 + (d0 + 1),
+      start + d0 + (d0 + 1) + (d0 + 2),
+    ];
+    nextVal = seq[3] + (d0 + 3);
+    explanation = `Artış miktarı her adımda 1 büyüyor (+${d0}, +${d0 + 1}, +${d0 + 2}, +${d0 + 3}).`;
   }
 
   return {
@@ -347,9 +440,9 @@ function genNumberPattern(
     categoryLabel: "Sayısal Örüntü",
     accent: "indigo",
     prompt: "Örüntüyü takip et. Soru işareti (?) yerine hangi sayı gelir?",
-    hint: "Komşu iki sayı arasındaki farkı veya katı kontrol et.",
+    hint: "Komşu iki sayı arasındaki farkın veya katın nasıl değiştiğine bak.",
     visualItems: [...seq.map(String), "?"],
-    options: uniqueNumberOptions(rng, nextVal, week <= 4 ? 6 : 12, 4, false),
+    options: uniqueNumberOptions(rng, nextVal, week <= 4 ? 5 : week <= 8 ? 10 : 15, 4, false),
     correctValue: String(nextVal),
     explanation,
   };
@@ -361,12 +454,14 @@ function genLoopMath(
   index: number,
   id: string
 ): ChoiceTask {
-  const start = week <= 4 ? 0 : randInt(rng, 2, 10);
-  const repeats = week <= 4 ? randInt(rng, 2, 4) : week <= 8 ? randInt(rng, 3, 6) : randInt(rng, 4, 8);
-  const step = week <= 4 ? randInt(rng, 2, 5) : randInt(rng, 3, 8);
-  const subtract = week >= 9 && rng() < 0.4;
-  const total = subtract ? start + repeats * step - step : start + repeats * step;
+  const start = week <= 3 ? 0 : randInt(rng, 1, week * 2);
+  const repeats = Math.min(9, 2 + Math.floor(week / 2) + randInt(rng, 0, 1));
+  const step = randInt(rng, 2, Math.min(10, 3 + Math.floor(week / 2)));
+  const subtract = week >= 7 && rng() < 0.5;
+  const subVal = subtract ? randInt(rng, 2, Math.min(10, step + 3)) : 0;
+  const doubleAfter = week >= 10 && rng() < 0.45;
 
+  let total = start + repeats * step;
   const lines = [
     `puan = ${start}`,
     `TEKRARLA (${repeats} kez) {`,
@@ -374,7 +469,12 @@ function genLoopMath(
     `}`,
   ];
   if (subtract) {
-    lines.push(`puan = puan - ${step}`);
+    total -= subVal;
+    lines.push(`puan = puan - ${subVal}`);
+  }
+  if (doubleAfter) {
+    total *= 2;
+    lines.push(`puan = puan × 2`);
   }
 
   return {
@@ -385,13 +485,11 @@ function genLoopMath(
     categoryLabel: "Döngü Matematiği",
     accent: "emerald",
     prompt: "Bu kod çalıştığında 'puan' değişkeninin son değeri kaç olur?",
-    hint: "Döngü bloğunun içindeki işlemi parantezdeki sayı kadar tekrarla.",
+    hint: "Önce döngü sonucunu hesapla, varsa alttaki satırları sırayla uygula.",
     visualCode: lines,
-    options: uniqueNumberOptions(rng, total, 6, 4, false),
+    options: uniqueNumberOptions(rng, total, week <= 5 ? 6 : 12, 4, false),
     correctValue: String(total),
-    explanation: subtract
-      ? `${start} + (${repeats} × ${step}) - ${step} = ${total}.`
-      : `${start} + (${repeats} × ${step}) = ${total}.`,
+    explanation: `Adım adım hesaplandığında sonuç ${total} olur.`,
   };
 }
 
@@ -403,23 +501,28 @@ function genVariableBox(
 ): ChoiceTask {
   const names = ["skor", "elma", "enerji", "altin", "adim"];
   const v = names[randInt(rng, 0, names.length - 1)];
-  let val = randInt(rng, 3, 12);
+  let val = randInt(rng, 2, 6 + week);
   const lines = [`${v} = ${val}`];
 
-  const opsCount = week <= 4 ? 2 : week <= 8 ? 3 : 4;
+  const opsCount = week <= 2 ? 2 : week <= 5 ? 3 : week <= 8 ? 4 : week <= 10 ? 5 : 6;
   for (let i = 0; i < opsCount; i++) {
     const r = rng();
     if (r < 0.45) {
-      const add = randInt(rng, 2, 7);
+      const add = randInt(rng, 2, 4 + Math.floor(week / 2));
       val += add;
       lines.push(`${v} = ${v} + ${add}`);
     } else if (r < 0.8 && val > 3) {
-      const sub = randInt(rng, 1, Math.min(5, val - 1));
+      const sub = randInt(rng, 1, Math.min(6, val - 1));
       val -= sub;
       lines.push(`${v} = ${v} - ${sub}`);
+    } else if (week >= 4) {
+      const mult = week >= 10 && val <= 15 && rng() < 0.4 ? 3 : 2;
+      val *= mult;
+      lines.push(`${v} = ${v} × ${mult}`);
     } else {
-      val *= 2;
-      lines.push(`${v} = ${v} × 2`);
+      const add = randInt(rng, 2, 5);
+      val += add;
+      lines.push(`${v} = ${v} + ${add}`);
     }
   }
 
@@ -431,12 +534,19 @@ function genVariableBox(
     categoryLabel: "Değişken Kutusu",
     accent: "amber",
     prompt: `Satırlar sırayla çalıştığında '${v}' kutusunun son değeri nedir?`,
-    hint: "Her satırdan sonra yeni sayıyı aklında tutarak bir alt satıra geç.",
+    hint: "Her satırdan sonra yeni sayıyı not ederek bir alt satıra geç.",
     visualCode: lines,
-    options: uniqueNumberOptions(rng, val, 6, 4, false),
+    options: uniqueNumberOptions(rng, val, week <= 5 ? 6 : 12, 4, false),
     correctValue: String(val),
     explanation: `Tüm işlemler sırayla uygulandığında sonuç ${val} olur.`,
   };
+}
+
+function evalGate(gate: string, a: number, b: number): number {
+  if (gate === "VE") return a & b;
+  if (gate === "VEYA") return a | b;
+  if (gate === "XOR") return a ^ b;
+  return a;
 }
 
 function genLogicGate(
@@ -447,29 +557,59 @@ function genLogicGate(
 ): ChoiceTask {
   const a = randInt(rng, 0, 1);
   const b = randInt(rng, 0, 1);
-  const gates = week <= 4 ? ["VE", "VEYA"] : week <= 8 ? ["VE", "VEYA", "DEĞİL"] : ["VE", "VEYA", "DEĞİL", "XOR"];
-  const gate = gates[randInt(rng, 0, gates.length - 1)];
+  const c = randInt(rng, 0, 1);
 
-  let result = 0;
   let expr = "";
+  let result = 0;
   let explain = "";
 
-  if (gate === "VE") {
-    result = a & b;
-    expr = `${a} VE ${b} = ?`;
-    explain = "VE kapısında sonucun 1 olması için iki girişin de 1 olması gerekir.";
-  } else if (gate === "VEYA") {
-    result = a | b;
-    expr = `${a} VEYA ${b} = ?`;
-    explain = "VEYA kapısında en az bir giriş 1 ise sonuç 1 olur.";
-  } else if (gate === "DEĞİL") {
-    result = a === 1 ? 0 : 1;
-    expr = `DEĞİL (${a}) = ?`;
-    explain = "DEĞİL kapısı girişin tersini verir (0 → 1, 1 → 0).";
+  if (week <= 2) {
+    const gate = rng() < 0.5 ? "VE" : "VEYA";
+    result = evalGate(gate, a, b);
+    expr = `${a} ${gate} ${b} = ?`;
+    explain = gate === "VE" ? "VE: İkisi de 1 ise sonuç 1." : "VEYA: En az biri 1 ise sonuç 1.";
+  } else if (week <= 4) {
+    const gate = ["VE", "VEYA", "DEĞİL"][randInt(rng, 0, 2)];
+    if (gate === "DEĞİL") {
+      result = a === 1 ? 0 : 1;
+      expr = `DEĞİL (${a}) = ?`;
+      explain = "DEĞİL girişin tersini verir (0 → 1, 1 → 0).";
+    } else {
+      result = evalGate(gate, a, b);
+      expr = `${a} ${gate} ${b} = ?`;
+      explain = gate === "VE" ? "VE: İkisi de 1 ise sonuç 1." : "VEYA: En az biri 1 ise sonuç 1.";
+    }
+  } else if (week <= 6) {
+    const gate = ["VE", "VEYA", "DEĞİL", "XOR"][randInt(rng, 0, 3)];
+    if (gate === "DEĞİL") {
+      result = a === 1 ? 0 : 1;
+      expr = `DEĞİL (${a}) = ?`;
+      explain = "DEĞİL girişin tersini verir.";
+    } else {
+      result = evalGate(gate, a, b);
+      expr = `${a} ${gate} ${b} = ?`;
+      explain =
+        gate === "XOR"
+          ? "XOR: İki giriş farklıysa 1, aynıysa 0."
+          : gate === "VE"
+            ? "VE: İkisi de 1 ise 1."
+            : "VEYA: En az biri 1 ise 1.";
+    }
+  } else if (week <= 9) {
+    // Compound 2-gate expression
+    const g1 = rng() < 0.5 ? "VE" : "VEYA";
+    const g2 = rng() < 0.5 ? "VE" : "VEYA";
+    const inner = evalGate(g1, a, b);
+    result = evalGate(g2, inner, c);
+    expr = `(${a} ${g1} ${b}) ${g2} ${c} = ?`;
+    explain = `Önce parantez içi (${a} ${g1} ${b} = ${inner}), sonra ${inner} ${g2} ${c} = ${result}.`;
   } else {
-    result = a ^ b;
-    expr = `${a} XOR ${b} = ?`;
-    explain = "XOR kapısında girişler birbirinden farklıysa sonuç 1 olur.";
+    // Compound with DEĞİL and/or XOR
+    const g1 = ["VE", "VEYA", "XOR"][randInt(rng, 0, 2)];
+    const inner = evalGate(g1, a, b);
+    result = inner === 1 ? 0 : 1;
+    expr = `DEĞİL (${a} ${g1} ${b}) = ?`;
+    explain = `Önce (${a} ${g1} ${b} = ${inner}), sonra DEĞİL(${inner}) = ${result}.`;
   }
 
   return {
@@ -479,22 +619,15 @@ function genLogicGate(
     kind: "choice",
     categoryLabel: "Mantık Kapısı",
     accent: "rose",
-    prompt: "Mantık kapısının çıkışı 0 mı, 1 mi olur?",
-    hint:
-      gate === "VE"
-        ? "VE: Her ikisi de 1 ise sonuç 1'dir."
-        : gate === "VEYA"
-          ? "VEYA: En az biri 1 ise sonuç 1'dir."
-          : gate === "DEĞİL"
-            ? "DEĞİL: Değerin tam tersini al."
-            : "XOR: İkisi farklıysa 1, aynıysa 0.",
+    prompt: "Mantık ifadesinin çıkışı 0 mı, 1 mi olur?",
+    hint: "Parantez varsa önce parantezin içini hesapla.",
     visualItems: [expr],
     options: [
       { label: "0 (Kapalı)", value: "0" },
       { label: "1 (Açık)", value: "1" },
     ],
     correctValue: String(result),
-    explanation: `${expr.replace("?", String(result))} — ${explain}`,
+    explanation: explain,
   };
 }
 
@@ -504,9 +637,28 @@ function genBinaryTask(
   index: number,
   id: string
 ): BinaryTask {
-  const bits = week <= 4 ? [8, 4, 2, 1] : [16, 8, 4, 2, 1];
-  const min = week <= 4 ? 2 : week <= 8 ? 6 : 12;
-  const max = week <= 4 ? 12 : week <= 8 ? 24 : 31;
+  let bits: number[];
+  let min: number;
+  let max: number;
+
+  if (week <= 2) {
+    bits = [4, 2, 1];
+    min = week === 1 ? 1 : 2;
+    max = week === 1 ? 5 : 7;
+  } else if (week <= 4) {
+    bits = [8, 4, 2, 1];
+    min = week === 3 ? 3 : 6;
+    max = week === 3 ? 11 : 15;
+  } else if (week <= 8) {
+    bits = [16, 8, 4, 2, 1];
+    min = 6 + week;
+    max = week <= 6 ? 24 : 31;
+  } else {
+    bits = [32, 16, 8, 4, 2, 1];
+    min = 20 + (week - 9) * 5;
+    max = Math.min(63, 42 + (week - 9) * 7);
+  }
+
   const target = randInt(rng, min, max);
 
   return {
@@ -530,7 +682,7 @@ function genCoordTask(
   index: number,
   id: string
 ): CoordTask {
-  const gridSize = week <= 4 ? 3 : week <= 8 ? 4 : 5;
+  const gridSize = week <= 2 ? 3 : week <= 5 ? 4 : week <= 8 ? 5 : 6;
   const targetX = randInt(rng, 1, gridSize);
   const targetY = randInt(rng, 1, gridSize);
 
