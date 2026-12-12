@@ -9,6 +9,7 @@ import {
   Cpu,
   Eye,
   Grid3x3,
+  HelpCircle,
   Layers,
   ListOrdered,
   Music,
@@ -58,8 +59,57 @@ interface ProgressState {
 
 const STORAGE_KEY = "rk_preschool_progress_v1";
 
+const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; skill: string }>> = {
+  maze: {
+    title: "Labirent Oyunu",
+    howToPlay: "Yön oklarına sırayla dokunarak bir plan oluşturun, ardından Başlat butonuna basın. 2x butonu bir sonraki oku iki kez tekrarlar. Yanlış bir komutu silmek için sıradaki oka dokunabilirsiniz.",
+    skill: "Yön kavramı, sıralı düşünme ve döngü mantığı",
+  },
+  pattern: {
+    title: "Örüntü Oyunu",
+    howToPlay: "Yukarıdaki dizinin nasıl tekrar ettiğini birlikte inceleyin ve soru işaretinin (?) yerine gelmesi gereken seçeneğe dokunun.",
+    skill: "Kural fark etme ve görsel örüntü algısı",
+  },
+  debug: {
+    title: "Hata Avı",
+    howToPlay: "Hazır verilen ok dizisini çalıştırıp robotun nerede takıldığını gözlemleyin. Hatalı olduğunu düşündüğünüz okun üzerine dokunarak yönünü değiştirin ve tekrar deneyin.",
+    skill: "Problem çözme ve hata ayıklama (debugging)",
+  },
+  sequence: {
+    title: "Sıralama Oyunu",
+    howToPlay: "Aşağıdaki karışık kartlara olayların gerçekleşme sırasına göre (1'den 4'e) tek tek dokunun.",
+    skill: "Günlük hayat algoritması ve zaman sırası",
+  },
+  sorting: {
+    title: "Ayırma Oyunu",
+    howToPlay: "Ortadaki kartı inceleyin ve aşağıdaki iki gruptan hangisine ait olduğunu seçin. Kartlar her oyunda rastgele sırayla gelir.",
+    skill: "Sınıflandırma ve temel eğer-ise mantığı",
+  },
+  memory: {
+    title: "Hafıza Oyunu",
+    howToPlay: "Sırayla iki kapalı karta dokunarak aynı olan eşleri bulmaya çalışın. Açılan kartların yerini aklınızda tutmak işinizi kolaylaştırır.",
+    skill: "Çalışma belleği ve dikkat gelişimi",
+  },
+  odd: {
+    title: "Farklıyı Bul",
+    howToPlay: "Dört kart arasındaki ortak özelliği birlikte konuşun ve diğerlerine uymayan kartı seçin.",
+    skill: "Görsel ayrım ve gruplama becerisi",
+  },
+  parts: {
+    title: "Robot Parçaları",
+    howToPlay: "Soruyu okuyun veya Dinle butonuna basın. Günlük hayattan örneklerle robotun hangi parçasının bu işi yaptığını tahmin edin.",
+    skill: "Temel robotik farkındalığı",
+  },
+  simon: {
+    title: "Renk Sırası",
+    howToPlay: "Önce Sırayı Çal butonuna basarak robotun yaktığı renkleri ve sesleri takip edin, ardından aynı sırayla renklere dokunun.",
+    skill: "İşitsel-görsel hafıza ve sıra takibi",
+  },
+};
+
 export function PreschoolHub() {
   const [tab, setTab] = useState<TabId>("roadmap");
+  const [showGuide, setShowGuide] = useState(true);
   const [progress, setProgress] = useState<ProgressState>({
     maze: [],
     pattern: [],
@@ -201,6 +251,31 @@ export function PreschoolHub() {
           </div>
         );
       })()}
+
+      {GAME_GUIDES[tab] && (
+        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 print:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-950">
+              <HelpCircle className="h-4 w-4 text-indigo-600 shrink-0" />
+              <span>Nasıl Oynanır? — {GAME_GUIDES[tab]!.title}</span>
+            </div>
+            <button
+              onClick={() => setShowGuide((v) => !v)}
+              className="text-[11px] font-bold text-indigo-700 hover:underline shrink-0"
+            >
+              {showGuide ? "Gizle" : "Göster"}
+            </button>
+          </div>
+          {showGuide && (
+            <div className="mt-2 space-y-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <p>{GAME_GUIDES[tab]!.howToPlay}</p>
+              <p className="text-[11px] sm:text-xs font-semibold text-indigo-800">
+                🎯 Kazanım: {GAME_GUIDES[tab]!.skill}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === "roadmap" && (
         <WeeklyRoadmap
