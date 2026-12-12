@@ -1,0 +1,527 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  CheckCircle2,
+  Play,
+  Repeat,
+  RotateCcw,
+  Star,
+  Volume2,
+} from "lucide-react";
+
+type Direction = "UP" | "DOWN" | "LEFT" | "RIGHT";
+type Command = { dir: Direction; count: 1 | 2 };
+
+interface Level {
+  id: number;
+  title: string;
+  hint: string;
+  size: number;
+  start: { x: number; y: number };
+  target: { x: number; y: number };
+  obstacles: { x: number; y: number }[];
+  stars: { x: number; y: number }[];
+  allowRepeat: boolean;
+  maxCmds: number;
+}
+
+const LEVELS: Level[] = [
+  {
+    id: 1,
+    title: "1. İlk Adım",
+    hint: "Robotu sağdaki yıldıza götür!",
+    size: 4,
+    start: { x: 0, y: 1 },
+    target: { x: 2, y: 1 },
+    obstacles: [],
+    stars: [],
+    allowRepeat: false,
+    maxCmds: 6,
+  },
+  {
+    id: 2,
+    title: "2. İlk Dönüş",
+    hint: "Önce sağa git, sonra yukarı çık!",
+    size: 4,
+    start: { x: 0, y: 2 },
+    target: { x: 2, y: 0 },
+    obstacles: [],
+    stars: [{ x: 2, y: 2 }],
+    allowRepeat: false,
+    maxCmds: 8,
+  },
+  {
+    id: 3,
+    title: "3. Taşlardan Kaç",
+    hint: "Taşlara çarpmadan yıldıza ulaş!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 3, y: 0 },
+    obstacles: [
+      { x: 1, y: 3 },
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+    ],
+    stars: [{ x: 0, y: 0 }],
+    allowRepeat: false,
+    maxCmds: 10,
+  },
+  {
+    id: 4,
+    title: "4. Hazine Avı",
+    hint: "Önce yıldızları topla, sonra hedefe git!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 3, y: 3 },
+    obstacles: [
+      { x: 1, y: 3 },
+      { x: 2, y: 3 },
+    ],
+    stars: [
+      { x: 0, y: 1 },
+      { x: 3, y: 1 },
+    ],
+    allowRepeat: false,
+    maxCmds: 10,
+  },
+  {
+    id: 5,
+    title: "5. 2x Tekrar Zamanı",
+    hint: "Aynı yönü 2 kez gitmek için 2x butonunu kullan!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 2, y: 1 },
+    obstacles: [{ x: 0, y: 1 }],
+    stars: [{ x: 2, y: 3 }],
+    allowRepeat: true,
+    maxCmds: 6,
+  },
+  {
+    id: 6,
+    title: "6. Büyük Macera",
+    hint: "2x Tekrar ile engelleri aş ve hedefe ulaş!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 3, y: 0 },
+    obstacles: [
+      { x: 1, y: 2 },
+      { x: 2, y: 1 },
+      { x: 0, y: 0 },
+    ],
+    stars: [
+      { x: 2, y: 3 },
+      { x: 3, y: 2 },
+    ],
+    allowRepeat: true,
+    maxCmds: 8,
+  },
+  {
+    id: 7,
+    title: "7. Zikzak Yolu",
+    hint: "Taşların arasından zikzak çizerek geç!",
+    size: 4,
+    start: { x: 0, y: 0 },
+    target: { x: 3, y: 3 },
+    obstacles: [
+      { x: 1, y: 0 },
+      { x: 0, y: 2 },
+      { x: 2, y: 2 },
+    ],
+    stars: [
+      { x: 1, y: 1 },
+      { x: 3, y: 1 },
+    ],
+    allowRepeat: true,
+    maxCmds: 10,
+  },
+  {
+    id: 8,
+    title: "8. Köprü Geçişi",
+    hint: "Üstteki açık köprüyü bul ve karşıya geç!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 3, y: 3 },
+    obstacles: [
+      { x: 1, y: 3 },
+      { x: 1, y: 2 },
+      { x: 1, y: 1 },
+    ],
+    stars: [
+      { x: 1, y: 0 },
+      { x: 3, y: 0 },
+    ],
+    allowRepeat: true,
+    maxCmds: 10,
+  },
+  {
+    id: 9,
+    title: "9. Çift Döngü",
+    hint: "Sadece 2x Tekrar ile köşeden köşeye git!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 2, y: 1 },
+    obstacles: [{ x: 1, y: 2 }],
+    stars: [{ x: 0, y: 1 }],
+    allowRepeat: true,
+    maxCmds: 4,
+  },
+  {
+    id: 10,
+    title: "10. Usta Robot",
+    hint: "Son bölüm! Tüm yıldızları toplayıp bayrağa ulaş!",
+    size: 4,
+    start: { x: 0, y: 3 },
+    target: { x: 3, y: 0 },
+    obstacles: [
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+      { x: 3, y: 3 },
+    ],
+    stars: [
+      { x: 0, y: 1 },
+      { x: 2, y: 0 },
+      { x: 3, y: 2 },
+    ],
+    allowRepeat: true,
+    maxCmds: 12,
+  },
+];
+
+const dirLabels: Record<Direction, string> = {
+  UP: "Yukarı",
+  DOWN: "Aşağı",
+  LEFT: "Sola",
+  RIGHT: "Sağa",
+};
+
+function speakTurkish(text: string) {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "tr-TR";
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+interface PreschoolMazeGameProps {
+  completedLevels?: number[];
+  onCompleteLevel?: (levelId: number) => void;
+}
+
+export function PreschoolMazeGame({
+  completedLevels = [],
+  onCompleteLevel,
+}: PreschoolMazeGameProps) {
+  const [levelIdx, setLevelIdx] = useState(0);
+  const level = LEVELS[levelIdx];
+
+  const [commands, setCommands] = useState<Command[]>([]);
+  const [robotPos, setRobotPos] = useState(level.start);
+  const [collected, setCollected] = useState<string[]>([]);
+  const [isRunning, setIsRunning] = useState(false);
+  const [status, setStatus] = useState<"idle" | "won" | "crashed" | "incomplete">("idle");
+  const [repeatNext, setRepeatNext] = useState(false);
+
+  const selectLevel = (idx: number) => {
+    const next = LEVELS[idx];
+    setLevelIdx(idx);
+    setCommands([]);
+    setRobotPos(next.start);
+    setCollected([]);
+    setStatus("idle");
+    setIsRunning(false);
+    setRepeatNext(false);
+    speakTurkish(`${next.title}. ${next.hint}`);
+  };
+
+  const addCommand = (dir: Direction) => {
+    if (isRunning || commands.length >= level.maxCmds) return;
+    const count: 1 | 2 = repeatNext ? 2 : 1;
+    setCommands((prev) => [...prev, { dir, count }]);
+    setRepeatNext(false);
+    speakTurkish(count === 2 ? `İki kez ${dirLabels[dir]}` : dirLabels[dir]);
+  };
+
+  const resetGame = () => {
+    setCommands([]);
+    setRobotPos(level.start);
+    setCollected([]);
+    setStatus("idle");
+    setIsRunning(false);
+    setRepeatNext(false);
+  };
+
+  const runCommands = async () => {
+    if (commands.length === 0 || isRunning) return;
+    setIsRunning(true);
+    setStatus("idle");
+    let current = { ...level.start };
+    const got = new Set<string>();
+    setRobotPos(current);
+    setCollected([]);
+
+    const steps: Direction[] = [];
+    commands.forEach((c) => {
+      for (let i = 0; i < c.count; i++) steps.push(c.dir);
+    });
+
+    for (const dir of steps) {
+      await new Promise((r) => setTimeout(r, 420));
+      const next = { ...current };
+      if (dir === "UP") next.y -= 1;
+      if (dir === "DOWN") next.y += 1;
+      if (dir === "LEFT") next.x -= 1;
+      if (dir === "RIGHT") next.x += 1;
+
+      const out = next.x < 0 || next.x >= level.size || next.y < 0 || next.y >= level.size;
+      const hit = level.obstacles.some((o) => o.x === next.x && o.y === next.y);
+
+      if (out || hit) {
+        setStatus("crashed");
+        speakTurkish("Eyvah! Engele çarptık, tekrar deneyelim.");
+        setIsRunning(false);
+        return;
+      }
+
+      current = next;
+      setRobotPos(current);
+
+      if (level.stars.some((s) => s.x === current.x && s.y === current.y)) {
+        got.add(`${current.x},${current.y}`);
+        setCollected(Array.from(got));
+        speakTurkish("Yıldız topladın!");
+      }
+
+      if (current.x === level.target.x && current.y === level.target.y) {
+        setStatus("won");
+        speakTurkish("Harika! Bölümü başarıyla tamamladın!");
+        onCompleteLevel?.(level.id);
+        setIsRunning(false);
+        return;
+      }
+    }
+
+    setStatus("incomplete");
+    speakTurkish("Hedefe biraz kaldı, birkaç ok daha ekleyelim.");
+    setIsRunning(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Adventure Level Map */}
+      <div className="flex flex-wrap gap-2">
+        {LEVELS.map((l, idx) => {
+          const done = completedLevels.includes(l.id);
+          const active = idx === levelIdx;
+          return (
+            <button
+              key={l.id}
+              onClick={() => selectLevel(idx)}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 text-xs font-bold transition ${
+                active
+                  ? "border-amber-500 bg-amber-100 text-amber-950 shadow-sm"
+                  : done
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
+              }`}
+            >
+              {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+              {l.title}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 rounded-3xl border border-amber-200 bg-white p-6 sm:p-8 shadow-sm">
+        {/* Grid */}
+        <div className="flex flex-col items-center justify-center">
+          <p className="mb-3 rounded-full bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800 border border-amber-200">
+            {level.hint}
+          </p>
+
+          <div className="grid grid-cols-4 gap-2.5 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+            {Array.from({ length: level.size * level.size }).map((_, idx) => {
+              const x = idx % level.size;
+              const y = Math.floor(idx / level.size);
+              const isRobot = robotPos.x === x && robotPos.y === y;
+              const isTarget = level.target.x === x && level.target.y === y;
+              const isObstacle = level.obstacles.some((o) => o.x === x && o.y === y);
+              const hasStar =
+                level.stars.some((s) => s.x === x && s.y === y) &&
+                !collected.includes(`${x},${y}`);
+
+              return (
+                <div
+                  key={`${x}-${y}`}
+                  className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-xl border-2 text-2xl transition-all ${
+                    isRobot
+                      ? "bg-indigo-600 border-indigo-700 text-white scale-105 shadow-md"
+                      : isTarget
+                      ? "bg-emerald-500 border-emerald-600 text-white"
+                      : isObstacle
+                      ? "bg-slate-700 border-slate-800 text-slate-300"
+                      : "bg-white border-amber-100"
+                  }`}
+                >
+                  {isRobot ? (
+                    "🤖"
+                  ) : isTarget ? (
+                    "🏁"
+                  ) : isObstacle ? (
+                    "🪨"
+                  ) : hasStar ? (
+                    <Star className="h-7 w-7 fill-amber-400 text-amber-500" />
+                  ) : (
+                    ""
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {status === "won" && (
+            <div className="mt-4 flex items-center gap-3 rounded-xl bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">
+              <span>🎉 Harika! Bölümü tamamladın!</span>
+              {levelIdx < LEVELS.length - 1 && (
+                <button
+                  onClick={() => selectLevel(levelIdx + 1)}
+                  className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white hover:bg-emerald-700"
+                >
+                  Sonraki →
+                </button>
+              )}
+            </div>
+          )}
+          {status === "crashed" && (
+            <div className="mt-4 rounded-xl bg-rose-100 px-4 py-2 text-sm font-bold text-rose-800">
+              💥 Engele çarptı! Sıfırlayıp tekrar dene.
+            </div>
+          )}
+          {status === "incomplete" && (
+            <div className="mt-4 rounded-xl bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
+              😊 Hedefe çok yaklaştın! Birkaç ok daha ekle.
+            </div>
+          )}
+        </div>
+
+        {/* Controls */}
+        <div className="flex flex-col justify-between space-y-5">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-bold text-slate-900">1. Yön Komutlarını Seç</h3>
+              <button
+                onClick={() => speakTurkish(level.hint)}
+                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-200"
+              >
+                <Volume2 className="h-3.5 w-3.5" /> Dinle
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <button
+                onClick={() => addCommand("UP")}
+                disabled={isRunning}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+              >
+                <ArrowUp className="h-7 w-7" />
+                <span className="text-xs">Yukarı</span>
+              </button>
+              <button
+                onClick={() => addCommand("DOWN")}
+                disabled={isRunning}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+              >
+                <ArrowDown className="h-7 w-7" />
+                <span className="text-xs">Aşağı</span>
+              </button>
+              <button
+                onClick={() => addCommand("LEFT")}
+                disabled={isRunning}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+              >
+                <ArrowLeft className="h-7 w-7" />
+                <span className="text-xs">Sola</span>
+              </button>
+              <button
+                onClick={() => addCommand("RIGHT")}
+                disabled={isRunning}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+              >
+                <ArrowRight className="h-7 w-7" />
+                <span className="text-xs">Sağa</span>
+              </button>
+            </div>
+
+            {level.allowRepeat && (
+              <button
+                onClick={() => {
+                  setRepeatNext(!repeatNext);
+                  speakTurkish(repeatNext ? "Tekrar kapatıldı" : "İki kez tekrar seçildi. Şimdi bir yön seç.");
+                }}
+                className={`mt-3 w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-bold transition ${
+                  repeatNext
+                    ? "border-purple-600 bg-purple-600 text-white shadow-md"
+                    : "border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100"
+                }`}
+              >
+                <Repeat className="h-5 w-5" />
+                {repeatNext ? "2x TEKRAR AKTİF — Şimdi bir yön seç!" : "2x Tekrar (Sonraki oku 2 kez yap)"}
+              </button>
+            )}
+          </div>
+
+          {/* Command Queue */}
+          <div>
+            <h3 className="text-sm font-bold text-slate-700 mb-2">
+              2. Komut Sırası ({commands.length}/{level.maxCmds})
+            </h3>
+            <div className="min-h-[56px] flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {commands.length === 0 ? (
+                <span className="text-xs text-slate-400">Henüz komut eklenmedi...</span>
+              ) : (
+                commands.map((c, i) => (
+                  <button
+                    key={i}
+                    onClick={() => !isRunning && setCommands((prev) => prev.filter((_, idx) => idx !== i))}
+                    title="Silmek için tıkla"
+                    className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold text-white ${
+                      c.count === 2 ? "bg-purple-600" : "bg-indigo-600"
+                    }`}
+                  >
+                    {i + 1}. {c.count === 2 ? "2× " : ""}
+                    {dirLabels[c.dir]}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={runCommands}
+              disabled={isRunning || commands.length === 0}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <Play className="h-5 w-5 fill-white" />
+              Başlat
+            </button>
+            <button
+              onClick={resetGame}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-5 py-4 text-base font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-5 w-5" />
+              Sıfırla
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

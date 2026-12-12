@@ -1,0 +1,226 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Award,
+  Brain,
+  Bug,
+  CalendarDays,
+  Eye,
+  Grid3x3,
+  Layers,
+  ListOrdered,
+  Printer,
+  Puzzle,
+  Star,
+} from "lucide-react";
+import { PreschoolMazeGame } from "@/components/PreschoolMazeGame";
+import { WeeklyRoadmap } from "./WeeklyRoadmap";
+import { PatternGame } from "./PatternGame";
+import { DebugGame } from "./DebugGame";
+import { SequenceGame } from "./SequenceGame";
+import { SortingGame } from "./SortingGame";
+import { MemoryGame } from "./MemoryGame";
+import { OddOneOutGame } from "./OddOneOutGame";
+import { ActivityCards } from "./ActivityCards";
+import { ReportCard } from "./ReportCard";
+
+type TabId =
+  | "roadmap"
+  | "maze"
+  | "pattern"
+  | "debug"
+  | "sequence"
+  | "sorting"
+  | "memory"
+  | "odd"
+  | "cards"
+  | "report";
+
+interface ProgressState {
+  maze: number[];
+  pattern: number[];
+  debug: number[];
+  sequence: number[];
+  sorting: number[];
+  memory: number[];
+  odd: number[];
+}
+
+const STORAGE_KEY = "rk_preschool_progress_v1";
+
+export function PreschoolHub() {
+  const [tab, setTab] = useState<TabId>("roadmap");
+  const [progress, setProgress] = useState<ProgressState>({
+    maze: [],
+    pattern: [],
+    debug: [],
+    sequence: [],
+    sorting: [],
+    memory: [],
+    odd: [],
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<ProgressState>;
+        setProgress({
+          maze: Array.isArray(parsed.maze) ? parsed.maze : [],
+          pattern: Array.isArray(parsed.pattern) ? parsed.pattern : [],
+          debug: Array.isArray(parsed.debug) ? parsed.debug : [],
+          sequence: Array.isArray(parsed.sequence) ? parsed.sequence : [],
+          sorting: Array.isArray(parsed.sorting) ? parsed.sorting : [],
+          memory: Array.isArray(parsed.memory) ? parsed.memory : [],
+          odd: Array.isArray(parsed.odd) ? parsed.odd : [],
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const markDone = (key: keyof ProgressState, id: number) => {
+    setProgress((prev) => {
+      if (prev[key].includes(id)) return prev;
+      const next = { ...prev, [key]: [...prev[key], id] };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const totalStars =
+    progress.maze.length +
+    progress.pattern.length +
+    progress.debug.length +
+    progress.sequence.length +
+    progress.sorting.length +
+    progress.memory.length +
+    progress.odd.length;
+
+  const tabs: { id: TabId; label: string; icon: typeof Puzzle; badge?: string }[] = [
+    { id: "roadmap", label: "Ders Yolu", icon: CalendarDays, badge: "8 Hafta" },
+    { id: "maze", label: "Labirent", icon: Puzzle, badge: `${progress.maze.length}/10` },
+    { id: "pattern", label: "Örüntü", icon: Grid3x3, badge: `${progress.pattern.length}/10` },
+    { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/6` },
+    { id: "sequence", label: "Sıralama", icon: ListOrdered, badge: `${progress.sequence.length}/8` },
+    { id: "sorting", label: "Ayırma", icon: Layers, badge: `${progress.sorting.length}/8` },
+    { id: "memory", label: "Hafıza", icon: Brain, badge: `${progress.memory.length}/5` },
+    { id: "odd", label: "Farklıyı Bul", icon: Eye, badge: `${progress.odd.length}/8` },
+    { id: "cards", label: "Kartlar", icon: Printer },
+    { id: "report", label: "Karne", icon: Award },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
+                  active
+                    ? "border-amber-500 bg-amber-500 text-white shadow-sm"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {t.label}
+                {t.badge && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                      active ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-extrabold text-amber-900">
+          <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
+          {totalStars} / 55
+        </div>
+      </div>
+
+      {tab === "roadmap" && (
+        <WeeklyRoadmap
+          mazeDone={progress.maze.length}
+          patternDone={progress.pattern.length}
+          debugDone={progress.debug.length}
+          sequenceDone={progress.sequence.length}
+          sortingDone={progress.sorting.length}
+          memoryDone={progress.memory.length}
+          oddDone={progress.odd.length}
+          onJump={(target) => setTab(target)}
+        />
+      )}
+      {tab === "maze" && (
+        <PreschoolMazeGame
+          completedLevels={progress.maze}
+          onCompleteLevel={(id) => markDone("maze", id)}
+        />
+      )}
+      {tab === "pattern" && (
+        <PatternGame
+          solvedIds={progress.pattern}
+          onSolve={(id) => markDone("pattern", id)}
+        />
+      )}
+      {tab === "debug" && (
+        <DebugGame
+          solvedIds={progress.debug}
+          onSolve={(id) => markDone("debug", id)}
+        />
+      )}
+      {tab === "sequence" && (
+        <SequenceGame
+          solvedIds={progress.sequence}
+          onSolve={(id) => markDone("sequence", id)}
+        />
+      )}
+      {tab === "sorting" && (
+        <SortingGame
+          solvedIds={progress.sorting}
+          onSolve={(id) => markDone("sorting", id)}
+        />
+      )}
+      {tab === "memory" && (
+        <MemoryGame
+          solvedIds={progress.memory}
+          onSolve={(id) => markDone("memory", id)}
+        />
+      )}
+      {tab === "odd" && (
+        <OddOneOutGame
+          solvedIds={progress.odd}
+          onSolve={(id) => markDone("odd", id)}
+        />
+      )}
+      {tab === "cards" && <ActivityCards />}
+      {tab === "report" && (
+        <ReportCard
+          mazeDone={progress.maze.length}
+          patternDone={progress.pattern.length}
+          debugDone={progress.debug.length}
+          sequenceDone={progress.sequence.length}
+          sortingDone={progress.sorting.length}
+          memoryDone={progress.memory.length}
+          oddDone={progress.odd.length}
+        />
+      )}
+    </div>
+  );
+}
