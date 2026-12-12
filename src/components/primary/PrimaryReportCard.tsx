@@ -12,6 +12,10 @@ interface PrimaryReportCardProps {
   coordDone: number;
   loopDone: number;
   debugDone: number;
+  varsDone: number;
+  logicDone: number;
+  pixelDone: number;
+  flowDone: number;
 }
 
 export function PrimaryReportCard({
@@ -23,6 +27,10 @@ export function PrimaryReportCard({
   coordDone,
   loopDone,
   debugDone,
+  varsDone,
+  logicDone,
+  pixelDone,
+  flowDone,
 }: PrimaryReportCardProps) {
   const [studentName, setStudentName] = useState("Genç Kodlayıcı");
 
@@ -35,11 +43,15 @@ export function PrimaryReportCard({
     { name: "Koordinat & Konum (x, y)", score: coordDone, total: 25, color: "bg-sky-500" },
     { name: "Döngü Matematiği", score: loopDone, total: 25, color: "bg-orange-500" },
     { name: "Hata Avı & Debugging", score: debugDone, total: 25, color: "bg-rose-500" },
+    { name: "Değişken Kutusu", score: varsDone, total: 25, color: "bg-teal-500" },
+    { name: "Mantık Kapıları (VE/VEYA/DEĞİL)", score: logicDone, total: 25, color: "bg-fuchsia-500" },
+    { name: "Piksel Kodlama (4×4)", score: pixelDone, total: 25, color: "bg-pink-500" },
+    { name: "Akış Sıralama", score: flowDone, total: 25, color: "bg-lime-600" },
   ];
 
   const total =
-    blocksDone + numbersDone + condDone + quizDone + binaryDone + coordDone + loopDone + debugDone;
-  const max = 200;
+    blocksDone + numbersDone + condDone + quizDone + binaryDone + coordDone + loopDone + debugDone + varsDone + logicDone + pixelDone + flowDone;
+  const max = 300;
 
   return (
     <div className="space-y-6">
@@ -60,7 +72,7 @@ export function PrimaryReportCard({
         </button>
       </div>
 
-      <div className="rounded-3xl border-4 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-8 sm:p-10 shadow-md space-y-8">
+      <div className="rounded-3xl border-4 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-8 sm:p-10 shadow-md space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
@@ -69,9 +81,7 @@ export function PrimaryReportCard({
             <h2 className="text-3xl font-extrabold text-slate-900 mt-1">
               Blok Kodlama & Robotik Gelişim Karnesi
             </h2>
-            <p className="text-base font-semibold text-indigo-700 mt-1">
-              Öğrenci: {studentName}
-            </p>
+            <p className="text-base font-semibold text-indigo-700 mt-1">Öğrenci: {studentName}</p>
           </div>
           <div className="flex items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-white font-extrabold shadow-sm">
             <Award className="h-7 w-7" />
@@ -80,16 +90,16 @@ export function PrimaryReportCard({
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {skills.map((s) => {
             const pct = Math.round((s.score / s.total) * 100);
             return (
-              <div key={s.name} className="space-y-1.5">
-                <div className="flex justify-between text-sm font-bold text-slate-800">
+              <div key={s.name} className="space-y-1">
+                <div className="flex justify-between text-xs sm:text-sm font-bold text-slate-800">
                   <span>{s.name}</span>
-                  <span>{s.score} / {s.total} Bölüm ({pct}%)</span>
+                  <span>{s.score}/{s.total}</span>
                 </div>
-                <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
                   <div className={`h-full rounded-full transition-all ${s.color}`} style={{ width: `${pct}%` }} />
                 </div>
               </div>
@@ -98,10 +108,10 @@ export function PrimaryReportCard({
         </div>
 
         <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
-          {total >= 150
+          {total >= 220
             ? "🌟 Müthiş! Artık Ortaokul seviyesindeki Arduino Devre Stüdyosu'na hazırsın!"
-            : total >= 50
-            ? "👏 Harika ilerleme! 8 farklı kodlama kategorisinde çok güçlü adımlar atıyorsun."
+            : total >= 75
+            ? "👏 Harika ilerleme! 12 farklı kodlama kategorisinde çok güçlü adımlar atıyorsun."
             : "🚀 Harika bir başlangıç! Blok görevleriyle kodlama yolculuğuna başladın."}
         </div>
       </div>

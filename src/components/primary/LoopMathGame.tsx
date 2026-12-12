@@ -49,6 +49,7 @@ export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const puzzle = PUZZLES[idx];
+  const displayOptions = [0, 1, 2].map((o) => puzzle.options[(puzzle.id * 2 + o) % 3]);
 
   const pick = (val: number) => {
     if (val === puzzle.answer) {
@@ -93,7 +94,7 @@ export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
       <p className="text-center text-base sm:text-lg font-extrabold text-slate-900">{puzzle.question}</p>
 
       <div className="flex flex-wrap justify-center gap-4">
-        {puzzle.options.map((opt) => (
+        {displayOptions.map((opt) => (
           <button
             key={opt}
             onClick={() => pick(opt)}
