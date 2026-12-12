@@ -166,6 +166,8 @@ export function OrtaokulLabHub() {
   const [points, setPoints] = useState(0);
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [showLessonModal, setShowLessonModal] = useState(false);
+  const [seedOffset, setSeedOffset] = useState(0);
+  const [startedMods, setStartedMods] = useState<Partial<Record<LabModule, boolean>>>({});
 
   // Kahoot-style ranking integration
   const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
@@ -177,10 +179,11 @@ export function OrtaokulLabHub() {
 
   useEffect(() => {
     setActiveStudentState(getActiveStudent());
+    setSeedOffset(Math.floor(Math.random() * 10000));
     taskStartRef.current = Date.now();
   }, []);
 
-  const weekData = useMemo(() => generateOrtaokulWeek(week), [week]);
+  const weekData = useMemo(() => generateOrtaokulWeek(week, seedOffset), [week, seedOffset]);
   const tierMeta = getOrtaokulTier(week);
 
   // Sensor state
@@ -234,7 +237,10 @@ export function OrtaokulLabHub() {
 
   const selectWeek = (w: number) => {
     setWeek(w);
-    const next = generateOrtaokulWeek(w);
+    const nextSeed = Math.floor(Math.random() * 10000);
+    setSeedOffset(nextSeed);
+    setStartedMods({});
+    const next = generateOrtaokulWeek(w, nextSeed);
     setSensorIdx(0);
     setSensorVal(next.sensors[0].initialVal);
     setSensorFeedback(null);
@@ -480,8 +486,72 @@ export function OrtaokulLabHub() {
           })}
         </aside>
 
-        {/* Center Interactive Canvas */}
+        {/* Center Interactive Canvas (Lesson Gate FIRST, then Activity!) */}
         <main className="lg:col-span-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-5">
+          {!startedMods[mod] ? (() => {
+            const ml = ORTAOKUL_LESSONS[mod];
+            return (
+              <div className="space-y-5 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-700">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Önce Öğren • {week}. Hafta
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      unlockMobileAudio();
+                      speakTr(`${ml.title}. ${ml.summary}`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Sesli Dinle
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-center rounded-2xl bg-slate-950 p-5 text-2xl sm:text-3xl font-mono font-extrabold text-cyan-300">
+                  {ml.visual}
+                </div>
+
+                <div className="space-y-2">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">{ml.title}</h2>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{ml.summary}</p>
+                </div>
+
+                {ml.code && (
+                  <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 text-xs sm:text-sm font-mono text-emerald-300">
+                    {ml.code.join("\n")}
+                  </pre>
+                )}
+
+                <ul className="space-y-2 text-sm text-slate-700">
+                  {ml.bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800">
+                  İpucu: {ml.tip}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartedMods((prev) => ({ ...prev, [mod]: true }));
+                    taskStartRef.current = Date.now();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 py-4 text-base font-extrabold text-white shadow-lg shadow-emerald-500/25 hover:brightness-105 active:scale-95 transition"
+                >
+                  <Sparkles className="h-5 w-5" />
+                  Anladım, Etkinliğe Başla
+                  <ArrowRight className="h-5 w-5" />
+                </button>
+              </div>
+            );
+          })() : (<>
           {/* 1. SENSOR ACADEMY */}
           {mod === "sensor" && (
             <>
@@ -785,6 +855,7 @@ export function OrtaokulLabHub() {
               </div>
             </>
           )}
+          </>)}
         </main>
 
         {/* Right Task & Hint Panel */}

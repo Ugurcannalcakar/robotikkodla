@@ -187,6 +187,78 @@ const DEBUG_BANK: Omit<DebugChallenge, "id" | "week">[] = [
     fix: "motor.write(180); // veya 0–180 arası bir açı",
     explain: "Standart servo motorlar yalnızca **0° ile 180°** arasında çalışır.",
   },
+  {
+    lang: "Arduino C++",
+    title: "Analog Pin Dijital Okuma",
+    prompt: "Potansiyometre değeri 0–1023 arası okunmalı. Hatalı satırı bul!",
+    lines: ["int potPin = A0;", "void setup() { Serial.begin(9600); }", "void loop() {", "  int deger = digitalRead(potPin);", "  Serial.println(deger);", "}"],
+    bugLine: 3,
+    fix: "int deger = analogRead(potPin);",
+    explain: "0–1023 arası sürekli değer okumak için **`analogRead()`** kullanılır.",
+  },
+  {
+    lang: "MicroPython",
+    title: "Girinti (Indentation) Hatası",
+    prompt: "Python'da hangi satırda blok girintisi eksik?",
+    lines: ["sicaklik = 32", "if sicaklik > 30:", "print('Fan açıldı')", "else:", "    print('Normal')"],
+    bugLine: 2,
+    fix: "    print('Fan açıldı')",
+    explain: "Python'da `if` bloğu altındaki kod 4 boşluk içeride yazılmalıdır.",
+  },
+  {
+    lang: "Elektronik Devre",
+    title: "Kısa Devre Tehlikesi",
+    prompt: "Hangi bağlantı Arduino'da kısa devreye yol açar?",
+    lines: ["1. 5V ve GND pinleri doğrudan tek kabloyla birleştirildi.", "2. Butonun bir ucu GND'ye, diğer ucu D2'ye bağlandı.", "3. Buzzer (+) ucu D8'e, (-) ucu GND'ye bağlandı.", "4. Ultrasonik VCC 5V hattına bağlandı."],
+    bugLine: 0,
+    fix: "5V ve GND arasına mutlaka yük (LED+direnç, sensör vb.) bağlanmalıdır.",
+    explain: "5V ile GND'yi doğrudan bağlamak **kısa devre** yapar ve karta zarar verir.",
+  },
+  {
+    lang: "Arduino C++",
+    title: "delay() Birimi Yanlış",
+    prompt: "LED 1 saniye açık kalmalı. Hangi satır hatalı?",
+    lines: ["digitalWrite(13, HIGH);", "delay(1);", "digitalWrite(13, LOW);", "delay(1000);"],
+    bugLine: 1,
+    fix: "delay(1000);",
+    explain: "`delay()` milisaniye cinsinden çalışır: **1 saniye = 1000 ms**.",
+  },
+  {
+    lang: "MicroPython",
+    title: "String ve Sayı Toplama",
+    prompt: "Hangi satır TypeError hatası verir?",
+    lines: ["puan = 50", "mesaj = 'Puanınız: '", "ekran = mesaj + puan", "print(ekran)"],
+    bugLine: 2,
+    fix: "ekran = mesaj + str(puan)",
+    explain: "Python'da metin (`str`) ile sayı (`int`) doğrudan toplanmaz; `str(puan)` gerekir.",
+  },
+  {
+    lang: "Arduino C++",
+    title: "PWM Desteklemeyen Pin",
+    prompt: "Arduino Uno'da `analogWrite()` için hangi satır hatalı?",
+    lines: ["int led = 2;", "void loop() {", "  analogWrite(led, 128);", "  delay(500);", "}"],
+    bugLine: 0,
+    fix: "int led = 9; // PWM pinleri (~): 3, 5, 6, 9, 10, 11",
+    explain: "Uno'da Pin 2 PWM (`~`) desteklemez; parlaklık ayarı için 3, 5, 6, 9, 10 veya 11 seçilmelidir.",
+  },
+  {
+    lang: "Elektronik Devre",
+    title: "Ortak GND Eksikliği",
+    prompt: "Harici pil ile beslenen servo titriyor. Eksik adım hangisi?",
+    lines: ["1. Harici 5V adaptör servonun (+) ucuna bağlandı.", "2. Arduino D9 pini servo sinyal ucuna bağlandı.", "3. Harici adaptör GND ile Arduino GND birleştirilmedi.", "4. Kodda Servo kütüphanesi eklendi."],
+    bugLine: 2,
+    fix: "Harici güç kaynağının GND hattı Arduino GND'sine bağlanmalıdır.",
+    explain: "İki farklı güç kaynağının doğru sinyal okuyabilmesi için **ortak GND** şarttır.",
+  },
+  {
+    lang: "MicroPython",
+    title: "Liste İndeks Taşması",
+    prompt: "Hangi satır `IndexError` hatası üretir?",
+    lines: ["renkler = ['kirmizi', 'yesil', 'mavi']", "print(renkler[0])", "print(renkler[2])", "print(renkler[3])"],
+    bugLine: 3,
+    fix: "print(renkler[2])  # Son eleman indeksi 2'dir",
+    explain: "3 elemanlı listede geçerli indeksler `0, 1, 2`'dir; `[3]` sınır dışıdır.",
+  },
 ];
 
 const ALGO_BANK: Omit<AlgoMission, "id" | "week">[] = [
@@ -238,9 +310,88 @@ const ALGO_BANK: Omit<AlgoMission, "id" | "week">[] = [
     answer: "B",
     explain: "a>5 doğru; b<10 yanlış olduğu için `else` bloğu (`B`) çalışır.",
   },
+  {
+    title: "Çift Sayı Toplamı",
+    code: ["s = 0", "for i in range(2, 9, 2):", "    s += i"],
+    prompt: "Sonuç `s` kaç olur?",
+    options: ["12", "18", "20", "24"],
+    answer: "20",
+    explain: "i değerleri: 2, 4, 6, 8 → 2+4+6+8 = 20.",
+  },
+  {
+    title: "Değişken Takası",
+    code: ["a = 3", "b = 7", "a, b = b, a"],
+    prompt: "İşlem sonunda `a - b` kaç olur?",
+    options: ["-4", "4", "0", "10"],
+    answer: "4",
+    explain: "Takastan sonra a=7, b=3 → 7 - 3 = 4.",
+  },
+  {
+    title: "Map() Fonksiyonu",
+    code: ["int v = map(512, 0, 1024, 0, 100);"],
+    prompt: "`v` değeri yaklaşık kaç olur?",
+    options: ["25", "50", "75", "100"],
+    answer: "50",
+    explain: "512, 0–1024 aralığının tam yarısıdır → 0–100'de 50.",
+  },
+  {
+    title: "Mantıksal Öncelik",
+    code: ["x = (True and False) or True"],
+    prompt: "`x` değeri nedir?",
+    options: ["True", "False", "0", "Hata"],
+    answer: "True",
+    explain: "Önce parantez içi False; False or True = True.",
+  },
+  {
+    title: "String Uzunluğu",
+    code: ["kelime = 'ROBOT'", "print(len(kelime) * 2)"],
+    prompt: "Ekrana ne yazılır?",
+    options: ["5", "8", "10", "12"],
+    answer: "10",
+    explain: "'ROBOT' 5 harflidir → 5 × 2 = 10.",
+  },
+  {
+    title: "Geriye Sayım Döngüsü",
+    code: ["for i in range(10, 0, -3):", "    print(i)"],
+    prompt: "Kaç adet sayı ekrana yazılır?",
+    options: ["2", "3", "4", "5"],
+    answer: "4",
+    explain: "10, 7, 4, 1 olmak üzere toplam 4 sayı yazılır.",
+  },
+  {
+    title: "Faktöriyel Hesabı",
+    code: ["int f = 1;", "for (int i = 1; i <= 4; i++) f *= i;"],
+    prompt: "`f` değeri kaç olur?",
+    options: ["10", "16", "24", "32"],
+    answer: "24",
+    explain: "4! = 1 × 2 × 3 × 4 = 24.",
+  },
+  {
+    title: "İkili Sayı Dönüşümü",
+    code: ["int n = 0b1011;"],
+    prompt: "`n` onluk tabanda kaçtır?",
+    options: ["9", "10", "11", "13"],
+    answer: "11",
+    explain: "8 + 0 + 2 + 1 = 11.",
+  },
 ];
 
-export function generateOrtaokulWeek(week: number): {
+const ROBOT_BOARDS: Omit<RobotMission, "id" | "week">[] = [
+  { title: "Engelsiz Rota", gridSize: 4, start: { x: 0, y: 3 }, goal: { x: 3, y: 3 }, obstacles: [{ x: 1, y: 2 }, { x: 2, y: 1 }], hint: "Robot başlangıçta SAĞA bakıyor." },
+  { title: "Köşe Dönüşü", gridSize: 4, start: { x: 0, y: 3 }, goal: { x: 2, y: 1 }, obstacles: [{ x: 2, y: 3 }, { x: 1, y: 1 }], hint: "Önce sağa git, sonra sola dönüp yukarı çık." },
+  { title: "Üst Geçit", gridSize: 4, start: { x: 0, y: 2 }, goal: { x: 3, y: 2 }, obstacles: [{ x: 1, y: 2 }, { x: 2, y: 2 }], hint: "Ortadaki duvarın üstünden dolan!" },
+  { title: "L Labirenti", gridSize: 4, start: { x: 0, y: 0 }, goal: { x: 3, y: 3 }, obstacles: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 3 }], hint: "Aşağı inip sağa dönerek yıldıza ulaş." },
+  { title: "Zikzak Parkur", gridSize: 4, start: { x: 0, y: 3 }, goal: { x: 3, y: 0 }, obstacles: [{ x: 0, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 1 }], hint: "Sağ-Sol-İleri kombinasyonunu dikkatle planla." },
+  { title: "Kule Çevresi", gridSize: 4, start: { x: 0, y: 1 }, goal: { x: 3, y: 1 }, obstacles: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 0 }], hint: "Alt koridoru kullanarak hedefe ulaş." },
+];
+
+const SENSOR_TITLES: Record<SensorType, string[]> = {
+  distance: ["Park Sensörü", "Otomatik Kapı", "Akıllı Musluk", "Engel Kaçınan Robot", "Geri Görüş Uyarısı"],
+  light: ["Gece Lambası", "Akıllı Perde", "Otomatik Far", "Sera Işık Kontrolü", "Bahçe Aydınlatma"],
+  temp: ["Akıllı Sera Fanı", "Kuluçka Alarmı", "İşlemci Soğutucu", "Sıcaklık Uyarı Sistemi", "Klima Otomasyonu"],
+};
+
+export function generateOrtaokulWeek(week: number, seedOffset = 0): {
   sensors: SensorMission[];
   logics: LogicMission[];
   debugs: DebugChallenge[];
@@ -248,46 +399,56 @@ export function generateOrtaokulWeek(week: number): {
   electronics: ElectronicsMission[];
   algos: AlgoMission[];
 } {
-  const rng = createRng(55000 + week * 211);
+  const rng = createRng(55000 + week * 211 + seedOffset * 997);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rng() * arr.length)];
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
   const distThresh = 12 + Math.floor(rng() * 35); // 12..46 cm
   const lightThresh = 150 + Math.floor(rng() * 500); // 150..650 lux
   const tempThresh = 24 + Math.floor(rng() * 16); // 24..39 C
 
-  const sensors: SensorMission[] = [
+  const sensors: SensorMission[] = shuffle([
     {
       id: `s-${week}-1`,
       week,
-      sensor: "distance",
-      title: `${week}. Hafta • Park Sensörü`,
+      sensor: "distance" as SensorType,
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.distance)}`,
       goal: `Engeli ${distThresh} cm veya altına yaklaştırarak alarm LED'ini yak!`,
       threshold: distThresh,
-      compare: "lte",
+      compare: "lte" as const,
       initialVal: Math.min(95, distThresh + 32),
       hint: `Kaydırıcıyı ${distThresh} cm veya daha küçük bir değere çek.`,
     },
     {
       id: `s-${week}-2`,
       week,
-      sensor: "light",
-      title: `${week}. Hafta • Gece Lambası`,
-      goal: `Ortam ışığını ${lightThresh} lux altına düşürerek sokak lambasını aç!`,
+      sensor: "light" as SensorType,
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.light)}`,
+      goal: `Ortam ışığını ${lightThresh} lux altına düşürerek lambayı aç!`,
       threshold: lightThresh,
-      compare: "lte",
+      compare: "lte" as const,
       initialVal: Math.min(950, lightThresh + 260),
       hint: `LDR sensörü karanlıkta (${lightThresh} lux ve altı) ışığı yakar.`,
     },
     {
       id: `s-${week}-3`,
       week,
-      sensor: "temp",
-      title: `${week}. Hafta • Akıllı Sera Fanı`,
+      sensor: "temp" as SensorType,
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.temp)}`,
       goal: `Sıcaklığı ${tempThresh} °C üzerine çıkarıp soğutma fanını çalıştır!`,
       threshold: tempThresh,
-      compare: "gte",
+      compare: "gte" as const,
       initialVal: Math.max(12, tempThresh - 10),
       hint: `Sıcaklığı ${tempThresh} °C veya üstüne getirdiğinde fan hızla döner.`,
     },
-  ];
+  ]);
 
   const gateSpecs: { gate: GateType; title: string; goal: string; hint: string }[] = [
     { gate: "AND", title: "İkili Güvenlik Kilidi", goal: "Sistem sadece A=1 VE B=1 iken aktif olsun.", hint: "Her iki girişin de 1 olmasını şart koşan kapı: AND." },
@@ -310,38 +471,17 @@ export function generateOrtaokulWeek(week: number): {
     };
   });
 
-  const startDebug = (week - 1) * 2;
-  const debugs: DebugChallenge[] = [0, 1, 2].map((i) => {
-    const d = DEBUG_BANK[(startDebug + i) % DEBUG_BANK.length];
-    return { ...d, id: `d-${week}-${i}`, week };
-  });
+  const debugs: DebugChallenge[] = shuffle(DEBUG_BANK)
+    .slice(0, 3)
+    .map((d, i) => ({ ...d, id: `d-${week}-${i}`, week }));
 
-  const robots: RobotMission[] = [
-    {
-      id: `r-${week}-0`,
-      week,
-      title: `${week}. Hafta • Engelsiz Rota`,
-      gridSize: 4,
-      start: { x: 0, y: 3 },
-      goal: { x: 3, y: 3 },
-      obstacles: [{ x: 1, y: 2 }, { x: 2, y: 1 }],
-      hint: "Robot başlangıçta SAĞA bakıyor. 'İleri' ile yıldıza doğrudan ulaş!",
-    },
-    {
-      id: `r-${week}-1`,
-      week,
-      title: `${week}. Hafta • Köşe Dönüşü`,
-      gridSize: 4,
-      start: { x: 0, y: 3 },
-      goal: { x: 2, y: 1 },
-      obstacles: [{ x: 2, y: 3 }, { x: 1, y: 1 }],
-      hint: "Önce sağa ilerle, sonra sola dönüp yukarı çık.",
-    },
-  ];
+  const robots: RobotMission[] = shuffle(ROBOT_BOARDS)
+    .slice(0, 2)
+    .map((b, i) => ({ ...b, id: `r-${week}-${i}`, week, title: `${week}. Hafta • ${b.title}` }));
 
-  const voltages = [3.3, 5, 9];
+  const voltages = shuffle([3.3, 5, 9]);
   const electronics: ElectronicsMission[] = [0, 1].map((i) => {
-    const v = voltages[(week + i) % voltages.length];
+    const v = voltages[i];
     return {
       id: `e-${week}-${i}`,
       week,
@@ -355,10 +495,9 @@ export function generateOrtaokulWeek(week: number): {
     };
   });
 
-  const algos: AlgoMission[] = [0, 1].map((i) => {
-    const a = ALGO_BANK[(week + i) % ALGO_BANK.length];
-    return { ...a, id: `a-${week}-${i}`, week };
-  });
+  const algos: AlgoMission[] = shuffle(ALGO_BANK)
+    .slice(0, 2)
+    .map((a, i) => ({ ...a, options: shuffle(a.options), id: `a-${week}-${i}`, week }));
 
   return { sensors, logics, debugs, robots, electronics, algos };
 }
