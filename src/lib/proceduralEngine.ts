@@ -551,6 +551,7 @@ function genCoordTask(
 }
 
 export const TOTAL_WEEKS = 12;
+export const TASKS_PER_WEEK = 24;
 
 export function generateWeeklyPlan(
   track: TrackId,
@@ -560,23 +561,15 @@ export function generateWeeklyPlan(
   const baseSeed = (track === "ilkokul" ? 202600 : 101300) + week * 97 + seedOffset * 1337;
   const rng = createRng(baseSeed);
 
-  if (track === "okul-oncesi") {
-    return [
-      genEmojiPattern(rng, week, 0, `${track}-w${week}-0-${seedOffset}`),
-      genCountObjects(rng, week, 1, `${track}-w${week}-1-${seedOffset}`),
-      genDirectionStep(rng, week, 2, `${track}-w${week}-2-${seedOffset}`),
-      genSimpleRepeat(rng, week, 3, `${track}-w${week}-3-${seedOffset}`),
-      genOddColor(rng, week, 4, `${track}-w${week}-4-${seedOffset}`),
-      genEmojiPattern(rng, week + 1, 5, `${track}-w${week}-5-${seedOffset}`),
-    ];
-  }
+  const generators =
+    track === "okul-oncesi"
+      ? [genEmojiPattern, genCountObjects, genDirectionStep, genSimpleRepeat, genOddColor]
+      : [genNumberPattern, genLoopMath, genVariableBox, genLogicGate, genBinaryTask, genCoordTask];
 
-  return [
-    genNumberPattern(rng, week, 0, `${track}-w${week}-0-${seedOffset}`),
-    genLoopMath(rng, week, 1, `${track}-w${week}-1-${seedOffset}`),
-    genVariableBox(rng, week, 2, `${track}-w${week}-2-${seedOffset}`),
-    genLogicGate(rng, week, 3, `${track}-w${week}-3-${seedOffset}`),
-    genBinaryTask(rng, week, 4, `${track}-w${week}-4-${seedOffset}`),
-    genCoordTask(rng, week, 5, `${track}-w${week}-5-${seedOffset}`),
-  ];
+  const tasks: GeneratedTask[] = [];
+  for (let i = 0; i < TASKS_PER_WEEK; i++) {
+    const gen = generators[i % generators.length];
+    tasks.push(gen(rng, week, i, `${track}-w${week}-${i}-${seedOffset}`));
+  }
+  return tasks;
 }

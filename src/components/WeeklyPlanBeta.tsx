@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import {
+  TASKS_PER_WEEK,
   TOTAL_WEEKS,
   TrackId,
   generateWeeklyPlan,
@@ -197,7 +198,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             Haftalık Karma Plan (12 Hafta)
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-600">
-            Her hafta kolaydan zora giden 6 karışık görev üretir. Mevcut 25&apos;erli oyun düzeninize ve yıldızlarınıza hiç dokunulmadı.
+            Her hafta kolaydan zora giden {TASKS_PER_WEEK} karışık görev üretir. Mevcut 25&apos;erli oyun düzeninize ve yıldızlarınıza hiç dokunulmadı.
           </p>
         </div>
 
@@ -252,7 +253,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         {Array.from({ length: TOTAL_WEEKS }, (_, i) => i + 1).map((w) => {
           const doneCount = (progress[track][String(w)] || []).length;
           const active = w === week;
-          const finished = doneCount >= 6;
+          const finished = doneCount >= TASKS_PER_WEEK;
           return (
             <button
               key={w}
@@ -273,7 +274,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 {w}. Hafta
               </span>
               <span className={`mt-0.5 text-[10px] ${active ? "text-slate-300" : "text-slate-500"}`}>
-                {finished ? "✓ Tamam" : `${doneCount}/6 görev`}
+                {finished ? "✓ Tamam" : `${doneCount}/${TASKS_PER_WEEK} görev`}
               </span>
             </button>
           );
@@ -307,26 +308,50 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </button>
         </div>
 
-        {/* Task dots */}
-        <div className="flex items-center gap-2">
-          {tasks.map((t, i) => {
-            const done = weekDone.includes(i);
-            const active = i === taskIdx;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTaskIdx(i)}
-                className={`h-2.5 flex-1 rounded-full transition ${
-                  active
-                    ? "bg-indigo-600"
-                    : done
-                      ? "bg-emerald-500"
-                      : "bg-slate-200 hover:bg-slate-300"
-                }`}
-                aria-label={`${i + 1}. görev`}
-              />
-            );
-          })}
+        {/* Compact progress bar + task picker for 24 tasks */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>Haftalık İlerleme: {weekDone.length}/{tasks.length}</span>
+            <span>%{Math.round((weekDone.length / tasks.length) * 100)}</span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300"
+              style={{ width: `${(weekDone.length / tasks.length) * 100}%` }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTaskIdx((i) => Math.max(0, i - 1))}
+              disabled={taskIdx === 0}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Önceki
+            </button>
+            <select
+              value={taskIdx}
+              onChange={(e) => setTaskIdx(Number(e.target.value))}
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900"
+            >
+              {tasks.map((t, i) => (
+                <option key={t.id} value={i}>
+                  {weekDone.includes(i) ? "✓ " : ""}
+                  {i + 1}. Görev — {t.categoryLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setTaskIdx((i) => Math.min(tasks.length - 1, i + 1))}
+              disabled={taskIdx === tasks.length - 1}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              Sonraki
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {showHint && (
