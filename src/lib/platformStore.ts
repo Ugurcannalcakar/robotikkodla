@@ -28,6 +28,11 @@ export interface SummerSchoolConfig {
   defaultWeeks: number; // 3..8
 }
 
+export interface WeekAccessConfig {
+  lockEnabled: boolean;
+  maxUnlockedWeek: number; // 1..37
+}
+
 export interface WeeklyScoreEntry {
   studentId: string;
   name: string;
@@ -44,6 +49,7 @@ export interface PlatformData {
   teachers: TeacherAccount[];
   students: StudentAccount[];
   summerSchool: SummerSchoolConfig;
+  weekAccess: WeekAccessConfig;
   weeklyScores: WeeklyScoreEntry[];
 }
 
@@ -53,6 +59,11 @@ const ACTIVE_STUDENT_KEY = "rk_active_student_v1";
 const DEFAULT_SUMMER_SCHOOL: SummerSchoolConfig = {
   enabled: false,
   defaultWeeks: 4,
+};
+
+const DEFAULT_WEEK_ACCESS: WeekAccessConfig = {
+  lockEnabled: false,
+  maxUnlockedWeek: 37,
 };
 
 const DEFAULT_SCORES: WeeklyScoreEntry[] = [
@@ -104,6 +115,7 @@ const DEFAULT_SCORES: WeeklyScoreEntry[] = [
 
 const DEFAULT_DATA: PlatformData = {
   summerSchool: DEFAULT_SUMMER_SCHOOL,
+  weekAccess: DEFAULT_WEEK_ACCESS,
   weeklyScores: DEFAULT_SCORES,
   teachers: [
     {
@@ -167,6 +179,16 @@ export function loadPlatformData(): PlatformData {
                   : 4,
             }
           : DEFAULT_SUMMER_SCHOOL,
+      weekAccess:
+        parsed.weekAccess && typeof parsed.weekAccess.lockEnabled === "boolean"
+          ? {
+              lockEnabled: parsed.weekAccess.lockEnabled,
+              maxUnlockedWeek:
+                typeof parsed.weekAccess.maxUnlockedWeek === "number"
+                  ? Math.min(37, Math.max(1, parsed.weekAccess.maxUnlockedWeek))
+                  : 37,
+            }
+          : DEFAULT_WEEK_ACCESS,
     };
   } catch {
     return DEFAULT_DATA;
@@ -220,53 +242,56 @@ export function calculateKahootPoints(
   return { points, speedBonus, streakBonus, seconds: Number(seconds.toFixed(1)) };
 }
 
-export function recordWeeklyScore(params: {
+export function saveBestWeeklyAttempt(params: {
   student: StudentAccount;
   week: number;
-  pointsEarned: number;
-  elapsedMs: number;
-}): PlatformData {
+  attemptPoints: number;
+  completedCount: number;
+  totalTimeMs: number;
+}): { isNewRecord: boolean; bestPoints: number } {
   const data = loadPlatformData();
   const idx = data.weeklyScores.findIndex(
     (s) => s.studentId === params.student.id && s.week === params.week
   );
   const today = new Date().toISOString().slice(0, 10);
 
-  let nextScores: WeeklyScoreEntry[];
   if (idx >= 0) {
     const existing = data.weeklyScores[idx];
-    nextScores = data.weeklyScores.map((s, i) =>
+    if (params.attemptPoints <= existing.points) {
+      return { isNewRecord: false, bestPoints: existing.points };
+    }
+    const nextScores = data.weeklyScores.map((s, i) =>
       i === idx
         ? {
             ...existing,
             name: params.student.name,
             className: params.student.className,
             level: params.student.level,
-            points: existing.points + params.pointsEarned,
-            completedCount: existing.completedCount + 1,
-            totalTimeMs: existing.totalTimeMs + Math.round(params.elapsedMs),
+            points: params.attemptPoints,
+            completedCount: params.completedCount,
+            totalTimeMs: Math.round(params.totalTimeMs),
             updatedAt: today,
           }
         : s
     );
-  } else {
-    nextScores = [
-      ...data.weeklyScores,
-      {
-        studentId: params.student.id,
-        name: params.student.name,
-        className: params.student.className,
-        level: params.student.level,
-        week: params.week,
-        points: params.pointsEarned,
-        completedCount: 1,
-        totalTimeMs: Math.round(params.elapsedMs),
-        updatedAt: today,
-      },
-    ];
+    savePlatformData({ ...data, weeklyScores: nextScores });
+    return { isNewRecord: true, bestPoints: params.attemptPoints };
   }
 
-  const nextData: PlatformData = { ...data, weeklyScores: nextScores };
-  savePlatformData(nextData);
-  return nextData;
+  const nextScores = [
+    ...data.weeklyScores,
+    {
+      studentId: params.student.id,
+      name: params.student.name,
+      className: params.student.className,
+      level: params.student.level,
+      week: params.week,
+      points: params.attemptPoints,
+      completedCount: params.completedCount,
+      totalTimeMs: Math.round(params.totalTimeMs),
+      updatedAt: today,
+    },
+  ];
+  savePlatformData({ ...data, weeklyScores: nextScores });
+  return { isNewRecord: true, bestPoints: params.attemptPoints };
 }

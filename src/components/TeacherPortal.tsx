@@ -18,6 +18,7 @@ export function TeacherPortal() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
+    weekAccess: { lockEnabled: false, maxUnlockedWeek: 37 },
     weeklyScores: [],
   });
   const [mode, setMode] = useState<"teacher" | "student">("teacher");

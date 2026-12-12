@@ -32,6 +32,7 @@ export default function PrivateAdminPage() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
+    weekAccess: { lockEnabled: false, maxUnlockedWeek: 37 },
     weeklyScores: [],
   });
   const [search, setSearch] = useState("");
@@ -349,6 +350,58 @@ export default function PrivateAdminPage() {
             }`}
           >
             {data.summerSchool.enabled ? "Aktif (Kapat)" : "Pasif (Aktif Et)"}
+          </button>
+        </div>
+      </div>
+
+      {/* Hafta Erişim Kilidi */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">
+            🔒 Hafta Erişim Kilidi (İsteğe Bağlı)
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-600">
+            Aktif edildiğinde öğrenciler yalnızca seçtiğiniz haftaya kadar olan görevleri çözebilir; sonraki haftalar kilitli görünür.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={data.weekAccess.maxUnlockedWeek}
+            onChange={(e) =>
+              updateStore({
+                ...data,
+                weekAccess: {
+                  ...data.weekAccess,
+                  maxUnlockedWeek: Number(e.target.value),
+                },
+              })
+            }
+            className="rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
+          >
+            {Array.from({ length: 37 }, (_, i) => i + 1).map((w) => (
+              <option key={w} value={w}>
+                Açık: 1 – {w}. Hafta
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() =>
+              updateStore({
+                ...data,
+                weekAccess: {
+                  ...data.weekAccess,
+                  lockEnabled: !data.weekAccess.lockEnabled,
+                },
+              })
+            }
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-sm transition ${
+              data.weekAccess.lockEnabled
+                ? "bg-indigo-600 hover:bg-indigo-700"
+                : "bg-slate-700 hover:bg-slate-800"
+            }`}
+          >
+            {data.weekAccess.lockEnabled ? "Kilit Aktif (Kapat)" : "Tüm Haftalar Açık"}
           </button>
         </div>
       </div>

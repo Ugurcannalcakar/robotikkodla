@@ -11,8 +11,10 @@ import {
   Check,
   CheckCircle2,
   HelpCircle,
+  Lock,
   Puzzle,
   RefreshCw,
+  RotateCcw,
   Sparkles,
   Sun,
   Trophy,
@@ -27,10 +29,11 @@ import { CATEGORY_LESSONS } from "@/lib/categoryLessons";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
 import {
   StudentAccount,
+  WeekAccessConfig,
   calculateKahootPoints,
   getActiveStudent,
   loadPlatformData,
-  recordWeeklyScore,
+  saveBestWeeklyAttempt,
 } from "@/lib/platformStore";
 import {
   TASKS_PER_WEEK,
@@ -83,11 +86,22 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   const [progress, setProgress] = useState<BetaProgress>({});
 
+  // Per-attempt randomization seed (anti-cheat: unique order & option positions per attempt)
+  const [attemptSeed, setAttemptSeed] = useState<number>(0);
+  const [weekAccess, setWeekAccess] = useState<WeekAccessConfig>({
+    lockEnabled: false,
+    maxUnlockedWeek: TOTAL_WEEKS,
+  });
+
   // Kahoot-style live scoring state
   const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
   const taskStartRef = useRef<number>(0);
   const [wrongAttempts, setWrongAttempts] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
+  const [attemptPoints, setAttemptPoints] = useState<number>(0);
+  const [attemptTimeMs, setAttemptTimeMs] = useState<number>(0);
+  const [attemptDoneCount, setAttemptDoneCount] = useState<number>(0);
+  const [recordBadge, setRecordBadge] = useState<string | null>(null);
   const [lastPoints, setLastPoints] = useState<{
     points: number;
     seconds: number;
@@ -104,7 +118,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       const store = loadPlatformData();
       setSummerEnabled(store.summerSchool.enabled);
       setSummerWeeks(store.summerSchool.defaultWeeks);
+      setWeekAccess(store.weekAccess);
       setActiveStudentState(getActiveStudent());
+      setAttemptSeed(Math.floor(Math.random() * 100000) + 1);
 
       const raw = localStorage.getItem(BETA_STORAGE_KEY);
       if (raw) setProgress(JSON.parse(raw) as BetaProgress);
@@ -115,11 +131,21 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   const totalWeeks = program === "summer" ? summerWeeks : TOTAL_WEEKS;
   const progressKey = `${track}:${program}:${totalWeeks}:${week}`;
+  const isWeekLocked = weekAccess.lockEnabled && week > weekAccess.maxUnlockedWeek;
 
-  const tasks = useMemo(
-    () => generateWeeklyPlan(track, week, seedOffset, totalWeeks),
-    [track, week, seedOffset, totalWeeks]
-  );
+  // Deterministic question generation + per-attempt question order shuffle (anti-cheat)
+  const tasks = useMemo(() => {
+    const generated = generateWeeklyPlan(track, week, seedOffset + attemptSeed, totalWeeks);
+    if (attemptSeed === 0) return generated;
+    const copy = [...generated];
+    let s = (attemptSeed + week * 997) >>> 0;
+    for (let i = copy.length - 1; i > 0; i--) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      const j = s % (i + 1);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }, [track, week, seedOffset, attemptSeed, totalWeeks]);
   const task = tasks[taskIdx] || tasks[0];
   const diff = getDifficultyMeta(week, totalWeeks);
   const lesson = useMemo(
@@ -157,22 +183,55 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
     if (!alreadyDone) {
       const earned = calculateKahootPoints(elapsedMs, wrongAttempts, nextStreak);
+      const nextAttemptPoints = attemptPoints + earned.points;
+      const nextAttemptTime = attemptTimeMs + elapsedMs;
+      const nextAttemptDone = attemptDoneCount + 1;
+      setAttemptPoints(nextAttemptPoints);
+      setAttemptTimeMs(nextAttemptTime);
+      setAttemptDoneCount(nextAttemptDone);
       setLastPoints({
         points: earned.points,
         seconds: earned.seconds,
         streakBonus: earned.streakBonus,
       });
       if (activeStudent) {
-        recordWeeklyScore({
+        const res = saveBestWeeklyAttempt({
           student: activeStudent,
           week,
-          pointsEarned: earned.points,
-          elapsedMs,
+          attemptPoints: nextAttemptPoints,
+          completedCount: nextAttemptDone,
+          totalTimeMs: nextAttemptTime,
         });
+        if (res.isNewRecord) {
+          setRecordBadge(`🏆 Yeni Rekor! ${res.bestPoints.toLocaleString("tr-TR")} Puan`);
+        }
         setScoreRefresh((r) => r + 1);
       }
     }
     markTaskDone(idx);
+  }
+
+  function resetAttemptState() {
+    setAttemptPoints(0);
+    setAttemptTimeMs(0);
+    setAttemptDoneCount(0);
+    setStreak(0);
+    setRecordBadge(null);
+    setTaskIdx(0);
+    setAttemptSeed(Math.floor(Math.random() * 100000) + 1);
+  }
+
+  function replayWeek() {
+    setProgress((prev) => {
+      const next: BetaProgress = { ...prev, [progressKey]: [] };
+      try {
+        localStorage.setItem(BETA_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    resetAttemptState();
   }
 
   function markTaskDone(idx: number) {
@@ -440,24 +499,32 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             const doneCount = (progress[key] || []).length;
             const active = w === week;
             const finished = doneCount >= TASKS_PER_WEEK;
+            const locked = weekAccess.lockEnabled && w > weekAccess.maxUnlockedWeek;
             return (
               <button
                 key={w}
                 onClick={() => {
                   setWeek(w);
+                  setAttemptPoints(0);
+                  setAttemptTimeMs(0);
+                  setAttemptDoneCount(0);
+                  setStreak(0);
+                  setRecordBadge(null);
                   setTaskIdx(0);
                 }}
                 className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                  active
-                    ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                    : finished
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  locked
+                    ? "border-slate-200 bg-slate-100 text-slate-400"
+                    : active
+                      ? "border-slate-900 bg-slate-900 text-white shadow-sm"
+                      : finished
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <span>{w}. Hf</span>
+                <span>{locked ? "🔒 " : ""}{w}. Hf</span>
                 <span className={`text-[10px] ${active ? "text-slate-300" : "text-slate-500"}`}>
-                  {finished ? "✓" : `${doneCount}/${TASKS_PER_WEEK}`}
+                  {locked ? "Kilitli" : finished ? "✓" : `${doneCount}/${TASKS_PER_WEEK}`}
                 </span>
               </button>
             );
@@ -466,9 +533,32 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       </div>
 
       {/* Original Copyright-Free Mini Lesson Cards */}
-      <WeeklyLessonCards lesson={lesson} />
+      {!isWeekLocked && <WeeklyLessonCards lesson={lesson} />}
 
-      {/* Active Task Card */}
+      {/* Locked Week Card OR Active Task Card */}
+      {isWeekLocked ? (
+        <div className="rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 p-10 text-center space-y-3">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200 text-slate-600">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">
+            {week}. Hafta Henüz Açılmadı
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-slate-600">
+            Bu haftanın soruları öğretmeniniz veya site yöneticisi tarafından aktifleştirildiğinde açılacaktır. Şu an <strong>1 – {weekAccess.maxUnlockedWeek}. hafta</strong> arasını çözüp puan toplayabilirsiniz!
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setWeek(weekAccess.maxUnlockedWeek);
+              setTaskIdx(0);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700"
+          >
+            {weekAccess.maxUnlockedWeek}. Haftaya Dön
+          </button>
+        </div>
+      ) : (
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -782,29 +872,40 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               </div>
               <div>
                 <p className="text-base font-extrabold text-slate-900">
-                  {week}. Hafta Tamamlandı!
+                  {week}. Hafta Tamamlandı! {recordBadge || ""}
                 </p>
                 <p className="text-xs text-slate-600">
-                  Harika gidiyorsun. Sonraki haftaya geçebilir veya yeni set üretebilirsin.
+                  Bu denemede <strong>{attemptPoints.toLocaleString("tr-TR")} puan</strong> topladın. Daha yüksek puan için karışık sorularla tekrar deneyebilirsin!
                 </p>
               </div>
             </div>
-            {week < totalWeeks && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={() => {
-                  setWeek(week + 1);
-                  setTaskIdx(0);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                type="button"
+                onClick={replayWeek}
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-3 text-sm font-extrabold text-amber-800 shadow-sm hover:bg-amber-50"
               >
-                <Sparkles className="h-4 w-4" />
-                {week + 1}. Haftaya Geç
-                <ArrowRight className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4" />
+                Tekrar Oyna (Rekor Kır)
               </button>
-            )}
+              {week < totalWeeks && (
+                <button
+                  onClick={() => {
+                    setWeek(week + 1);
+                    resetAttemptState();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {week + 1}. Haftaya Geç
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
+      )}
 
       {/* Weekly Leaderboard (Kahoot-style competition) */}
       <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} />
