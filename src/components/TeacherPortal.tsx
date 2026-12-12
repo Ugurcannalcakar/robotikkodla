@@ -324,6 +324,7 @@ export function TeacherPortal() {
                 <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 text-sm">
                   <option>Okul Öncesi</option>
                   <option>İlkokul</option>
+                  <option>Ortaokul</option>
                 </select>
               </div>
               <input value={srUser} onChange={(e) => setSrUser(e.target.value)} placeholder="Kullanıcı adı (örn. ali.yilmaz) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
@@ -418,6 +419,7 @@ export function TeacherPortal() {
               <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs">
                 <option>Okul Öncesi</option>
                 <option>İlkokul</option>
+                <option>Ortaokul</option>
               </select>
               <input value={sUser} onChange={(e) => setSUser(e.target.value)} placeholder="Kullanıcı adı (boş=oto)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
               <input value={sPass} onChange={(e) => setSPass(e.target.value)} placeholder="Şifre" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />

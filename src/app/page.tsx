@@ -4,6 +4,7 @@ import {
   Bot,
   CalendarDays,
   CheckCircle2,
+  Cpu,
   Gamepad2,
   GraduationCap,
   Printer,
@@ -60,11 +61,33 @@ const tiers = [
     ctaBg: "bg-emerald-600 group-hover:bg-emerald-700",
     icon: Bot,
   },
+  {
+    id: "ortaokul",
+    href: "/ortaokul",
+    age: "10–14 Yaş",
+    title: "Ortaokul",
+    subtitle: "Dijital Laboratuvar & Simülasyon",
+    stats: "6 Modül • 555 Görev",
+    description:
+      "Canlı sensör simülasyonları, mantık devreleri, Arduino/Python hata avı, robotik rota planlama ve Ohm kanunu deneyleri.",
+    features: [
+      "Ultrasonik, LDR & Sıcaklık Simülatörü",
+      "Mantık Kapıları, C++ & Python Hata Avı",
+      "MEB 37 Haftalık Plan & Sıralama",
+    ],
+    tags: ["Sensör", "Mantık", "Hata Avı", "Ohm Lab", "Algoritma"],
+    color: "from-sky-500 to-indigo-600",
+    borderColor: "border-sky-200 hover:border-sky-400",
+    softBg: "from-sky-50 via-indigo-50/40 to-white",
+    textAccent: "text-sky-700",
+    ctaBg: "bg-sky-600 group-hover:bg-sky-700",
+    icon: Cpu,
+  },
 ];
 
 const stats = [
-  { value: "525", label: "Benzersiz Oyun & Görev", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
-  { value: "21", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
+  { value: "1080+", label: "Benzersiz Oyun & Deney", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
+  { value: "27", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
   { value: "%100", label: "Ücretsiz & Kurulumsuz", icon: Zap, color: "text-emerald-600 bg-emerald-50" },
   { value: "Sesli", label: "Mobil & Tablet Uyumlu", icon: Volume2, color: "text-rose-600 bg-rose-50" },
 ];
@@ -147,6 +170,14 @@ export default function HomePage() {
               İlkokul
               <ArrowRight className="h-4 w-4" />
             </Link>
+            <Link
+              href="/ortaokul"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-sky-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+            >
+              <Cpu className="h-5 w-5" />
+              Ortaokul
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           {/* Highlight Stats Bar */}
@@ -185,7 +216,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-3">
             {tiers.map((tier) => {
               const Icon = tier.icon;
               return (

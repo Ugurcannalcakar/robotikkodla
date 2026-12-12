@@ -18,6 +18,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link href="/okul-oncesi" className="hover:text-indigo-600">Okul Öncesi (4–6 Yaş)</Link></li>
               <li><Link href="/ilkokul" className="hover:text-indigo-600">İlkokul (7–10 Yaş)</Link></li>
+              <li><Link href="/ortaokul" className="hover:text-indigo-600">Ortaokul (10–14 Yaş)</Link></li>
             </ul>
           </div>
 

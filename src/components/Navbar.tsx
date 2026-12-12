@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CalendarDays, GraduationCap, Menu, Puzzle, X } from "lucide-react";
+import { Bot, CalendarDays, Cpu, GraduationCap, Menu, Puzzle, X } from "lucide-react";
 import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
 
@@ -36,6 +36,16 @@ const navItems = [
     idleClass: "text-slate-700 hover:bg-emerald-50 hover:text-emerald-700",
     badgeActive: "bg-white/25 text-white",
     badgeIdle: "bg-emerald-100 text-emerald-700",
+  },
+  {
+    href: "/ortaokul",
+    label: "Ortaokul",
+    badge: "10–14",
+    icon: Cpu,
+    activeClass: "bg-sky-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-sky-50 hover:text-sky-700",
+    badgeActive: "bg-white/25 text-white",
+    badgeIdle: "bg-sky-100 text-sky-700",
   },
 ];
 
