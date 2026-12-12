@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, GitBranch, Grid3x3, Hash, HelpCircle, ListOrdered, Repeat, Star, Zap } from "lucide-react";
+import { Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, GitBranch, Grid3x3, Hash, ListOrdered, Repeat, Star, Zap } from "lucide-react";
+import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { PrimaryBlockGame } from "./PrimaryBlockGame";
 import { NumberPatternGame } from "./NumberPatternGame";
 import { ConditionQuizGame } from "./ConditionQuizGame";
@@ -52,7 +53,6 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
 
 export function PrimaryHub() {
   const [tab, setTab] = useState<TabId>("blocks");
-  const [showGuide, setShowGuide] = useState(true);
   const [progress, setProgress] = useState<ProgressState>({
     blocks: [], numbers: [], cond: [], quiz: [], binary: [], coord: [],
     loop: [], debug: [], vars: [], logic: [], pixel: [], flow: [],
@@ -120,8 +120,8 @@ export function PrimaryHub() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -129,7 +129,7 @@ export function PrimaryHub() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1 rounded-2xl border-2 px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
                   active ? "border-emerald-500 bg-emerald-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
                 }`}
               >
@@ -145,7 +145,7 @@ export function PrimaryHub() {
           })}
         </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
+        <div className="shrink-0 w-fit inline-flex items-center gap-1.5 rounded-2xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
           <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
           {totalStars} / 300
         </div>
@@ -163,23 +163,16 @@ export function PrimaryHub() {
       )}
 
       {GAME_GUIDES[tab] && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 print:hidden">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-950">
-              <HelpCircle className="h-4 w-4 text-indigo-600 shrink-0" />
-              <span>Nasıl Oynanır? — {GAME_GUIDES[tab]!.title}</span>
-            </div>
-            <button onClick={() => setShowGuide((v) => !v)} className="text-[11px] font-bold text-indigo-700 hover:underline shrink-0">
-              {showGuide ? "Gizle" : "Göster"}
-            </button>
-          </div>
-          {showGuide && (
-            <div className="mt-2 space-y-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
-              <p>{GAME_GUIDES[tab]!.howToPlay}</p>
-              <p className="text-[11px] sm:text-xs font-semibold text-indigo-800">🎯 Kazanım: {GAME_GUIDES[tab]!.skill}</p>
-            </div>
-          )}
-        </div>
+        <AnimatedGuide
+          title={GAME_GUIDES[tab]!.title}
+          howToPlay={GAME_GUIDES[tab]!.howToPlay}
+          skill={GAME_GUIDES[tab]!.skill}
+          steps={[
+            { emoji: "📖", label: "Kuralı Oku" },
+            { emoji: "🧠", label: "Çözümü Bul" },
+            { emoji: "🏆", label: "Sonraki Bölüm" },
+          ]}
+        />
       )}
 
       {tab === "blocks" && <PrimaryBlockGame solvedIds={progress.blocks} onSolve={(id) => markDone("blocks", id)} />}

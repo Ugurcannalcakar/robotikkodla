@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface PartQuiz {
   id: number;
@@ -112,23 +113,14 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-800">
-          <span>🎉 Bravo! Robot parçasını doğru tanıdın!</span>
-          {idx < QUIZZES.length - 1 && (
-            <button
-              onClick={() => {
-                setIdx(idx + 1);
-                setStatus("idle");
-              }}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
-            >
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message="Doğru! Robot parçasını tanıdın!"
+          onNext={idx < QUIZZES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); } : undefined}
+        />
       )}
       {status === "wrong" && (
-        <p className="text-center text-sm font-bold text-rose-600">{quiz.hint} Tekrar dene!</p>
+        <FeedbackBanner status="wrong" message={`Yanlış! ${quiz.hint}`} />
       )}
     </div>
   );

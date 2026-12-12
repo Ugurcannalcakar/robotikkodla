@@ -35,6 +35,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link href="/studyo" className="hover:text-indigo-600">Kodlama Stüdyosu</Link></li>
               <li><Link href="/ogretmen-paneli" className="hover:text-indigo-600">Öğretmen & Okul Paneli</Link></li>
+              <li><Link href="/admin" className="hover:text-indigo-600">Site Yönetim Paneli (Admin)</Link></li>
               <li><Link href="/sitemap.xml" className="hover:text-indigo-600">Site Haritası</Link></li>
             </ul>
           </div>

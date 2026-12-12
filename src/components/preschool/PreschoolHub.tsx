@@ -9,7 +9,6 @@ import {
   Cpu,
   Eye,
   Grid3x3,
-  HelpCircle,
   Layers,
   ListOrdered,
   Music,
@@ -30,6 +29,7 @@ import { SimonRobotGame } from "./SimonRobotGame";
 import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
 import { unlockMobileAudio } from "@/lib/preschoolAudio";
+import { AnimatedGuide } from "@/components/AnimatedGuide";
 
 type TabId =
   | "roadmap"
@@ -109,7 +109,6 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
 
 export function PreschoolHub() {
   const [tab, setTab] = useState<TabId>("roadmap");
-  const [showGuide, setShowGuide] = useState(true);
   const [progress, setProgress] = useState<ProgressState>({
     maze: [],
     pattern: [],
@@ -185,8 +184,9 @@ export function PreschoolHub() {
 
   return (
     <div className="space-y-6" onPointerDown={() => unlockMobileAudio()}>
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex flex-wrap gap-2">
+      {/* Single-row scrollable tabs on mobile so layout stays super clean */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -194,7 +194,7 @@ export function PreschoolHub() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
                   active
                     ? "border-amber-500 bg-amber-500 text-white shadow-sm"
                     : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
@@ -216,7 +216,7 @@ export function PreschoolHub() {
           })}
         </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-extrabold text-amber-900">
+        <div className="shrink-0 w-fit inline-flex items-center gap-1.5 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
           {totalStars} / 225
         </div>
@@ -253,28 +253,16 @@ export function PreschoolHub() {
       })()}
 
       {GAME_GUIDES[tab] && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 print:hidden">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-950">
-              <HelpCircle className="h-4 w-4 text-indigo-600 shrink-0" />
-              <span>Nasıl Oynanır? — {GAME_GUIDES[tab]!.title}</span>
-            </div>
-            <button
-              onClick={() => setShowGuide((v) => !v)}
-              className="text-[11px] font-bold text-indigo-700 hover:underline shrink-0"
-            >
-              {showGuide ? "Gizle" : "Göster"}
-            </button>
-          </div>
-          {showGuide && (
-            <div className="mt-2 space-y-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
-              <p>{GAME_GUIDES[tab]!.howToPlay}</p>
-              <p className="text-[11px] sm:text-xs font-semibold text-indigo-800">
-                🎯 Kazanım: {GAME_GUIDES[tab]!.skill}
-              </p>
-            </div>
-          )}
-        </div>
+        <AnimatedGuide
+          title={GAME_GUIDES[tab]!.title}
+          howToPlay={GAME_GUIDES[tab]!.howToPlay}
+          skill={GAME_GUIDES[tab]!.skill}
+          steps={[
+            { emoji: "👀", label: "Oyunu İncele" },
+            { emoji: "👆", label: "Seçimini Yap" },
+            { emoji: "⭐", label: "Yıldızı Kazan" },
+          ]}
+        />
       )}
 
       {tab === "roadmap" && (

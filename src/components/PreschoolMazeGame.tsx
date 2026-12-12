@@ -31,6 +31,7 @@ interface Level {
 }
 
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "./FeedbackBanner";
 
 const BASE_LEVELS: Level[] = [
   {
@@ -354,28 +355,35 @@ export function PreschoolMazeGame({
 
   return (
     <div className="space-y-5">
-      {/* Adventure Level Map */}
-      <div className="flex flex-wrap gap-2">
-        {LEVELS.map((l, idx) => {
-          const done = completedLevels.includes(l.id);
-          const active = idx === levelIdx;
-          return (
-            <button
-              key={l.id}
-              onClick={() => selectLevel(idx)}
-              className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 text-xs font-bold transition ${
-                active
-                  ? "border-amber-500 bg-amber-100 text-amber-950 shadow-sm"
-                  : done
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
-              }`}
-            >
-              {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
-              {l.title}
-            </button>
-          );
-        })}
+      {/* Clean Compact Level Picker (Great on Mobile!) */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-white p-2.5 shadow-xs">
+        <button
+          onClick={() => levelIdx > 0 && selectLevel(levelIdx - 1)}
+          disabled={levelIdx === 0}
+          className="rounded-xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200 disabled:opacity-40 shrink-0"
+        >
+          ← Önceki
+        </button>
+
+        <select
+          value={levelIdx}
+          onChange={(e) => selectLevel(Number(e.target.value))}
+          className="flex-1 min-w-0 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs sm:text-sm font-extrabold text-amber-950 focus:outline-none"
+        >
+          {LEVELS.map((l, idx) => (
+            <option key={l.id} value={idx}>
+              {completedLevels.includes(l.id) ? "✓ " : ""}{l.title}
+            </option>
+          ))}
+        </select>
+
+        <button
+          onClick={() => levelIdx < LEVELS.length - 1 && selectLevel(levelIdx + 1)}
+          disabled={levelIdx === LEVELS.length - 1}
+          className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-40 shrink-0"
+        >
+          Sonraki →
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 rounded-3xl border border-amber-200 bg-white p-4 sm:p-8 shadow-sm">
@@ -426,26 +434,23 @@ export function PreschoolMazeGame({
           </div>
 
           {status === "won" && (
-            <div className="mt-4 flex items-center gap-3 rounded-xl bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">
-              <span>🎉 Harika! Bölümü tamamladın!</span>
-              {levelIdx < LEVELS.length - 1 && (
-                <button
-                  onClick={() => selectLevel(levelIdx + 1)}
-                  className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white hover:bg-emerald-700"
-                >
-                  Sonraki →
-                </button>
-              )}
+            <div className="mt-4 w-full">
+              <FeedbackBanner
+                status="right"
+                message="Doğru! Bölümü tamamladın!"
+                onNext={levelIdx < LEVELS.length - 1 ? () => selectLevel(levelIdx + 1) : undefined}
+                nextLabel="Sonraki Bölüm"
+              />
             </div>
           )}
           {status === "crashed" && (
-            <div className="mt-4 rounded-xl bg-rose-100 px-4 py-2 text-sm font-bold text-rose-800">
-              💥 Engele çarptı! Sıfırlayıp tekrar dene.
+            <div className="mt-4 w-full">
+              <FeedbackBanner status="wrong" message="Yanlış! Engele çarptı, tekrar deneyelim." />
             </div>
           )}
           {status === "incomplete" && (
-            <div className="mt-4 rounded-xl bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
-              😊 Hedefe çok yaklaştın! Birkaç ok daha ekle.
+            <div className="mt-4 w-full">
+              <FeedbackBanner status="wrong" message="Hedefe ulaşamadı, birkaç ok daha ekleyelim." />
             </div>
           )}
         </div>

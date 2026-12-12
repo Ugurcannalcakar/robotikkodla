@@ -88,10 +88,11 @@ export default function HomePage() {
           </div>
 
           <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-            Okul Öncesinden Liseye{" "}
-            <span className="bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent">
-              Kurulumsuz Robotik Kodlama
-            </span>
+            Türkiye&apos;nin{" "}
+            <span className="bg-gradient-to-r from-orange-500 via-rose-500 to-indigo-600 bg-clip-text text-transparent">
+              ROBOTİK KODLA
+            </span>{" "}
+            Platformu
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600">

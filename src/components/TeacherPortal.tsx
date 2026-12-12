@@ -1,0 +1,308 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, GraduationCap, LogOut, Trash2, UserCheck, UserPlus, Users } from "lucide-react";
+import {
+  PlatformData,
+  StudentAccount,
+  TeacherAccount,
+  loadPlatformData,
+  savePlatformData,
+} from "@/lib/platformStore";
+
+export function TeacherPortal() {
+  const [data, setData] = useState<PlatformData>({ teachers: [], students: [] });
+  const [mode, setMode] = useState<"teacher" | "student">("teacher");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+
+  const [currentTeacher, setCurrentTeacher] = useState<TeacherAccount | null>(null);
+  const [currentStudent, setCurrentStudent] = useState<StudentAccount | null>(null);
+  const [msg, setMsg] = useState("");
+
+  // Teacher auth forms
+  const [tName, setTName] = useState("");
+  const [tSchool, setTSchool] = useState("");
+  const [tEmail, setTEmail] = useState("ayse@okul.edu.tr");
+  const [tPass, setTPass] = useState("demo");
+
+  // Add student form
+  const [sName, setSName] = useState("");
+  const [sClass, setSClass] = useState("3-A");
+  const [sLevel, setSLevel] = useState<StudentAccount["level"]>("İlkokul");
+  const [sUser, setSUser] = useState("");
+  const [sPass, setSPass] = useState("1234");
+
+  // Student login form
+  const [slUser, setSlUser] = useState("elif.demir");
+  const [slPass, setSlPass] = useState("1234");
+
+  useEffect(() => {
+    setData(loadPlatformData());
+  }, []);
+
+  const persist = (next: PlatformData) => {
+    setData(next);
+    savePlatformData(next);
+  };
+
+  const handleTeacherLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const found = data.teachers.find(
+      (t) => t.email.toLowerCase() === tEmail.trim().toLowerCase() && t.password === tPass
+    );
+    if (!found) {
+      setMsg("Hatalı e-posta veya şifre. Demo: ayse@okul.edu.tr / demo");
+      return;
+    }
+    setCurrentTeacher(found);
+    setMsg("");
+  };
+
+  const handleTeacherRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tName.trim() || !tEmail.trim() || !tPass.trim()) {
+      setMsg("Lütfen tüm alanları doldurun.");
+      return;
+    }
+    if (data.teachers.some((t) => t.email.toLowerCase() === tEmail.trim().toLowerCase())) {
+      setMsg("Bu e-posta zaten kayıtlı.");
+      return;
+    }
+    const newT: TeacherAccount = {
+      id: `t-${Date.now()}`,
+      name: tName.trim(),
+      school: tSchool.trim() || "Bağımsız Öğretmen",
+      email: tEmail.trim().toLowerCase(),
+      password: tPass,
+      credits: 50,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    persist({ ...data, teachers: [...data.teachers, newT] });
+    setCurrentTeacher(newT);
+    setMsg("");
+  };
+
+  const handleAddStudent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentTeacher || !sName.trim()) return;
+    const autoUser =
+      sUser.trim() ||
+      sName
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9çğıöşü]+/g, ".")
+        .replace(/^\.+|\.+$/g, "");
+    const newS: StudentAccount = {
+      id: `s-${Date.now()}`,
+      teacherId: currentTeacher.id,
+      name: sName.trim(),
+      className: sClass.trim() || "1-A",
+      username: autoUser,
+      password: sPass.trim() || "1234",
+      level: sLevel,
+      stars: 0,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    persist({ ...data, students: [...data.students, newS] });
+    setSName("");
+    setSUser("");
+    setSPass("1234");
+  };
+
+  const removeStudent = (id: string) => {
+    persist({ ...data, students: data.students.filter((s) => s.id !== id) });
+  };
+
+  const handleStudentLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const found = data.students.find(
+      (s) => s.username.toLowerCase() === slUser.trim().toLowerCase() && s.password === slPass
+    );
+    if (!found) {
+      setMsg("Kullanıcı adı veya şifre hatalı. Demo: elif.demir / 1234");
+      return;
+    }
+    setCurrentStudent(found);
+    setMsg("");
+  };
+
+  const levelHref = (lvl: StudentAccount["level"]) =>
+    lvl === "Okul Öncesi" ? "/okul-oncesi" : lvl === "İlkokul" ? "/ilkokul" : lvl === "Ortaokul" ? "/ortaokul" : "/lise";
+
+  const myStudents = currentTeacher
+    ? data.students.filter((s) => s.teacherId === currentTeacher.id)
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900">
+        ℹ️ <strong>Test Aşaması:</strong> Şu an tüm eğitimler üyeliksiz açıktır. Öğretmenler kayıt olup sınıfına öğrenci (kullanıcı adı + şifre) ekleyerek sistemi şimdiden test edebilir.
+      </div>
+
+      {/* Mode Switch */}
+      {!currentTeacher && !currentStudent && (
+        <div className="flex gap-2">
+          <button
+            onClick={() => { setMode("teacher"); setMsg(""); }}
+            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-5 py-2.5 text-sm font-bold ${
+              mode === "teacher" ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-700"
+            }`}
+          >
+            <GraduationCap className="h-4 w-4" /> Öğretmen Girişi / Kayıt
+          </button>
+          <button
+            onClick={() => { setMode("student"); setMsg(""); }}
+            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-5 py-2.5 text-sm font-bold ${
+              mode === "student" ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-700"
+            }`}
+          >
+            <UserCheck className="h-4 w-4" /> Öğrenci Girişi
+          </button>
+        </div>
+      )}
+
+      {msg && <p className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700">{msg}</p>}
+
+      {/* Teacher Auth */}
+      {!currentTeacher && !currentStudent && mode === "teacher" && (
+        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex gap-2 border-b border-slate-100 pb-3">
+            <button onClick={() => setAuthMode("login")} className={`text-sm font-bold ${authMode === "login" ? "text-indigo-600 underline" : "text-slate-400"}`}>
+              Giriş Yap
+            </button>
+            <button onClick={() => setAuthMode("register")} className={`text-sm font-bold ${authMode === "register" ? "text-indigo-600 underline" : "text-slate-400"}`}>
+              Yeni Öğretmen Kaydı
+            </button>
+          </div>
+
+          {authMode === "login" ? (
+            <form onSubmit={handleTeacherLogin} className="space-y-3">
+              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+                Panele Giriş Yap
+              </button>
+              <p className="text-[11px] text-slate-500">Demo hesap: <code>ayse@okul.edu.tr</code> / <code>demo</code></p>
+            </form>
+          ) : (
+            <form onSubmit={handleTeacherRegister} className="space-y-3">
+              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+                Kayıt Ol ve Başla (+50 Deneme Kredisi)
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* Student Login */}
+      {!currentTeacher && !currentStudent && mode === "student" && (
+        <form onSubmit={handleStudentLogin} className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">Öğrenci Girişi</h2>
+          <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
+            Eğitime Başla
+          </button>
+          <p className="text-[11px] text-slate-500">Demo öğrenci: <code>elif.demir</code> / <code>1234</code></p>
+        </form>
+      )}
+
+      {/* Logged-in Student Welcome */}
+      {currentStudent && (
+        <div className="rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-extrabold text-emerald-950">Hoş geldin, {currentStudent.name}!</h2>
+              <p className="text-sm text-emerald-800">{currentStudent.className} • {currentStudent.level} • ⭐ {currentStudent.stars} Yıldız</p>
+            </div>
+            <button onClick={() => setCurrentStudent(null)} className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-700 border border-slate-200">
+              <LogOut className="h-3.5 w-3.5" /> Çıkış
+            </button>
+          </div>
+          <Link href={levelHref(currentStudent.level)} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
+            {currentStudent.level} Eğitimlerine Git <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
+
+      {/* Logged-in Teacher Dashboard */}
+      {currentTeacher && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white">
+            <div>
+              <h2 className="text-xl font-bold">{currentTeacher.name} — {currentTeacher.school}</h2>
+              <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Kredi Bakiyesi: <strong className="text-amber-400">{currentTeacher.credits} Kredi</strong></p>
+            </div>
+            <button onClick={() => setCurrentTeacher(null)} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold hover:bg-slate-700">
+              <LogOut className="h-4 w-4" /> Çıkış Yap
+            </button>
+          </div>
+
+          {/* Add Student Form */}
+          <form onSubmit={handleAddStudent} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <UserPlus className="h-4 w-4 text-indigo-600" /> Sınıfa Yeni Öğrenci Ekle
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad" required className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <input value={sClass} onChange={(e) => setSClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option>Okul Öncesi</option>
+                <option>İlkokul</option>
+                <option>Ortaokul</option>
+                <option>Lise</option>
+              </select>
+              <input value={sUser} onChange={(e) => setSUser(e.target.value)} placeholder="Kullanıcı adı (boş=oto)" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <input value={sPass} onChange={(e) => setSPass(e.target.value)} placeholder="Şifre" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            </div>
+            <button type="submit" className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-700">
+              + Öğrenci Ekle
+            </button>
+          </form>
+
+          {/* Student List */}
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Users className="h-4 w-4 text-indigo-600" /> Öğrencilerim ({myStudents.length})
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Ad Soyad</th>
+                    <th className="px-4 py-3">Sınıf / Kademe</th>
+                    <th className="px-4 py-3">Kullanıcı Adı</th>
+                    <th className="px-4 py-3">Şifre</th>
+                    <th className="px-4 py-3">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {myStudents.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{s.className} • {s.level}</td>
+                      <td className="px-4 py-3 font-mono text-indigo-700">{s.username}</td>
+                      <td className="px-4 py-3 font-mono text-slate-700">{s.password}</td>
+                      <td className="px-4 py-3">
+                        <button onClick={() => removeStudent(s.id)} className="text-rose-600 hover:text-rose-800" title="Sil">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

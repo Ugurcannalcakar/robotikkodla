@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 interface PatternPuzzle {
   id: number;
@@ -119,25 +120,14 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
       </div>
 
       {feedback === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-800">
-          <span>🎉 Bravo! Doğru cevap!</span>
-          {idx < PUZZLES.length - 1 && (
-            <button
-              onClick={() => {
-                setIdx(idx + 1);
-                setFeedback("idle");
-              }}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
-            >
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message="Doğru! Örüntüyü buldun!"
+          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setFeedback("idle"); } : undefined}
+        />
       )}
       {feedback === "wrong" && (
-        <p className="text-center text-sm font-bold text-rose-600">
-          Tekrar dene! Sıradaki şekli bulabilirsin.
-        </p>
+        <FeedbackBanner status="wrong" message="Yanlış! Tekrar deneyelim." />
       )}
     </div>
   );
