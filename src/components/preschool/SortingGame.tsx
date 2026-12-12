@@ -149,17 +149,28 @@ interface SortingGameProps {
   onSolve?: (id: number) => void;
 }
 
+function shuffleItems<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
   const [idx, setIdx] = useState(0);
   const game = GAMES[idx];
+  const [items, setItems] = useState<SortItem[]>(() => shuffleItems(GAMES[0].items));
   const [itemIdx, setItemIdx] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
 
-  const done = itemIdx >= game.items.length;
-  const current = !done ? game.items[itemIdx] : null;
+  const done = itemIdx >= items.length;
+  const current = !done ? items[itemIdx] : null;
 
   const selectGame = (i: number) => {
     setIdx(i);
+    setItems(shuffleItems(GAMES[i].items));
     setItemIdx(0);
     setFeedback("idle");
   };
@@ -173,7 +184,7 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
       setTimeout(() => {
         setItemIdx(nextIdx);
         setFeedback("idle");
-        if (nextIdx >= game.items.length) {
+        if (nextIdx >= items.length) {
           speak("Hepsini doğru ayırdın, harikasın!");
           onSolve?.(game.id);
         }

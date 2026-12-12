@@ -11,6 +11,8 @@ interface ReportCardProps {
   sortingDone: number;
   memoryDone: number;
   oddDone: number;
+  partsDone: number;
+  simonDone: number;
 }
 
 export function ReportCard({
@@ -21,6 +23,8 @@ export function ReportCard({
   sortingDone,
   memoryDone,
   oddDone,
+  partsDone,
+  simonDone,
 }: ReportCardProps) {
   const [childName, setChildName] = useState("Minik Mühendis");
 
@@ -32,11 +36,13 @@ export function ReportCard({
     { name: "Sınıflandırma (Eğer-İse Mantığı)", score: sortingDone, total: 8, color: "bg-rose-500" },
     { name: "Hafıza & Eşleştirme", score: memoryDone, total: 5, color: "bg-indigo-500" },
     { name: "Dikkat & Farklı Olanı Bulma", score: oddDone, total: 8, color: "bg-teal-500" },
+    { name: "Robot Parçalarını Tanıma", score: partsDone, total: 5, color: "bg-cyan-500" },
+    { name: "Sesli Komut & Hafıza (Robot Söyledi)", score: simonDone, total: 5, color: "bg-orange-500" },
   ];
 
   const totalStars =
-    mazeDone + patternDone + debugDone + sequenceDone + sortingDone + memoryDone + oddDone;
-  const maxStars = 55;
+    mazeDone + patternDone + debugDone + sequenceDone + sortingDone + memoryDone + oddDone + partsDone + simonDone;
+  const maxStars = 65;
 
   return (
     <div className="space-y-6">

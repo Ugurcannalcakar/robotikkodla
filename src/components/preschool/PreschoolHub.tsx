@@ -6,10 +6,12 @@ import {
   Brain,
   Bug,
   CalendarDays,
+  Cpu,
   Eye,
   Grid3x3,
   Layers,
   ListOrdered,
+  Music,
   Printer,
   Puzzle,
   Star,
@@ -22,6 +24,8 @@ import { SequenceGame } from "./SequenceGame";
 import { SortingGame } from "./SortingGame";
 import { MemoryGame } from "./MemoryGame";
 import { OddOneOutGame } from "./OddOneOutGame";
+import { RobotPartsGame } from "./RobotPartsGame";
+import { SimonRobotGame } from "./SimonRobotGame";
 import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
 
@@ -34,6 +38,8 @@ type TabId =
   | "sorting"
   | "memory"
   | "odd"
+  | "parts"
+  | "simon"
   | "cards"
   | "report";
 
@@ -45,6 +51,8 @@ interface ProgressState {
   sorting: number[];
   memory: number[];
   odd: number[];
+  parts: number[];
+  simon: number[];
 }
 
 const STORAGE_KEY = "rk_preschool_progress_v1";
@@ -59,6 +67,8 @@ export function PreschoolHub() {
     sorting: [],
     memory: [],
     odd: [],
+    parts: [],
+    simon: [],
   });
 
   useEffect(() => {
@@ -74,6 +84,8 @@ export function PreschoolHub() {
           sorting: Array.isArray(parsed.sorting) ? parsed.sorting : [],
           memory: Array.isArray(parsed.memory) ? parsed.memory : [],
           odd: Array.isArray(parsed.odd) ? parsed.odd : [],
+          parts: Array.isArray(parsed.parts) ? parsed.parts : [],
+          simon: Array.isArray(parsed.simon) ? parsed.simon : [],
         });
       }
     } catch {
@@ -101,7 +113,9 @@ export function PreschoolHub() {
     progress.sequence.length +
     progress.sorting.length +
     progress.memory.length +
-    progress.odd.length;
+    progress.odd.length +
+    progress.parts.length +
+    progress.simon.length;
 
   const tabs: { id: TabId; label: string; icon: typeof Puzzle; badge?: string }[] = [
     { id: "roadmap", label: "Ders Yolu", icon: CalendarDays, badge: "8 Hafta" },
@@ -112,6 +126,8 @@ export function PreschoolHub() {
     { id: "sorting", label: "Ayırma", icon: Layers, badge: `${progress.sorting.length}/8` },
     { id: "memory", label: "Hafıza", icon: Brain, badge: `${progress.memory.length}/5` },
     { id: "odd", label: "Farklıyı Bul", icon: Eye, badge: `${progress.odd.length}/8` },
+    { id: "parts", label: "Robot Parçaları", icon: Cpu, badge: `${progress.parts.length}/5` },
+    { id: "simon", label: "Renk Sırası", icon: Music, badge: `${progress.simon.length}/5` },
     { id: "cards", label: "Kartlar", icon: Printer },
     { id: "report", label: "Karne", icon: Award },
   ];
@@ -151,7 +167,7 @@ export function PreschoolHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
-          {totalStars} / 55
+          {totalStars} / 65
         </div>
       </div>
 
@@ -209,6 +225,18 @@ export function PreschoolHub() {
           onSolve={(id) => markDone("odd", id)}
         />
       )}
+      {tab === "parts" && (
+        <RobotPartsGame
+          solvedIds={progress.parts}
+          onSolve={(id) => markDone("parts", id)}
+        />
+      )}
+      {tab === "simon" && (
+        <SimonRobotGame
+          solvedIds={progress.simon}
+          onSolve={(id) => markDone("simon", id)}
+        />
+      )}
       {tab === "cards" && <ActivityCards />}
       {tab === "report" && (
         <ReportCard
@@ -219,6 +247,8 @@ export function PreschoolHub() {
           sortingDone={progress.sorting.length}
           memoryDone={progress.memory.length}
           oddDone={progress.odd.length}
+          partsDone={progress.parts.length}
+          simonDone={progress.simon.length}
         />
       )}
     </div>
