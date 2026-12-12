@@ -919,11 +919,38 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   {week}. Hafta Tamamlandı! {recordBadge || ""}
                 </p>
                 <p className="text-xs text-slate-600">
-                  Bu denemede <strong>{attemptPoints.toLocaleString("tr-TR")} puan</strong> topladın. Daha yüksek puan için karışık sorularla tekrar deneyebilirsin!
+                  Bu denemede <strong>{attemptPoints.toLocaleString("tr-TR")} puan</strong> topladın.{" "}
+                  {activeStudent
+                    ? "Daha yüksek puan için karışık sorularla tekrar deneyebilirsin!"
+                    : "Haftanın En İyileri listesine girmek için giriş yap veya hemen ücretsiz kayıt ol!"}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {!activeStudent && (
+                <Link
+                  href="/ogretmen-paneli?mode=student"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem(
+                        "rk_pending_score_v1",
+                        JSON.stringify({
+                          week,
+                          attemptPoints,
+                          completedCount: Math.max(attemptDoneCount, tasks.length),
+                          totalTimeMs: Math.max(1000, attemptTimeMs),
+                        })
+                      );
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-700"
+                >
+                  <Trophy className="h-4 w-4" />
+                  Listeye Girmek İçin Giriş Yap / Kayıt Ol
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={replayWeek}

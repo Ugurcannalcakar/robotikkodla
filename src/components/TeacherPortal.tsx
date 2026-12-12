@@ -9,6 +9,7 @@ import {
   TeacherAccount,
   getActiveStudent,
   loadPlatformData,
+  saveBestWeeklyAttempt,
   savePlatformData,
   setActiveStudent,
 } from "@/lib/platformStore";
@@ -41,15 +42,56 @@ export function TeacherPortal() {
   const [sUser, setSUser] = useState("");
   const [sPass, setSPass] = useState("1234");
 
-  // Student login form
+  // Student login & self-register form
+  const [studentAuthMode, setStudentAuthMode] = useState<"login" | "register">("login");
   const [slUser, setSlUser] = useState("elif.demir");
   const [slPass, setSlPass] = useState("1234");
+  const [srName, setSrName] = useState("");
+  const [srClass, setSrClass] = useState("3-A");
+  const [srLevel, setSrLevel] = useState<StudentAccount["level"]>("İlkokul");
+  const [srUser, setSrUser] = useState("");
+  const [srPass, setSrPass] = useState("");
+  const [pendingMsg, setPendingMsg] = useState("");
 
   useEffect(() => {
     setData(loadPlatformData());
     const active = getActiveStudent();
     if (active) setCurrentStudent(active);
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("mode") === "student") setMode("student");
+    } catch {
+      // ignore
+    }
   }, []);
+
+  const claimPendingScore = (student: StudentAccount) => {
+    try {
+      const raw = localStorage.getItem("rk_pending_score_v1");
+      if (!raw) return;
+      const p = JSON.parse(raw) as {
+        week: number;
+        attemptPoints: number;
+        completedCount: number;
+        totalTimeMs: number;
+      };
+      if (p && p.attemptPoints > 0) {
+        saveBestWeeklyAttempt({
+          student,
+          week: p.week,
+          attemptPoints: p.attemptPoints,
+          completedCount: p.completedCount,
+          totalTimeMs: p.totalTimeMs,
+        });
+        setPendingMsg(
+          `🎉 ${p.attemptPoints.toLocaleString("tr-TR")} puanın ${p.week}. Haftanın En İyileri tablosuna kaydedildi!`
+        );
+      }
+      localStorage.removeItem("rk_pending_score_v1");
+    } catch {
+      // ignore
+    }
+  };
 
   const persist = (next: PlatformData) => {
     setData(next);
@@ -135,6 +177,36 @@ export function TeacherPortal() {
     }
     setCurrentStudent(found);
     setActiveStudent(found);
+    claimPendingScore(found);
+    setMsg("");
+  };
+
+  const handleStudentRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!srName.trim() || !srUser.trim() || !srPass.trim()) {
+      setMsg("Lütfen ad soyad, kullanıcı adı ve şifre girin.");
+      return;
+    }
+    const cleanUser = srUser.trim().toLowerCase().replace(/\s+/g, ".");
+    if (data.students.some((s) => s.username.toLowerCase() === cleanUser)) {
+      setMsg("Bu kullanıcı adı zaten alınmış. Başka bir tane deneyin.");
+      return;
+    }
+    const newS: StudentAccount = {
+      id: `s-${Date.now()}`,
+      teacherId: "self",
+      name: srName.trim(),
+      className: srClass.trim() || "Bağımsız",
+      username: cleanUser,
+      password: srPass.trim(),
+      level: srLevel,
+      stars: 0,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    persist({ ...data, students: [...data.students, newS] });
+    setCurrentStudent(newS);
+    setActiveStudent(newS);
+    claimPendingScore(newS);
     setMsg("");
   };
 
@@ -210,22 +282,68 @@ export function TeacherPortal() {
         </div>
       )}
 
-      {/* Student Login */}
+      {/* Student Login / Self-Register */}
       {!currentTeacher && !currentStudent && mode === "student" && (
-        <form onSubmit={handleStudentLogin} className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Öğrenci Girişi</h2>
-          <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-          <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-          <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
-            Eğitime Başla
-          </button>
-          <p className="text-[11px] text-slate-500">Demo öğrenci: <code>elif.demir</code> / <code>1234</code></p>
+        <form
+          onSubmit={studentAuthMode === "login" ? handleStudentLogin : handleStudentRegister}
+          className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+        >
+          <div className="flex gap-3 border-b border-slate-200 pb-3">
+            <button
+              type="button"
+              onClick={() => { setStudentAuthMode("login"); setMsg(""); }}
+              className={`text-sm font-bold ${studentAuthMode === "login" ? "text-emerald-600 underline" : "text-slate-500"}`}
+            >
+              Giriş Yap
+            </button>
+            <button
+              type="button"
+              onClick={() => { setStudentAuthMode("register"); setMsg(""); }}
+              className={`text-sm font-bold ${studentAuthMode === "register" ? "text-emerald-600 underline" : "text-slate-500"}`}
+            >
+              Yeni Öğrenci Kayıt
+            </button>
+          </div>
+
+          {studentAuthMode === "login" ? (
+            <>
+              <p className="text-xs text-slate-500">Öğretmeninin verdiği kullanıcı adı ve şifre ile giriş yap.</p>
+              <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
+                Giriş Yap &amp; Başla
+              </button>
+              <p className="text-[11px] text-slate-500">Demo öğrenci: <code>elif.demir</code> / <code>1234</code></p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-slate-500">Hemen ücretsiz kayıt ol ve Haftanın En İyileri tablosuna gir!</p>
+              <input value={srName} onChange={(e) => setSrName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <div className="grid grid-cols-2 gap-2">
+                <input value={srClass} onChange={(e) => setSrClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+                <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 text-sm">
+                  <option>Okul Öncesi</option>
+                  <option>İlkokul</option>
+                </select>
+              </div>
+              <input value={srUser} onChange={(e) => setSrUser(e.target.value)} placeholder="Kullanıcı adı (örn. ali.yilmaz) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="password" value={srPass} onChange={(e) => setSrPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+                Ücretsiz Kayıt Ol &amp; Puanı Kaydet
+              </button>
+            </>
+          )}
         </form>
       )}
 
       {/* Logged-in Student Welcome */}
       {currentStudent && (
         <div className="rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-6 space-y-4">
+          {pendingMsg && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-900">
+              {pendingMsg}
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-extrabold text-emerald-950">Hoş geldin, {currentStudent.name}!</h2>
