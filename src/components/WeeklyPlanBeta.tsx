@@ -373,14 +373,14 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
         {/* Visual items or code block */}
         {task.kind === "choice" && task.visualItems && (
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 rounded-3xl bg-slate-50 p-4 sm:p-6 border border-slate-200/80">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 rounded-3xl bg-slate-50 p-3.5 sm:p-6 border border-slate-200/80">
             {task.visualItems.map((item, idx) => (
               <span
                 key={`${item}-${idx}`}
                 className={`inline-flex items-center justify-center rounded-2xl border-2 border-slate-200 bg-white shadow-sm leading-none ${
                   track === "okul-oncesi"
-                    ? "min-w-[4.25rem] h-[4.25rem] sm:min-w-[5rem] sm:h-[5rem] px-3 text-4xl sm:text-5xl"
-                    : "min-w-[3.5rem] h-[3.5rem] sm:min-w-[4.25rem] sm:h-[4.25rem] px-3.5 text-2xl sm:text-3xl font-extrabold text-slate-900"
+                    ? "min-w-[5.25rem] h-[5.25rem] sm:min-w-[6.25rem] sm:h-[6.25rem] px-1 text-[3.5rem] sm:text-[4.25rem]"
+                    : "min-w-[3.75rem] h-[3.75rem] sm:min-w-[4.5rem] sm:h-[4.5rem] px-3.5 text-2xl sm:text-3xl font-extrabold text-slate-900"
                 }`}
               >
                 {item}
@@ -413,10 +413,10 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 <button
                   key={opt.value}
                   onClick={() => handleChoice(opt.value)}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-3xl border-2 px-3 py-5 sm:py-6 font-extrabold shadow-sm transition active:scale-95 ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-3xl border-2 font-extrabold shadow-sm transition active:scale-95 ${
                     isEmojiOnly
-                      ? "min-h-[6.5rem] sm:min-h-[7.5rem] text-5xl sm:text-6xl leading-none"
-                      : "min-h-[4.75rem] sm:min-h-[5.5rem] text-xl sm:text-2xl"
+                      ? "min-h-[7.5rem] sm:min-h-[9rem] px-1 py-3 text-[4rem] sm:text-[5rem] leading-none"
+                      : "min-h-[5rem] sm:min-h-[5.75rem] px-3 py-4 text-xl sm:text-2xl"
                   } ${
                     isRight
                       ? "border-emerald-600 bg-emerald-600 text-white"
