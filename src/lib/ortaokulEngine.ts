@@ -40,6 +40,40 @@ export interface DebugChallenge {
   explain: string;
 }
 
+export interface RobotMission {
+  id: string;
+  week: number;
+  title: string;
+  gridSize: number;
+  start: { x: number; y: number };
+  goal: { x: number; y: number };
+  obstacles: { x: number; y: number }[];
+  hint: string;
+}
+
+export interface ElectronicsMission {
+  id: string;
+  week: number;
+  title: string;
+  voltage: number; // 3.3, 5, or 9
+  ledForwardV: number; // e.g. 2.0
+  minMa: number;
+  maxMa: number;
+  goal: string;
+  hint: string;
+}
+
+export interface AlgoMission {
+  id: string;
+  week: number;
+  title: string;
+  code: string[];
+  prompt: string;
+  options: string[];
+  answer: string;
+  explain: string;
+}
+
 function createRng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -155,10 +189,64 @@ const DEBUG_BANK: Omit<DebugChallenge, "id" | "week">[] = [
   },
 ];
 
+const ALGO_BANK: Omit<AlgoMission, "id" | "week">[] = [
+  {
+    title: "For Döngüsü Çıktısı",
+    code: ["int toplam = 0;", "for (int i = 1; i <= 4; i++) {", "  toplam += i;", "}"],
+    prompt: "Döngü bittiğinde `toplam` kaç olur?",
+    options: ["6", "10", "12", "15"],
+    answer: "10",
+    explain: "1 + 2 + 3 + 4 = 10.",
+  },
+  {
+    title: "While Kaç Kez Çalışır?",
+    code: ["x = 1", "while x < 16:", "    x = x * 2"],
+    prompt: "Döngü toplam kaç kez döner?",
+    options: ["3", "4", "5", "6"],
+    answer: "4",
+    explain: "x değerleri: 1 → 2 → 4 → 8 → 16 (4 adım).",
+  },
+  {
+    title: "Dizi (Array) İndeksi",
+    code: ["int notlar[] = {70, 85, 90, 100};", "Serial.print(notlar[2]);"],
+    prompt: "Ekrana hangi sayı yazılır?",
+    options: ["70", "85", "90", "100"],
+    answer: "90",
+    explain: "Dizilerde indeks 0'dan başlar: [0]=70, [1]=85, [2]=90.",
+  },
+  {
+    title: "Mod (%) Operatörü",
+    code: ["sayi = 17", "kalan = sayi % 5"],
+    prompt: "`kalan` değişkeninin değeri nedir?",
+    options: ["1", "2", "3", "4"],
+    answer: "2",
+    explain: "17'nin 5'e bölümünden kalan 2'dir.",
+  },
+  {
+    title: "Fonksiyon Çağrısı",
+    code: ["def kare(n):", "    return n * n", "print(kare(3) + kare(2))"],
+    prompt: "Ekran çıktısı nedir?",
+    options: ["10", "13", "15", "25"],
+    answer: "13",
+    explain: "3² + 2² = 9 + 4 = 13.",
+  },
+  {
+    title: "İç İçe Koşul",
+    code: ["int a = 8, b = 12;", "if (a > 5) {", "  if (b < 10) Serial.print(\"A\");", "  else Serial.print(\"B\");", "}"],
+    prompt: "Ekrana hangi harf yazılır?",
+    options: ["A", "B", "Hiçbiri", "AB"],
+    answer: "B",
+    explain: "a>5 doğru; b<10 yanlış olduğu için `else` bloğu (`B`) çalışır.",
+  },
+];
+
 export function generateOrtaokulWeek(week: number): {
   sensors: SensorMission[];
   logics: LogicMission[];
   debugs: DebugChallenge[];
+  robots: RobotMission[];
+  electronics: ElectronicsMission[];
+  algos: AlgoMission[];
 } {
   const rng = createRng(55000 + week * 211);
   const distThresh = 12 + Math.floor(rng() * 35); // 12..46 cm
@@ -228,5 +316,49 @@ export function generateOrtaokulWeek(week: number): {
     return { ...d, id: `d-${week}-${i}`, week };
   });
 
-  return { sensors, logics, debugs };
+  const robots: RobotMission[] = [
+    {
+      id: `r-${week}-0`,
+      week,
+      title: `${week}. Hafta • Engelsiz Rota`,
+      gridSize: 4,
+      start: { x: 0, y: 3 },
+      goal: { x: 3, y: 3 },
+      obstacles: [{ x: 1, y: 2 }, { x: 2, y: 1 }],
+      hint: "Robot başlangıçta SAĞA bakıyor. 'İleri' ile yıldıza doğrudan ulaş!",
+    },
+    {
+      id: `r-${week}-1`,
+      week,
+      title: `${week}. Hafta • Köşe Dönüşü`,
+      gridSize: 4,
+      start: { x: 0, y: 3 },
+      goal: { x: 2, y: 1 },
+      obstacles: [{ x: 2, y: 3 }, { x: 1, y: 1 }],
+      hint: "Önce sağa ilerle, sonra sola dönüp yukarı çık.",
+    },
+  ];
+
+  const voltages = [3.3, 5, 9];
+  const electronics: ElectronicsMission[] = [0, 1].map((i) => {
+    const v = voltages[(week + i) % voltages.length];
+    return {
+      id: `e-${week}-${i}`,
+      week,
+      title: `${week}. Hafta • ${v}V LED Koruma`,
+      voltage: v,
+      ledForwardV: 2.0,
+      minMa: 5,
+      maxMa: 25,
+      goal: `${v}V kaynakta LED akımını güvenli aralıkta (5–25 mA) tutacak direnci seç!`,
+      hint: "Ohm Kanunu: I = (V - 2V) / R. Akım 25 mA üstüne çıkarsa LED yanar!",
+    };
+  });
+
+  const algos: AlgoMission[] = [0, 1].map((i) => {
+    const a = ALGO_BANK[(week + i) % ALGO_BANK.length];
+    return { ...a, id: `a-${week}-${i}`, week };
+  });
+
+  return { sensors, logics, debugs, robots, electronics, algos };
 }
