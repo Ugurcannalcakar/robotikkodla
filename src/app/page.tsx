@@ -77,6 +77,7 @@ const tiers = [
 ];
 
 export default function HomePage() {
+  const activeTiers = tiers.filter((t) => t.id === "okul-oncesi" || t.id === "ilkokul");
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
@@ -104,11 +105,19 @@ export default function HomePage() {
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
-              href="/studyo"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-base font-semibold text-white shadow-md hover:bg-indigo-700 transition-all"
+              href="/okul-oncesi"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3.5 text-base font-semibold text-white shadow-md hover:bg-amber-600 transition-all"
             >
-              <Cpu className="h-5 w-5" />
-              Ücretsiz Kodlama Stüdyosunu Dene
+              <Puzzle className="h-5 w-5" />
+              Okul Öncesi (4–6 Yaş)
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/ilkokul"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-semibold text-white shadow-md hover:bg-emerald-700 transition-all"
+            >
+              <Bot className="h-5 w-5" />
+              İlkokul (7–10 Yaş)
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -116,7 +125,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 hover:bg-slate-50 transition-all"
             >
               <GraduationCap className="h-5 w-5 text-indigo-600" />
-              Okullar İçin Öğretmen Paneli
+              Öğretmen & Öğrenci Girişi
             </Link>
           </div>
         </div>
@@ -134,8 +143,8 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {tiers.map((tier) => {
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-4xl mx-auto">
+            {activeTiers.map((tier) => {
               const Icon = tier.icon;
               return (
                 <Link
@@ -191,32 +200,32 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 mb-4">
-                <Usb className="h-6 w-6" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600 mb-4">
+                <Puzzle className="h-6 w-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Kurulumsuz Donanım Bağlantısı</h3>
+              <h3 className="text-lg font-bold text-slate-900">Okul Öncesi (225 Bölüm)</h3>
               <p className="mt-2 text-sm text-slate-600">
-                Web Serial API sayesinde Arduino ve ESP32 kartlarına doğrudan tarayıcıdan tek tıkla kod yükleyin. Sürücü veya IDE kurulumu yok.
+                Okuma-yazma gerektirmeyen sesli labirent, örüntü, sıralama, ayırma, hafıza ve robot parçaları oyunları.
               </p>
             </div>
 
             <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 mb-4">
-                <GraduationCap className="h-6 w-6" />
+                <Bot className="h-6 w-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Öğretmen & Okul Takip Paneli</h3>
+              <h3 className="text-lg font-bold text-slate-900">İlkokul (300 Görev)</h3>
               <p className="mt-2 text-sm text-slate-600">
-                Sınıf kodu oluşturun, öğrencilerin hangi adımda takıldığını canlı matriste görün ve dönem sonu veli gelişim karneleri üretin.
+                Blok kodlama, döngü matematiği, eğer-ise mantığı, ikili kod (0/1), koordinat avı ve piksel kodlama.
               </p>
             </div>
 
             <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-sm">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-100 text-purple-600 mb-4">
-                <Trophy className="h-6 w-6" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 mb-4">
+                <GraduationCap className="h-6 w-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">TEKNOFEST & TÜBİTAK Köprüsü</h3>
+              <h3 className="text-lg font-bold text-slate-900">Öğretmen & Öğrenci Paneli</h3>
               <p className="mt-2 text-sm text-slate-600">
-                Lise kademesinde sadece LED yakmakla kalmayın; otonom araç, akıllı tarım ve IoT yarışma şablonlarıyla gerçek projeler geliştirin.
+                Öğrencilere kullanıcı adı ve şifre verin, sınıf bazlı takip ve dönem sonu yazdırılabilir gelişim karneleri oluşturun.
               </p>
             </div>
           </div>

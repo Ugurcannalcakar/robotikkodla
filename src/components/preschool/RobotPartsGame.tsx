@@ -49,9 +49,11 @@ interface RobotPartsGameProps {
 export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
   const quiz = QUIZZES[idx];
 
   const pick = (correct: boolean, label: string) => {
+    setPickedLabel(label);
     if (correct) {
       setStatus("right");
       speakTr(`Harika! Doğru cevap ${label}!`);
@@ -100,23 +102,36 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
-        {quiz.options.map((opt) => (
-          <button
-            key={opt.label}
-            onClick={() => pick(opt.isCorrect, opt.label)}
-            className="flex flex-col items-center justify-center rounded-3xl border-2 border-slate-200 bg-slate-50 p-6 shadow-sm hover:border-cyan-400 hover:bg-cyan-50 active:scale-95 transition"
-          >
-            <span className="text-6xl mb-2">{opt.emoji}</span>
-            <span className="text-base font-extrabold text-slate-900">{opt.label}</span>
-          </button>
-        ))}
+        {quiz.options.map((opt) => {
+          const isPicked = pickedLabel === opt.label;
+          const isRight = isPicked && status === "right";
+          const isWrong = isPicked && status === "wrong";
+          return (
+            <button
+              key={opt.label}
+              onClick={() => pick(opt.isCorrect, opt.label)}
+              className={`relative flex flex-col items-center justify-center rounded-3xl border-4 p-6 shadow-sm active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-cyan-400 hover:bg-cyan-50"
+              }`}
+            >
+              <span className="text-6xl mb-2">{opt.emoji}</span>
+              <span className="text-base font-extrabold">{opt.label}</span>
+              {isRight && <span className="absolute right-3 top-2 text-xl font-extrabold">✓ Doğru</span>}
+              {isWrong && <span className="absolute right-3 top-2 text-xl font-extrabold">✗</span>}
+            </button>
+          );
+        })}
       </div>
 
       {status === "right" && (
         <FeedbackBanner
           status="right"
           message="Doğru! Robot parçasını tanıdın!"
-          onNext={idx < QUIZZES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); } : undefined}
+          onNext={idx < QUIZZES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedLabel(null); } : undefined}
         />
       )}
       {status === "wrong" && (

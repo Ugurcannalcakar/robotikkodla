@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Cpu, GraduationCap, Sparkles } from "lucide-react";
+import { Cpu, GraduationCap } from "lucide-react";
 
 export function Navbar() {
   return (
@@ -14,7 +14,7 @@ export function Navbar() {
               robotikkodla<span className="text-indigo-600">.com</span>
             </span>
             <p className="text-[11px] font-medium text-slate-500 leading-none">
-              K–12 Robotik & Kodlama Platformu
+              Robotik & Kodlama Platformu
             </p>
           </div>
         </Link>
@@ -26,25 +26,15 @@ export function Navbar() {
           <Link href="/ilkokul" className="hover:text-emerald-600 transition-colors">
             İlkokul (7–10)
           </Link>
-          <Link href="/ortaokul" className="hover:text-indigo-600 transition-colors">
-            Ortaokul (10–14)
-          </Link>
-          <Link href="/lise" className="hover:text-purple-600 transition-colors">
-            Lise (14–18)
-          </Link>
-          <Link href="/ogretmen-paneli" className="hover:text-slate-900 transition-colors flex items-center gap-1">
-            <GraduationCap className="h-4 w-4" />
-            Öğretmen Paneli
-          </Link>
         </nav>
 
         <div className="flex items-center gap-3">
           <Link
-            href="/studyo"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            href="/ogretmen-paneli"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
           >
-            <Sparkles className="h-4 w-4" />
-            Kodlama Stüdyosu
+            <GraduationCap className="h-4 w-4" />
+            Giriş Yap
           </Link>
         </div>
       </div>

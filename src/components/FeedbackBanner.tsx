@@ -17,26 +17,26 @@ export function FeedbackBanner({
 }: FeedbackBannerProps) {
   if (status === "wrong") {
     return (
-      <div className="flex items-center justify-center gap-2.5 rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-3.5 text-sm sm:text-base font-extrabold text-rose-700 shadow-xs">
-        <XCircle className="h-6 w-6 shrink-0 text-rose-600" />
+      <div className="flex items-center justify-center gap-3 rounded-2xl border-2 border-rose-500 bg-rose-600 px-5 py-4 text-base font-extrabold text-white shadow-md">
+        <XCircle className="h-7 w-7 shrink-0" />
         <span>{message || "Yanlış! Tekrar deneyelim."}</span>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm">
-      <div className="flex items-center gap-2.5 text-sm sm:text-base font-extrabold text-emerald-800">
-        <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-5 py-4 shadow-md">
+      <div className="flex items-center gap-3 text-base sm:text-lg font-extrabold text-emerald-800">
+        <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-600" />
         <span>{message || "Doğru! Harika iş çıkardın!"}</span>
       </div>
       {onNext && (
         <button
           onClick={onNext}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-extrabold text-white shadow hover:bg-emerald-700 active:scale-95 transition"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-7 py-3.5 text-base font-extrabold text-white shadow-md hover:bg-emerald-700 active:scale-95 transition"
         >
           {nextLabel}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-5 w-5" />
         </button>
       )}
     </div>

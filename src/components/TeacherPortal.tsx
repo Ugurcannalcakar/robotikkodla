@@ -192,7 +192,7 @@ export function TeacherPortal() {
               <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
               <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Kayıt Ol ve Başla (+50 Deneme Kredisi)
+                Ücretsiz Kayıt Ol ve Başla
               </button>
             </form>
           )}
@@ -236,7 +236,7 @@ export function TeacherPortal() {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white">
             <div>
               <h2 className="text-xl font-bold">{currentTeacher.name} — {currentTeacher.school}</h2>
-              <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Kredi Bakiyesi: <strong className="text-amber-400">{currentTeacher.credits} Kredi</strong></p>
+              <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Öğretmen Hesabı (Ücretsiz)</p>
             </div>
             <button onClick={() => setCurrentTeacher(null)} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold hover:bg-slate-700">
               <LogOut className="h-4 w-4" /> Çıkış Yap
@@ -254,8 +254,6 @@ export function TeacherPortal() {
               <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 px-3 py-2 text-xs">
                 <option>Okul Öncesi</option>
                 <option>İlkokul</option>
-                <option>Ortaokul</option>
-                <option>Lise</option>
               </select>
               <input value={sUser} onChange={(e) => setSUser(e.target.value)} placeholder="Kullanıcı adı (boş=oto)" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
               <input value={sPass} onChange={(e) => setSPass(e.target.value)} placeholder="Şifre" className="rounded-xl border border-slate-300 px-3 py-2 text-xs" />

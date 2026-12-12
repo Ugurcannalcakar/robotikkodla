@@ -49,9 +49,11 @@ interface PatternGameProps {
 export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
   const [idx, setIdx] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
+  const [pickedOpt, setPickedOpt] = useState<string | null>(null);
   const puzzle = PUZZLES[idx];
 
   const choose = (opt: string) => {
+    setPickedOpt(opt);
     if (opt === puzzle.answer) {
       setFeedback("right");
       speakTr("Harika! Doğru örüntüyü buldun!");
@@ -108,22 +110,35 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4">
-        {puzzle.options.map((opt) => (
-          <button
-            key={opt}
-            onClick={() => choose(opt)}
-            className="flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl border-2 border-slate-200 bg-white text-6xl shadow-sm hover:border-emerald-400 hover:bg-emerald-50 active:scale-95 transition"
-          >
-            {opt}
-          </button>
-        ))}
+        {puzzle.options.map((opt) => {
+          const isPicked = pickedOpt === opt;
+          const isRight = isPicked && feedback === "right";
+          const isWrong = isPicked && feedback === "wrong";
+          return (
+            <button
+              key={opt}
+              onClick={() => choose(opt)}
+              className={`relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl border-4 text-6xl shadow-sm active:scale-95 transition ${
+                isRight
+                  ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"
+                  : isWrong
+                  ? "border-rose-600 bg-rose-500 text-white"
+                  : "border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50"
+              }`}
+            >
+              {opt}
+              {isRight && <span className="absolute right-2 top-1 text-lg font-extrabold">✓</span>}
+              {isWrong && <span className="absolute right-2 top-1 text-lg font-extrabold">✗</span>}
+            </button>
+          );
+        })}
       </div>
 
       {feedback === "right" && (
         <FeedbackBanner
           status="right"
           message="Doğru! Örüntüyü buldun!"
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setFeedback("idle"); } : undefined}
+          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setFeedback("idle"); setPickedOpt(null); } : undefined}
         />
       )}
       {feedback === "wrong" && (
