@@ -72,6 +72,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   const [seedOffset, setSeedOffset] = useState<number>(0);
   const [showHint, setShowHint] = useState(false);
   const [showLessonModal, setShowLessonModal] = useState(false);
+  const [startedWeek, setStartedWeek] = useState(false);
 
   // Per-task interaction states
   const [pickedValue, setPickedValue] = useState<string | null>(null);
@@ -211,6 +212,14 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     markTaskDone(idx);
   }
 
+  function startWeekTasks() {
+    setStartedWeek(true);
+    setTaskIdx(0);
+    setWrongAttempts(0);
+    setLastPoints(null);
+    taskStartRef.current = Date.now();
+  }
+
   function resetAttemptState() {
     setAttemptPoints(0);
     setAttemptTimeMs(0);
@@ -218,6 +227,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setStreak(0);
     setRecordBadge(null);
     setTaskIdx(0);
+    setStartedWeek(false);
     setAttemptSeed(Math.floor(Math.random() * 100000) + 1);
   }
 
@@ -335,6 +345,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setTrack(nextTrack);
     setWeek(1);
     setTaskIdx(0);
+    setStartedWeek(false);
     setSeedOffset(0);
   }
 
@@ -342,6 +353,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setProgram(next);
     setWeek(1);
     setTaskIdx(0);
+    setStartedWeek(false);
   }
 
   function regenerateWeek() {
@@ -476,6 +488,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             onChange={(e) => {
               setWeek(Number(e.target.value));
               setTaskIdx(0);
+              setStartedWeek(false);
             }}
             className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 shadow-sm"
           >
@@ -511,6 +524,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   setStreak(0);
                   setRecordBadge(null);
                   setTaskIdx(0);
+                  setStartedWeek(false);
                 }}
                 className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                   locked
@@ -532,8 +546,31 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         </div>
       </div>
 
-      {/* Original Copyright-Free Mini Lesson Cards */}
-      {!isWeekLocked && <WeeklyLessonCards lesson={lesson} />}
+      {/* Step 1: Lesson / Briefing first, then Start Quiz button (timer starts only after Start!) */}
+      {!isWeekLocked && !startedWeek && (
+        <div className="space-y-4">
+          <WeeklyLessonCards lesson={lesson} onStartTasks={startWeekTasks} />
+          <div className="flex flex-col items-center justify-between gap-3 rounded-3xl border-2 border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5 sm:flex-row">
+            <div className="text-center sm:text-left">
+              <p className="text-sm sm:text-base font-extrabold text-slate-900">
+                Hazırsan {week}. Hafta Yarışmasını Başlat!
+              </p>
+              <p className="text-xs text-slate-600">
+                Süre ve hız puanı ancak <strong>Haftaya Başla</strong> butonuna bastığında çalışmaya başlar.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={startWeekTasks}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-7 py-4 text-base font-extrabold text-white shadow-lg shadow-emerald-500/25 hover:brightness-105 active:scale-95 transition"
+            >
+              <Sparkles className="h-5 w-5" />
+              Yarışmaya Başla ({TASKS_PER_WEEK} Görev)
+              <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Locked Week Card OR Active Task Card */}
       {isWeekLocked ? (
@@ -552,13 +589,14 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             onClick={() => {
               setWeek(weekAccess.maxUnlockedWeek);
               setTaskIdx(0);
+              setStartedWeek(false);
             }}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700"
           >
             {weekAccess.maxUnlockedWeek}. Haftaya Dön
           </button>
         </div>
-      ) : (
+      ) : startedWeek ? (
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -585,6 +623,12 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 Konuyu Öğren
               </button>
             )}
+            <button
+              onClick={() => setStartedWeek(false)}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100"
+            >
+              Ders Kartları
+            </button>
             <button
               onClick={() => setShowHint((v) => !v)}
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
@@ -905,7 +949,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
       </div>
-      )}
+      ) : null}
 
       {/* Weekly Leaderboard (Kahoot-style competition) */}
       <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} />
