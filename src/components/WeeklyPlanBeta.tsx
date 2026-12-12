@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
 import {
   TASKS_PER_WEEK,
   TOTAL_WEEKS,
@@ -25,6 +26,7 @@ import {
   generateWeeklyPlan,
   getDifficultyMeta,
 } from "@/lib/proceduralEngine";
+import { getWeeklyLesson } from "@/lib/weeklyLessons";
 
 const BETA_STORAGE_KEY = "rk_weekly_beta_v1";
 
@@ -87,6 +89,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   );
   const task = tasks[taskIdx] || tasks[0];
   const diff = getDifficultyMeta(week);
+  const lesson = useMemo(() => getWeeklyLesson(track, week), [track, week]);
 
   const weekDone = progress[track][String(week)] || [];
   const allWeekDone = weekDone.length >= tasks.length;
@@ -280,6 +283,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           );
         })}
       </div>
+
+      {/* Original Copyright-Free Mini Lesson Cards */}
+      <WeeklyLessonCards lesson={lesson} />
 
       {/* Active Task Card */}
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
