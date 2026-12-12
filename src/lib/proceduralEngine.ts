@@ -364,10 +364,18 @@ const DAILY_ORDER_BANK = [
   { p: "Yağmurda çıkarken ÖNCE hangisine bakarız?", a: "Hava durumu", opts: ["Hava durumu", "Su birikintisi", "Eve dön"] },
   { p: "Robotu çalıştırmadan ÖNCE hangisi gerekir?", a: "Pil / Enerji", opts: ["Pil / Enerji", "Alkışla", "Kutuya kaldır"] },
   { p: "Ellerimizi yıkarken ÖNCE hangisi yapılır?", a: "Musluğu aç", opts: ["Musluğu aç", "Kurula", "Çık"] },
+  { p: "Pasta yaparken EN SON hangisi yapılır?", a: "Süsle ve dilimle", opts: ["Unu ekle", "Hamuru karıştır", "Süsle ve dilimle"] },
+  { p: "Kitap okurken ÖNCE hangisini yaparız?", a: "Kapağı aç", opts: ["Kapağı aç", "Sayfayı kapat", "Rafa koy"] },
+  { p: "Yatmadan ÖNCE hangisini yaparız?", a: "Pijamayı giy", opts: ["Pijamayı giy", "Okula git", "Kahvaltı yap"] },
+  { p: "Meyve yemeden ÖNCE hangisini yaparız?", a: "Yıka", opts: ["Yıka", "Çöpü at", "Tabağı kaldır"] },
+  { p: "Uçurtma uçurmadan ÖNCE ne gerekir?", a: "Rüzgâr kontrolü", opts: ["Rüzgâr kontrolü", "Eve dönmek", "Uykuya dalmak"] },
+  { p: "Okula gitmeden ÖNCE hangisini hazırlarız?", a: "Okul çantası", opts: ["Okul çantası", "Akşam yemeği", "Gece lambası"] },
+  { p: "Puzzle çözerken ÖNCE hangisi yapılır?", a: "Kutuyu açıp dök", opts: ["Kutuyu açıp dök", "Çerçevele", "Duvara as"] },
+  { p: "Çay demlerken ÖNCE ne yapılır?", a: "Suyu ısıt", opts: ["Suyu ısıt", "Bardağa doldur", "İç"] },
 ];
 
 function genDailyOrder(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = DAILY_ORDER_BANK[randInt(rng, 0, DAILY_ORDER_BANK.length - 1)];
+  const q = DAILY_ORDER_BANK[(tier * 5 + index + randInt(rng, 0, DAILY_ORDER_BANK.length - 1)) % DAILY_ORDER_BANK.length];
   return {
     id,
     week: tier,
@@ -394,10 +402,18 @@ const SORTING_BANK = [
   { item: "🌲 Ağaç", a: "Canlı", opts: ["Canlı", "Cansız"] },
   { item: "🤖 Robot", a: "Cansız", opts: ["Canlı", "Cansız"] },
   { item: "🎸 Gitar", a: "Müzik", opts: ["Müzik", "Yiyecek"] },
+  { item: "🥕 Havuç", a: "Sebze", opts: ["Sebze", "Meyve"] },
+  { item: "⛵ Gemi", a: "Denizde gider", opts: ["Denizde gider", "Havada gider"] },
+  { item: "🔥 Ateş", a: "Sıcak", opts: ["Sıcak", "Soğuk"] },
+  { item: "🦋 Kelebek", a: "Uçar", opts: ["Uçar", "Yüzer"] },
+  { item: "📚 Kitap", a: "Okul eşyası", opts: ["Okul eşyası", "Yiyecek"] },
+  { item: "🐶 Köpek", a: "Canlı", opts: ["Canlı", "Cansız"] },
+  { item: "💻 Bilgisayar", a: "Teknolojik", opts: ["Teknolojik", "Doğal"] },
+  { item: "🍓 Çilek", a: "Meyve", opts: ["Meyve", "Giysi"] },
 ];
 
 function genSorting(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = SORTING_BANK[randInt(rng, 0, SORTING_BANK.length - 1)];
+  const q = SORTING_BANK[(tier * 7 + index + randInt(rng, 0, SORTING_BANK.length - 1)) % SORTING_BANK.length];
   return {
     id,
     week: tier,
@@ -421,10 +437,14 @@ const ROBOT_PARTS_BANK = [
   { p: "Robotun ses çıkarmasını sağlayan parça?", a: "Hoparlör / Buzzer", opts: ["Hoparlör / Buzzer", "Kablo", "Tekerlek"] },
   { p: "Robotun karar veren beyni hangisidir?", a: "Kart (İşlemci)", opts: ["Kart (İşlemci)", "LED Işık", "Pil"] },
   { p: "Robotun karanlıkta ışık yakmasını sağlayan parça?", a: "LED", opts: ["LED", "Motor", "Düğme"] },
+  { p: "Robotun düğmeye basıldığını anlayan parçası?", a: "Buton", opts: ["Buton", "Pil", "Tekerlek"] },
+  { p: "Elektriği bir parçadan diğerine taşıyan şey?", a: "Kablo", opts: ["Kablo", "Boya", "Tekerlek"] },
+  { p: "Robotun yüzünü / yazıyı gösteren parça?", a: "Ekran", opts: ["Ekran", "Pil", "Motor"] },
+  { p: "Robotun sesimizi duymasını sağlayan parça?", a: "Mikrofon", opts: ["Mikrofon", "LED", "Tekerlek"] },
 ];
 
 function genRobotPart(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = ROBOT_PARTS_BANK[randInt(rng, 0, ROBOT_PARTS_BANK.length - 1)];
+  const q = ROBOT_PARTS_BANK[(tier * 3 + index + randInt(rng, 0, ROBOT_PARTS_BANK.length - 1)) % ROBOT_PARTS_BANK.length];
   return {
     id,
     week: tier,
@@ -759,7 +779,7 @@ function genIfElse(rng: () => number, tier: number, index: number, id: string): 
 
 const PRIMARY_QUIZ_BANK = [
   { p: "Bir hatayı (bug) bulup düzeltmeye ne denir?", a: "Hata Ayıklama", opts: ["Hata Ayıklama", "Kopyalama", "Silme"] },
-  { p: "Bilgisayarların anladığı temel sayı sistemi hangisidir?", a: "İkili (0 ve 1)", opts: ["İkili (0 ve 1)", "Roma rakamları", "Onaltılık sadece"] },
+  { p: "Bilgisayarların anladığı temel sayı sistemi hangisidir?", a: "İkili (0 ve 1)", opts: ["İkili (0 ve 1)", "Roma rakamları", "Sadece harf"] },
   { p: "Aynı komutu tekrar tekrar çalıştıran yapıya ne denir?", a: "Döngü", opts: ["Döngü", "Klasör", "Ekran"] },
   { p: "Ortamın ışığını ölçen devre elemanı hangisidir?", a: "LDR (Işık Sensörü)", opts: ["LDR (Işık Sensörü)", "Buzzer", "LED"] },
   { p: "Engellere olan uzaklığı ölçen sensör hangisidir?", a: "Mesafe Sensörü", opts: ["Mesafe Sensörü", "Buton", "Servo"] },
@@ -767,10 +787,17 @@ const PRIMARY_QUIZ_BANK = [
   { p: "LED'in aşırı akımdan yanmaması için ne bağlanır?", a: "Direnç", opts: ["Direnç", "Anten", "Hoparlör"] },
   { p: "Bir değeri hafızada saklayan etiketli alana ne denir?", a: "Değişken", opts: ["Değişken", "Pil", "Yazıcı"] },
   { p: "Belirli bir açıya dönebilen küçük motor hangisidir?", a: "Servo Motor", opts: ["Servo Motor", "Ekran", "Buzzer"] },
+  { p: "Bir problemin adım adım çözüm planına ne denir?", a: "Algoritma", opts: ["Algoritma", "Ekran", "Batarya"] },
+  { p: "Bilgisayarda ekrana dokunulan/tıklanan nokta nasıl gösterilir?", a: "Koordinat (x, y)", opts: ["Koordinat (x, y)", "Sadece renk", "Ses tonu"] },
+  { p: "Akımı sadece tek yönde geçiren ışıklı eleman hangisidir?", a: "LED", opts: ["LED", "Pil", "Anahtar"] },
+  { p: "Devreyi açıp kapamaya yarayan parça hangisidir?", a: "Buton / Anahtar", opts: ["Buton / Anahtar", "Ekran", "Sensör"] },
+  { p: "Havadaki ısıyı ölçen sensör hangisidir?", a: "Sıcaklık Sensörü", opts: ["Sıcaklık Sensörü", "Tekerlek", "Kablo"] },
+  { p: "Birden fazla komutu tek çatı altında toplamaya ne denir?", a: "Fonksiyon", opts: ["Fonksiyon", "Klavye", "Pil"] },
+  { p: "8 bitlik veri grubuna bilgisayar biliminde ne denir?", a: "Byte", opts: ["Byte", "Volt", "Watt"] },
 ];
 
 function genPrimaryQuiz(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = PRIMARY_QUIZ_BANK[randInt(rng, 0, PRIMARY_QUIZ_BANK.length - 1)];
+  const q = PRIMARY_QUIZ_BANK[(tier * 5 + index + randInt(rng, 0, PRIMARY_QUIZ_BANK.length - 1)) % PRIMARY_QUIZ_BANK.length];
   return {
     id,
     week: tier,
@@ -790,11 +817,17 @@ const PRIMARY_DEBUG_BANK = [
   { p: "LED hiç yanmıyor. En olası hata nedir?", a: "LED ters bağlandı", opts: ["LED ters bağlandı", "Ekran parlaklığı", "Fare kablosu"] },
   { p: "Robot sürekli duvara çarpıyor. Hangi parça kontrol edilmeli?", a: "Mesafe sensörü", opts: ["Mesafe sensörü", "Ses hoparlörü", "Saat ayarı"] },
   { p: "Döngü hiç durmadan sonsuza kadar çalışıyor. Sebebi?", a: "Çıkış koşulu yok", opts: ["Çıkış koşulu yok", "Pil dolu", "Ekran kapalı"] },
-  { p: "Değişken hep 0 kalıyor. Ne unutulmuş olabilir?", a: "Değer güncelleme", opts: ["Değer güncelleme", "Klavye ışığı", "Wallpaper"] },
+  { p: "Değişken hep 0 kalıyor. Ne unutulmuş olabilir?", a: "Değer güncelleme", opts: ["Değer güncelleme", "Klavye ışığı", "Arka plan resmi"] },
+  { p: "Buzzer bağlandı ama hiç ses çıkmıyor. İlk kontrol?", a: "Kablo & pin bağlantısı", opts: ["Kablo & pin bağlantısı", "Yazı tipi", "Duvar kâğıdı"] },
+  { p: "Robot sola döneceğine sağa dönüyor. Nerede hata var?", a: "Dönüş komutu ters", opts: ["Dönüş komutu ters", "Pil rengi", "Ekran boyutu"] },
+  { p: "Servo motor titriyor ama dönmüyor. Olası neden?", a: "Yetersiz güç / pil", opts: ["Yetersiz güç / pil", "Kısayol tuşu", "Ses ayarı"] },
+  { p: "Işık sensörü gündüz bile karanlık okuyor. Ne yapmalı?", a: "Eşik değerini ayarlamak", opts: ["Eşik değerini ayarlamak", "Ekranı büyütmek", "Yazıcı bağlamak"] },
+  { p: "Program çalışırken hiç tepki vermiyor. İlk bakılacak?", a: "Başlatma koşulu", opts: ["Başlatma koşulu", "Masaüstü simgesi", "Kutu rengi"] },
+  { p: "Oyunda puan 1 yerine 2 artıyor. Hata nerededir?", a: "Artış miktarı yanlış", opts: ["Artış miktarı yanlış", "Ekran çözünürlüğü", "Pil doluluğu"] },
 ];
 
 function genPrimaryDebug(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = PRIMARY_DEBUG_BANK[randInt(rng, 0, PRIMARY_DEBUG_BANK.length - 1)];
+  const q = PRIMARY_DEBUG_BANK[(tier * 3 + index + randInt(rng, 0, PRIMARY_DEBUG_BANK.length - 1)) % PRIMARY_DEBUG_BANK.length];
   return {
     id,
     week: tier,
@@ -814,10 +847,13 @@ const FLOW_ORDER_BANK = [
   { p: "Bir program geliştirirken İLK adım hangisidir?", a: "Problemi anla", opts: ["Problemi anla", "Kodu yayınla", "Sunumu bitir"] },
   { p: "Koşullu kontrol (Eğer-İse) yapmadan önce ne gerekir?", a: "Veriyi / sensörü oku", opts: ["Veriyi / sensörü oku", "Bilgisayarı kapat", "Rengi değiştir"] },
   { p: "Algoritma yazdıktan sonra hatayı bulmak için ne yapılır?", a: "Test et & dene", opts: ["Test et & dene", "Hiç bakma", "Dosyayı sil"] },
+  { p: "Robotun engel algılayıp durması için İLK hangi parça çalışır?", a: "Mesafe sensörü okur", opts: ["Mesafe sensörü okur", "Buzzer çalar", "Tekerlek durur"] },
+  { p: "Döngü kullanırken EN SON ne kontrol edilir?", a: "Döngünün bittiği", opts: ["Döngünün bittiği", "Renk seçimi", "Yazı boyutu"] },
+  { p: "Bir devreyi test etmeden ÖNCE ne yapılmalıdır?", a: "Bağlantıları kontrol et", opts: ["Bağlantıları kontrol et", "Kutuyu at", "Işığı kapat"] },
 ];
 
 function genFlowQuestion(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
-  const q = FLOW_ORDER_BANK[randInt(rng, 0, FLOW_ORDER_BANK.length - 1)];
+  const q = FLOW_ORDER_BANK[(tier * 2 + index + randInt(rng, 0, FLOW_ORDER_BANK.length - 1)) % FLOW_ORDER_BANK.length];
   return {
     id,
     week: tier,
@@ -880,11 +916,19 @@ export function generateWeeklyPlan(
   const tasks: GeneratedTask[] = [];
   const seenKeys = new Set<string>();
 
+  // Pass a non-repeating rotation index into banks while keeping difficulty tier smooth
+  const taskOffset = (week - 1) * TASKS_PER_WEEK;
+
   for (let i = 0; i < TASKS_PER_WEEK; i++) {
     const gen = shuffledGens[i % shuffledGens.length];
-    let task: GeneratedTask = gen(rng, tier, i, `${track}-w${week}-t${totalWeeks}-${i}-${seedOffset}`);
+    let task: GeneratedTask = gen(
+      rng,
+      tier,
+      taskOffset + i,
+      `${track}-w${week}-t${totalWeeks}-${i}-${seedOffset}`
+    );
     let attempts = 0;
-    while (attempts < 12) {
+    while (attempts < 16) {
       const key =
         task.kind === "choice"
           ? `${task.categoryLabel}|${task.prompt}|${(task.visualItems || []).join(",")}|${(task.visualCode || []).join(";")}`
@@ -892,13 +936,18 @@ export function generateWeeklyPlan(
             ? `bin|${task.target}`
             : task.kind === "coord"
               ? `coord|${task.gridSize}|${task.targetX},${task.targetY}`
-              : `mem|${i}`;
+              : `mem|${task.cards.map((c) => c.face).sort().join("")}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
         break;
       }
       attempts++;
-      task = gen(rng, tier, i, `${track}-w${week}-t${totalWeeks}-${i}-${seedOffset}-r${attempts}`);
+      task = gen(
+        rng,
+        tier,
+        taskOffset + i + attempts * 7,
+        `${track}-w${week}-t${totalWeeks}-${i}-${seedOffset}-r${attempts}`
+      );
     }
     tasks.push(task);
   }
