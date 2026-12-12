@@ -2,11 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, GraduationCap, Menu, Puzzle, X } from "lucide-react";
+import { Bot, CalendarDays, GraduationCap, Menu, Puzzle, X } from "lucide-react";
 import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
 
 const navItems = [
+  {
+    href: "/haftalik-plan",
+    label: "Haftalık Plan",
+    badge: "37 Hf",
+    icon: CalendarDays,
+    activeClass: "bg-indigo-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700",
+    badgeActive: "bg-white/25 text-white",
+    badgeIdle: "bg-indigo-100 text-indigo-700",
+  },
   {
     href: "/okul-oncesi",
     label: "Okul Öncesi",

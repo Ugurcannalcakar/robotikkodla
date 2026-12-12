@@ -7,8 +7,10 @@ import {
   PlatformData,
   StudentAccount,
   TeacherAccount,
+  getActiveStudent,
   loadPlatformData,
   savePlatformData,
+  setActiveStudent,
 } from "@/lib/platformStore";
 
 export function TeacherPortal() {
@@ -16,6 +18,7 @@ export function TeacherPortal() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
+    weeklyScores: [],
   });
   const [mode, setMode] = useState<"teacher" | "student">("teacher");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -43,6 +46,8 @@ export function TeacherPortal() {
 
   useEffect(() => {
     setData(loadPlatformData());
+    const active = getActiveStudent();
+    if (active) setCurrentStudent(active);
   }, []);
 
   const persist = (next: PlatformData) => {
@@ -128,6 +133,7 @@ export function TeacherPortal() {
       return;
     }
     setCurrentStudent(found);
+    setActiveStudent(found);
     setMsg("");
   };
 
@@ -224,13 +230,21 @@ export function TeacherPortal() {
               <h2 className="text-xl font-extrabold text-emerald-950">Hoş geldin, {currentStudent.name}!</h2>
               <p className="text-sm text-emerald-800">{currentStudent.className} • {currentStudent.level} • ⭐ {currentStudent.stars} Yıldız</p>
             </div>
-            <button onClick={() => setCurrentStudent(null)} className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-700 border border-slate-200">
+            <button onClick={() => { setCurrentStudent(null); setActiveStudent(null); }} className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-700 border border-slate-200">
               <LogOut className="h-3.5 w-3.5" /> Çıkış
             </button>
           </div>
-          <Link href={levelHref(currentStudent.level)} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
-            {currentStudent.level} Eğitimlerine Git <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : "ilkokul"}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700"
+            >
+              Haftalık Plan &amp; Puan Topla <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href={levelHref(currentStudent.level)} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
+              {currentStudent.level} Oyunları <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       )}
 

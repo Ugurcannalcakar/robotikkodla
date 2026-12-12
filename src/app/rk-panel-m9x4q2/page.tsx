@@ -32,6 +32,7 @@ export default function PrivateAdminPage() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
+    weeklyScores: [],
   });
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"teachers" | "students">("teachers");

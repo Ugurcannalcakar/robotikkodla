@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Bot,
+  CalendarDays,
   CheckCircle2,
   Gamepad2,
   GraduationCap,
@@ -12,6 +13,7 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
+import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 
 const tiers = [
   {
@@ -122,11 +124,19 @@ export default function HomePage() {
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <Link
+              href="/haftalik-plan"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+            >
+              <CalendarDays className="h-5 w-5" />
+              Haftalık Plan (37 Hafta)
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
               href="/okul-oncesi"
               className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
             >
               <Puzzle className="h-5 w-5" />
-              Okul Öncesi Başla
+              Okul Öncesi
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -134,15 +144,8 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
             >
               <Bot className="h-5 w-5" />
-              İlkokul Başla
+              İlkokul
               <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/ogretmen-paneli"
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-white px-6 py-3.5 text-base font-bold text-slate-800 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50/50"
-            >
-              <GraduationCap className="h-5 w-5 text-indigo-600" />
-              Öğretmen & Öğrenci Girişi
             </Link>
           </div>
 
@@ -269,6 +272,13 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Weekly Leaderboard (Kahoot-style competition) */}
+      <section className="bg-white py-10 sm:py-14">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <WeeklyLeaderboard week={1} showCta />
         </div>
       </section>
 

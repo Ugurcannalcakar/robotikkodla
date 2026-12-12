@@ -1,4 +1,5 @@
-// Shared client-side store for Teacher, Student & Admin panels (ready to swap with Supabase later)
+// Shared client-side store for Teacher, Student, Weekly Scores & Admin panels
+// (ready to swap with Supabase Auth + Postgres later)
 
 export interface TeacherAccount {
   id: string;
@@ -27,21 +28,83 @@ export interface SummerSchoolConfig {
   defaultWeeks: number; // 3..8
 }
 
+export interface WeeklyScoreEntry {
+  studentId: string;
+  name: string;
+  className: string;
+  level: "Okul Öncesi" | "İlkokul" | "Ortaokul" | "Lise";
+  week: number;
+  points: number;
+  completedCount: number;
+  totalTimeMs: number;
+  updatedAt: string;
+}
+
 export interface PlatformData {
   teachers: TeacherAccount[];
   students: StudentAccount[];
   summerSchool: SummerSchoolConfig;
+  weeklyScores: WeeklyScoreEntry[];
 }
 
 const STORE_KEY = "rk_platform_store_v1";
+const ACTIVE_STUDENT_KEY = "rk_active_student_v1";
 
 const DEFAULT_SUMMER_SCHOOL: SummerSchoolConfig = {
   enabled: false,
   defaultWeeks: 4,
 };
 
+const DEFAULT_SCORES: WeeklyScoreEntry[] = [
+  {
+    studentId: "s-demo-2",
+    name: "Kerem Kaya",
+    className: "3-A",
+    level: "İlkokul",
+    week: 1,
+    points: 4680,
+    completedCount: 5,
+    totalTimeMs: 18400,
+    updatedAt: "2026-12-13",
+  },
+  {
+    studentId: "s-demo-1",
+    name: "Elif Demir",
+    className: "Anasınıfı A",
+    level: "Okul Öncesi",
+    week: 1,
+    points: 4320,
+    completedCount: 5,
+    totalTimeMs: 24100,
+    updatedAt: "2026-12-13",
+  },
+  {
+    studentId: "s-demo-3",
+    name: "Zeynep Aydın",
+    className: "2-B",
+    level: "İlkokul",
+    week: 1,
+    points: 3890,
+    completedCount: 4,
+    totalTimeMs: 19600,
+    updatedAt: "2026-12-13",
+  },
+  {
+    studentId: "s-demo-4",
+    name: "Mert Yılmaz",
+    className: "4-A",
+    level: "İlkokul",
+    week: 1,
+    points: 3150,
+    completedCount: 4,
+    totalTimeMs: 27200,
+    updatedAt: "2026-12-13",
+  },
+];
+
 const DEFAULT_DATA: PlatformData = {
   summerSchool: DEFAULT_SUMMER_SCHOOL,
+  weeklyScores: DEFAULT_SCORES,
   teachers: [
     {
       id: "t-demo",
@@ -91,6 +154,9 @@ export function loadPlatformData(): PlatformData {
     return {
       teachers: Array.isArray(parsed.teachers) ? parsed.teachers : DEFAULT_DATA.teachers,
       students: Array.isArray(parsed.students) ? parsed.students : DEFAULT_DATA.students,
+      weeklyScores: Array.isArray(parsed.weeklyScores)
+        ? parsed.weeklyScores
+        : DEFAULT_SCORES,
       summerSchool:
         parsed.summerSchool && typeof parsed.summerSchool.enabled === "boolean"
           ? {
@@ -114,4 +180,93 @@ export function savePlatformData(data: PlatformData) {
   } catch {
     // ignore storage errors
   }
+}
+
+export function getActiveStudent(): StudentAccount | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(ACTIVE_STUDENT_KEY);
+    return raw ? (JSON.parse(raw) as StudentAccount) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveStudent(student: StudentAccount | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (student) {
+      localStorage.setItem(ACTIVE_STUDENT_KEY, JSON.stringify(student));
+    } else {
+      localStorage.removeItem(ACTIVE_STUDENT_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Kahoot-style speed + accuracy + streak scoring formula
+export function calculateKahootPoints(
+  elapsedMs: number,
+  wrongAttempts: number,
+  streak: number
+): { points: number; speedBonus: number; streakBonus: number; seconds: number } {
+  const seconds = Math.max(0.5, Math.min(60, elapsedMs / 1000));
+  const speedRatio = Math.max(0, 1 - seconds / 20); // decays linearly over 20s
+  const speedBonus = Math.round(speedRatio * 500);
+  const penalty = Math.min(300, wrongAttempts * 100);
+  const streakBonus = wrongAttempts === 0 ? Math.min(250, Math.max(0, streak - 1) * 50) : 0;
+  const points = Math.max(200, 500 + speedBonus - penalty + streakBonus);
+  return { points, speedBonus, streakBonus, seconds: Number(seconds.toFixed(1)) };
+}
+
+export function recordWeeklyScore(params: {
+  student: StudentAccount;
+  week: number;
+  pointsEarned: number;
+  elapsedMs: number;
+}): PlatformData {
+  const data = loadPlatformData();
+  const idx = data.weeklyScores.findIndex(
+    (s) => s.studentId === params.student.id && s.week === params.week
+  );
+  const today = new Date().toISOString().slice(0, 10);
+
+  let nextScores: WeeklyScoreEntry[];
+  if (idx >= 0) {
+    const existing = data.weeklyScores[idx];
+    nextScores = data.weeklyScores.map((s, i) =>
+      i === idx
+        ? {
+            ...existing,
+            name: params.student.name,
+            className: params.student.className,
+            level: params.student.level,
+            points: existing.points + params.pointsEarned,
+            completedCount: existing.completedCount + 1,
+            totalTimeMs: existing.totalTimeMs + Math.round(params.elapsedMs),
+            updatedAt: today,
+          }
+        : s
+    );
+  } else {
+    nextScores = [
+      ...data.weeklyScores,
+      {
+        studentId: params.student.id,
+        name: params.student.name,
+        className: params.student.className,
+        level: params.student.level,
+        week: params.week,
+        points: params.pointsEarned,
+        completedCount: 1,
+        totalTimeMs: Math.round(params.elapsedMs),
+        updatedAt: today,
+      },
+    ];
+  }
+
+  const nextData: PlatformData = { ...data, weeklyScores: nextScores };
+  savePlatformData(nextData);
+  return nextData;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -10,7 +10,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  FlaskConical,
   HelpCircle,
   Puzzle,
   RefreshCw,
@@ -19,12 +18,20 @@ import {
   Trophy,
   Volume2,
   X,
+  Zap,
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
 import { CATEGORY_LESSONS } from "@/lib/categoryLessons";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
-import { loadPlatformData } from "@/lib/platformStore";
+import {
+  StudentAccount,
+  calculateKahootPoints,
+  getActiveStudent,
+  loadPlatformData,
+  recordWeeklyScore,
+} from "@/lib/platformStore";
 import {
   TASKS_PER_WEEK,
   TOTAL_WEEKS,
@@ -76,6 +83,18 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   const [progress, setProgress] = useState<BetaProgress>({});
 
+  // Kahoot-style live scoring state
+  const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
+  const taskStartRef = useRef<number>(0);
+  const [wrongAttempts, setWrongAttempts] = useState<number>(0);
+  const [streak, setStreak] = useState<number>(0);
+  const [lastPoints, setLastPoints] = useState<{
+    points: number;
+    seconds: number;
+    streakBonus: number;
+  } | null>(null);
+  const [scoreRefresh, setScoreRefresh] = useState<number>(0);
+
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -85,6 +104,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       const store = loadPlatformData();
       setSummerEnabled(store.summerSchool.enabled);
       setSummerWeeks(store.summerSchool.defaultWeeks);
+      setActiveStudentState(getActiveStudent());
 
       const raw = localStorage.getItem(BETA_STORAGE_KEY);
       if (raw) setProgress(JSON.parse(raw) as BetaProgress);
@@ -119,12 +139,41 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setFlippedIds([]);
     setMatchedPairs([]);
     setMemoryLocked(false);
+    setWrongAttempts(0);
+    setLastPoints(null);
+    taskStartRef.current = Date.now();
     if (task.kind === "binary") {
       setBinaryState(task.bits.map(() => false));
     } else {
       setBinaryState([]);
     }
   }, [task.id, task.kind]);
+
+  function awardScoreAndMarkDone(idx: number) {
+    const alreadyDone = (progress[progressKey] || []).includes(idx);
+    const elapsedMs = Math.max(500, Date.now() - taskStartRef.current);
+    const nextStreak = wrongAttempts === 0 ? streak + 1 : 0;
+    setStreak(nextStreak);
+
+    if (!alreadyDone) {
+      const earned = calculateKahootPoints(elapsedMs, wrongAttempts, nextStreak);
+      setLastPoints({
+        points: earned.points,
+        seconds: earned.seconds,
+        streakBonus: earned.streakBonus,
+      });
+      if (activeStudent) {
+        recordWeeklyScore({
+          student: activeStudent,
+          week,
+          pointsEarned: earned.points,
+          elapsedMs,
+        });
+        setScoreRefresh((r) => r + 1);
+      }
+    }
+    markTaskDone(idx);
+  }
 
   function markTaskDone(idx: number) {
     setProgress((prev) => {
@@ -144,38 +193,42 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   }
 
   function handleChoice(value: string) {
-    if (task.kind !== "choice") return;
+    if (task.kind !== "choice" || status === "right") return;
     setPickedValue(value);
     if (value === task.correctValue) {
       setStatus("right");
-      markTaskDone(taskIdx);
+      awardScoreAndMarkDone(taskIdx);
     } else {
       setStatus("wrong");
+      setWrongAttempts((w) => w + 1);
+      setStreak(0);
     }
   }
 
   function handleToggleBit(i: number) {
-    if (task.kind !== "binary") return;
+    if (task.kind !== "binary" || status === "right") return;
     const next = [...binaryState];
     next[i] = !next[i];
     setBinaryState(next);
     const sum = next.reduce((acc, on, idx) => acc + (on ? task.bits[idx] : 0), 0);
     if (sum === task.target) {
       setStatus("right");
-      markTaskDone(taskIdx);
+      awardScoreAndMarkDone(taskIdx);
     } else {
       setStatus("idle");
     }
   }
 
   function handleCoordTap(x: number, y: number) {
-    if (task.kind !== "coord") return;
+    if (task.kind !== "coord" || status === "right") return;
     setCoordPick({ x, y });
     if (x === task.targetX && y === task.targetY) {
       setStatus("right");
-      markTaskDone(taskIdx);
+      awardScoreAndMarkDone(taskIdx);
     } else {
       setStatus("wrong");
+      setWrongAttempts((w) => w + 1);
+      setStreak(0);
     }
   }
 
@@ -198,7 +251,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         const totalPairs = task.cards.length / 2;
         if (nextMatched.length >= totalPairs) {
           setStatus("right");
-          markTaskDone(taskIdx);
+          awardScoreAndMarkDone(taskIdx);
         }
       } else {
         setMemoryLocked(true);
@@ -244,11 +297,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   return (
     <div className="space-y-6">
-      {/* Beta Info Banner */}
+      {/* Plan Info Banner */}
       <div className="flex flex-col gap-3 rounded-3xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-sky-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
-            <FlaskConical className="h-3.5 w-3.5" />
+            <Zap className="h-3.5 w-3.5 text-amber-300" />
             {program === "summer"
               ? `Yaz Okulu Modu • ${totalWeeks} Hafta`
               : `MEB Uyumlu • ${TOTAL_WEEKS} Haftalık Plan`}
@@ -257,17 +310,25 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             Haftalık Karma Plan ({totalWeeks} Hafta × {TASKS_PER_WEEK} Görev)
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-600">
-            Eşleştirme dahil genişletilmiş kategori havuzuyla tekrar azaltıldı. Zorluk 1. haftadan {totalWeeks}. haftaya kadar kademeli artar.
+            Hızlı ve doğru cevaplar daha çok puan kazandırır! Her hafta 24 farklı görev ve konu anlatım kartları seni bekliyor.
           </p>
         </div>
 
-        <Link
-          href={track === "okul-oncesi" ? "/okul-oncesi" : "/ilkokul"}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Eski Görünüme Dön
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {activeStudent ? (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800">
+              <CheckCircle2 className="h-4 w-4" />
+              {activeStudent.name} (Puanlar Kaydediliyor)
+            </span>
+          ) : (
+            <Link
+              href="/ogretmen-paneli"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-600 transition"
+            >
+              Puan İçin Giriş Yap
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Track Switcher + Summer School Toggle (when enabled from admin) + Engine Test */}
@@ -678,18 +739,39 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           <FeedbackBanner status="wrong" message="Yanlış! Tekrar deneyelim." />
         )}
         {status === "right" && (
-          <FeedbackBanner
-            status="right"
-            message={task.explanation}
-            onNext={goNextTask}
-            nextLabel={
-              taskIdx < tasks.length - 1
-                ? "Sonraki Görev"
-                : week < totalWeeks
-                  ? `${week + 1}. Haftaya Geç`
-                  : "Tamamlandı!"
-            }
-          />
+          <div className="space-y-2.5">
+            {lastPoints && (
+              <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-amber-900">
+                <Zap className="h-4 w-4 text-amber-500" />
+                <span>+{lastPoints.points} Puan!</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                  {lastPoints.seconds} sn
+                </span>
+                {lastPoints.streakBonus > 0 && (
+                  <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                    Seri +{lastPoints.streakBonus}
+                  </span>
+                )}
+                {!activeStudent && (
+                  <Link href="/ogretmen-paneli" className="underline text-indigo-700">
+                    Tabloya kaydetmek için giriş yap
+                  </Link>
+                )}
+              </div>
+            )}
+            <FeedbackBanner
+              status="right"
+              message={task.explanation}
+              onNext={goNextTask}
+              nextLabel={
+                taskIdx < tasks.length - 1
+                  ? "Sonraki Görev"
+                  : week < totalWeeks
+                    ? `${week + 1}. Haftaya Geç`
+                    : "Tamamlandı!"
+              }
+            />
+          </div>
         )}
 
         {allWeekDone && (
@@ -724,9 +806,12 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         )}
       </div>
 
+      {/* Weekly Leaderboard (Kahoot-style competition) */}
+      <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} />
+
       <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
         <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-        Bu deneme sayfası mevcut oyunlardan bağımsızdır. Yaz Okulu modülü gizli yönetim panelinden açılıp kapatılabilir.
+        Kayıtlı öğrenciler hızlı ve doğru cevaplarla puan toplayarak Haftanın En İyileri tablosunda yarışır.
       </div>
 
       {/* Category Mini-Lesson Popup Modal */}
