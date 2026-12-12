@@ -458,18 +458,16 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     { gate: "NOR", title: "Sıfır Alarmı", goal: "Sadece A=0 VE B=0 iken çıkış 1 olsun.", hint: "OR kapısının tam tersi: NOR." },
   ];
 
-  const startGate = (week - 1) % gateSpecs.length;
-  const logics: LogicMission[] = [0, 1, 2].map((i) => {
-    const g = gateSpecs[(startGate + i) % gateSpecs.length];
-    return {
+  const logics: LogicMission[] = shuffle(gateSpecs)
+    .slice(0, 3)
+    .map((g, i) => ({
       id: `l-${week}-${i}`,
       week,
       title: `${week}. Hafta • ${g.title}`,
       goal: g.goal,
       targetGate: g.gate,
       hint: g.hint,
-    };
-  });
+    }));
 
   const debugs: DebugChallenge[] = shuffle(DEBUG_BANK)
     .slice(0, 3)

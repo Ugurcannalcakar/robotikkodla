@@ -351,12 +351,25 @@ export function OrtaokulLabHub() {
 
   const weekDoneCount = doneIds.filter((id) => id.includes(`-${week}-`)).length;
 
-  const renderNextButton = (currentMod: LabModule, isLastInMod: boolean, onNextInMod: () => void) => {
+  const renderNextButton = (
+    currentMod: LabModule,
+    isLastInMod: boolean,
+    isCurrentDone: boolean,
+    onNextInMod: () => void
+  ) => {
+    if (!isCurrentDone) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
+          <Lock className="h-3.5 w-3.5" />
+          Önce bu görevi tamamla
+        </span>
+      );
+    }
     if (!isLastInMod) {
       return (
         <button
           onClick={onNextInMod}
-          className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700"
+          className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-indigo-700"
         >
           Sonraki <ArrowRight className="h-3.5 w-3.5" />
         </button>
@@ -570,7 +583,7 @@ export function OrtaokulLabHub() {
 
                 {sMission.sensor === "distance" && (
                   <div className="rounded-2xl border-2 border-slate-200 bg-slate-950 p-4">
-                    <svg viewBox="0 0 360 150" className="w-full h-36 sm:h-44">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
                       <rect x="0" y="112" width="360" height="38" fill="#1E293B" />
                       <line x1="0" y1="130" x2="360" y2="130" stroke="#475569" strokeWidth="3" strokeDasharray="16 14" />
                       <g transform="translate(24, 58)">
@@ -599,7 +612,7 @@ export function OrtaokulLabHub() {
 
                 {sMission.sensor === "light" && (
                   <div className="rounded-2xl border-2 border-slate-200 overflow-hidden">
-                    <svg viewBox="0 0 360 150" className="w-full h-36 sm:h-44">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
                       <rect x="0" y="0" width="360" height="150" fill={sensorVal <= sMission.threshold ? "#0F172A" : sensorVal < 600 ? "#38BDF8" : "#0284C7"} />
                       <rect x="0" y="118" width="360" height="32" fill={sensorVal <= sMission.threshold ? "#1E293B" : "#15803D"} />
                       <circle cx="75" cy="46" r={sensorVal <= sMission.threshold ? 18 : 24} fill={sensorVal <= sMission.threshold ? "#E2E8F0" : "#FACC15"} />
@@ -616,7 +629,7 @@ export function OrtaokulLabHub() {
 
                 {sMission.sensor === "temp" && (
                   <div className="rounded-2xl border-2 border-slate-200 bg-slate-950 p-4">
-                    <svg viewBox="0 0 360 150" className="w-full h-36 sm:h-44">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
                       <rect x="74" y="22" width="22" height="86" rx="11" fill="#1E293B" stroke="#94A3B8" strokeWidth="3" />
                       <rect x="79" y={28 + (1 - (sensorVal - 10) / 40) * 74} width="12" height={Math.max(8, ((sensorVal - 10) / 40) * 74)} rx="6" fill={sActive ? "#EF4444" : "#38BDF8"} />
                       <circle cx="85" cy="112" r="16" fill={sActive ? "#EF4444" : "#38BDF8"} />
@@ -660,7 +673,7 @@ export function OrtaokulLabHub() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button onClick={() => { const p = Math.max(0, sensorIdx - 1); setSensorIdx(p); setSensorVal(weekData.sensors[p].initialVal); setSensorFeedback(null); }} disabled={sensorIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 <button onClick={() => { if (sActive) { completeMission(sMission.id); setSensorFeedback("✓ Sensör eşiği başarıyla tetiklendi (+100 Puan)."); } else { setSensorFeedback("Çıkış henüz aktif değil. Kaydırıcıyı eşik değere getir!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Doğrula</button>
-                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorFeedback(null); })}
+                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, doneIds.includes(sMission.id), () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorFeedback(null); })}
               </div>
             </>
           )}
@@ -709,7 +722,7 @@ export function OrtaokulLabHub() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button onClick={() => { setLogicIdx((i) => Math.max(0, i - 1)); setLogicFeedback(null); }} disabled={logicIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 <button onClick={() => { if (gate === lMission.targetGate) { completeMission(lMission.id); setLogicFeedback(`✓ Doğru kapı: ${gate} (+100 Puan)!`); } else { setLogicFeedback(`${gate} kapısı bu görevi sağlamıyor.`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Kontrol Et</button>
-                {renderNextButton("logic", logicIdx === weekData.logics.length - 1, () => { setLogicIdx((i) => i + 1); setLogicFeedback(null); })}
+                {renderNextButton("logic", logicIdx === weekData.logics.length - 1, doneIds.includes(lMission.id), () => { setLogicIdx((i) => i + 1); setLogicFeedback(null); })}
               </div>
             </>
           )}
@@ -745,7 +758,7 @@ export function OrtaokulLabHub() {
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                 <button onClick={() => { setDebugIdx((i) => Math.max(0, i - 1)); setPickedLine(null); }} disabled={debugIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                {renderNextButton("debug", debugIdx === weekData.debugs.length - 1, () => { setDebugIdx((i) => i + 1); setPickedLine(null); })}
+                {renderNextButton("debug", debugIdx === weekData.debugs.length - 1, doneIds.includes(dTask.id), () => { setDebugIdx((i) => i + 1); setPickedLine(null); })}
               </div>
             </>
           )}
@@ -789,7 +802,7 @@ export function OrtaokulLabHub() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button onClick={() => { setRobotIdx((i) => Math.max(0, i - 1)); setCmds([]); setRobotPos(null); setRobotFeedback(null); }} disabled={robotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 <button onClick={runRobot} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><Play className="h-3.5 w-3.5" /> Çalıştır</button>
-                {renderNextButton("robot", robotIdx === weekData.robots.length - 1, () => { setRobotIdx((i) => i + 1); setCmds([]); setRobotPos(null); setRobotFeedback(null); })}
+                {renderNextButton("robot", robotIdx === weekData.robots.length - 1, doneIds.includes(rTask.id), () => { setRobotIdx((i) => i + 1); setCmds([]); setRobotPos(null); setRobotFeedback(null); })}
               </div>
             </>
           )}
@@ -802,15 +815,50 @@ export function OrtaokulLabHub() {
                   <h2 className="text-lg font-extrabold text-slate-900">{eTask.title}</h2>
                   <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">{eTask.voltage}V Kaynak</span>
                 </div>
-                <div className="flex flex-col items-center justify-center rounded-2xl bg-slate-950 p-6 text-white space-y-2">
-                  <div className={`flex h-20 w-20 items-center justify-center rounded-full border-4 transition-all ${ledStatus === "burned" ? "border-rose-500 bg-rose-600/40" : ledStatus === "safe" ? "border-emerald-300 bg-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.9)]" : "border-slate-700 bg-slate-800"}`}>
-                    <span className="text-3xl">{ledStatus === "burned" ? "💥" : ledStatus === "safe" ? "💡" : "🔌"}</span>
+                <div className="rounded-2xl bg-slate-950 p-4 sm:p-5 text-white space-y-2">
+                  <svg viewBox="0 0 360 120" className="w-full h-32 sm:h-36">
+                    {/* Wires */}
+                    <path d="M 48 92 V 28 H 130" fill="none" stroke="#EF4444" strokeWidth="4" />
+                    <path d="M 210 28 H 284 V 44" fill="none" stroke={ledStatus === "safe" ? "#34D399" : ledStatus === "burned" ? "#F87171" : "#64748B"} strokeWidth="4" />
+                    <path d="M 284 82 V 92 H 48" fill="none" stroke="#38BDF8" strokeWidth="4" />
+                    {/* Battery */}
+                    <rect x="24" y="42" width="48" height="50" rx="8" fill="#1E293B" stroke="#94A3B8" strokeWidth="3" />
+                    <text x="48" y="68" textAnchor="middle" fill="#FACC15" fontSize="13" fontWeight="800" fontFamily="monospace">{eTask.voltage}V</text>
+                    <text x="48" y="84" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="700">PIL</text>
+                    {/* Resistor body */}
+                    <rect x="130" y="14" width="80" height="28" rx="6" fill="#D97706" stroke="#FDE68A" strokeWidth="2.5" />
+                    <rect x="144" y="14" width="7" height="28" fill="#7C2D12" />
+                    <rect x="160" y="14" width="7" height="28" fill="#EF4444" />
+                    <rect x="176" y="14" width="7" height="28" fill="#FACC15" />
+                    <text x="170" y="58" textAnchor="middle" fill="#FDE68A" fontSize="12" fontWeight="800" fontFamily="monospace">
+                      {resistor >= 1000 ? `${resistor / 1000}kΩ` : `${resistor}Ω`}
+                    </text>
+                    {/* LED */}
+                    <circle
+                      cx="284"
+                      cy="62"
+                      r="24"
+                      fill={ledStatus === "burned" ? "#7F1D1D" : ledStatus === "safe" ? "#34D399" : "#1E293B"}
+                      opacity={ledStatus === "safe" ? 0.35 : 0.9}
+                    />
+                    <circle
+                      cx="284"
+                      cy="62"
+                      r="16"
+                      fill={ledStatus === "burned" ? "#EF4444" : ledStatus === "safe" ? "#10B981" : "#334155"}
+                      stroke={ledStatus === "safe" ? "#A7F3D0" : "#64748B"}
+                      strokeWidth="3"
+                    />
+                    <text x="284" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
+                      {ledStatus === "burned" ? "!" : "LED"}
+                    </text>
+                  </svg>
+                  <div className="text-center">
+                    <p className="font-mono text-2xl font-extrabold text-cyan-300">{currentMa} mA</p>
+                    <p className={`text-xs font-bold ${ledStatus === "burned" ? "text-rose-400" : ledStatus === "safe" ? "text-emerald-400" : "text-slate-400"}`}>
+                      {ledStatus === "burned" ? "ÇOK YÜKSEK AKIM — LED YANDI!" : ledStatus === "safe" ? "MÜKEMMEL — GÜVENLİ PARLAKLIK" : "ÇOK DÜŞÜK AKIM — LED SÖNÜK"}
+                    </p>
                   </div>
-                  <p className="font-mono text-2xl font-extrabold text-cyan-300">{currentMa} mA</p>
-                  <p className={`text-xs font-bold ${ledStatus === "burned" ? "text-rose-400" : ledStatus === "safe" ? "text-emerald-400" : "text-slate-400"}`}>
-                    {ledStatus === "burned" ? "ÇOK YÜKSEK AKIM — LED YANDI!" : ledStatus === "safe" ? "MÜKEMMEL — GÜVENLİ PARLAKLIK" : "ÇOK DÜŞÜK AKIM — LED SÖNÜK"}
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-400">I = ({eTask.voltage}V - 2.0V) / {resistor}Ω</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {RESISTORS.map((r) => (
@@ -824,7 +872,7 @@ export function OrtaokulLabHub() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
-                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, () => { setElecIdx((i) => i + 1); setResistor(47); setElecFeedback(null); })}
+                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, doneIds.includes(eTask.id), () => { setElecIdx((i) => i + 1); setResistor(47); setElecFeedback(null); })}
               </div>
             </>
           )}
@@ -851,7 +899,7 @@ export function OrtaokulLabHub() {
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                 <button onClick={() => { setAlgoIdx((i) => Math.max(0, i - 1)); setAlgoPick(null); }} disabled={algoIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                {renderNextButton("algo", algoIdx === weekData.algos.length - 1, () => { setAlgoIdx((i) => i + 1); setAlgoPick(null); })}
+                {renderNextButton("algo", algoIdx === weekData.algos.length - 1, doneIds.includes(aTask.id), () => { setAlgoIdx((i) => i + 1); setAlgoPick(null); })}
               </div>
             </>
           )}
