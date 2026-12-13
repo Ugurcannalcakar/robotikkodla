@@ -24,9 +24,16 @@ import {
   Zap,
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GamificationHUD } from "@/components/GamificationHUD";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
 import { CATEGORY_LESSONS } from "@/lib/categoryLessons";
+import {
+  playLevelUpFanfare,
+  playSuccessChime,
+  playWrongSoft,
+  recordGamificationWin,
+} from "@/lib/gamification";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
 import {
   StudentAccount,
@@ -110,6 +117,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     streakBonus: number;
   } | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState<number>(0);
+  const [gamifyRefresh, setGamifyRefresh] = useState<number>(0);
+  const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -196,6 +205,23 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         seconds: earned.seconds,
         streakBonus: earned.streakBonus,
       });
+
+      const g = recordGamificationWin({ points: earned.points, streak: nextStreak });
+      setGamifyRefresh((r) => r + 1);
+      if (g.leveledUp || g.newBadges.length > 0) {
+        playLevelUpFanfare();
+        setCelebration({
+          id: Date.now(),
+          text: g.leveledUp
+            ? "Seviye Atladın! Harikasın! 🚀"
+            : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
+        });
+      } else {
+        playSuccessChime();
+        if (nextStreak >= 3) {
+          setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
+        }
+      }
       if (activeStudent) {
         const res = saveBestWeeklyAttempt({
           student: activeStudent,
@@ -270,6 +296,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       awardScoreAndMarkDone(taskIdx);
     } else {
       setStatus("wrong");
+      playWrongSoft();
       setWrongAttempts((w) => w + 1);
       setStreak(0);
     }
@@ -297,6 +324,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       awardScoreAndMarkDone(taskIdx);
     } else {
       setStatus("wrong");
+      playWrongSoft();
       setWrongAttempts((w) => w + 1);
       setStreak(0);
     }
@@ -369,6 +397,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   return (
     <div className="space-y-6">
+      <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
       {/* Plan Info Banner */}
       <div className="flex flex-col gap-3 rounded-3xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-sky-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>

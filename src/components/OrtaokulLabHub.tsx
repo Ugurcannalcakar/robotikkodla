@@ -27,7 +27,13 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { GamificationHUD } from "@/components/GamificationHUD";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
+import {
+  playLevelUpFanfare,
+  playSuccessChime,
+  recordGamificationWin,
+} from "@/lib/gamification";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
 import {
   StudentAccount,
@@ -213,6 +219,8 @@ export function OrtaokulLabHub() {
   const [attemptTimeMs, setAttemptTimeMs] = useState(0);
   const [lastEarnText, setLastEarnText] = useState<string | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState(0);
+  const [gamifyRefresh, setGamifyRefresh] = useState(0);
+  const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
   useEffect(() => {
     setActiveStudentState(getActiveStudent());
@@ -337,6 +345,23 @@ export function OrtaokulLabHub() {
     setLastEarnText(
       `+${earned.points} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`
     );
+
+    const g = recordGamificationWin({ points: earned.points, streak: nextStreak });
+    setGamifyRefresh((r) => r + 1);
+    if (g.leveledUp || g.newBadges.length > 0) {
+      playLevelUpFanfare();
+      setCelebration({
+        id: Date.now(),
+        text: g.leveledUp
+          ? "Seviye Atladın! Harikasın! 🚀"
+          : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
+      });
+    } else {
+      playSuccessChime();
+      if (nextStreak >= 3) {
+        setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
+      }
+    }
 
     if (activeStudent) {
       saveBestWeeklyAttempt({
@@ -465,6 +490,7 @@ export function OrtaokulLabHub() {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 space-y-5">
+      <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
       {/* Zone 1: Top Header */}
       <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 text-white sm:flex-row sm:items-center sm:justify-between shadow-lg">
         <div>

@@ -1,0 +1,212 @@
+// Unified Gamification Engine: XP, Levels, Daily Streak, Badges & Web Audio SFX
+// Zero external dependencies; stored locally in browser (ready to sync with Supabase later).
+
+export interface BadgeDef {
+  id: string;
+  icon: string;
+  title: string;
+  desc: string;
+}
+
+export interface LevelDef {
+  name: string;
+  minXp: number;
+  icon: string;
+  color: string;
+}
+
+export interface GamificationState {
+  xp: number;
+  totalSolved: number;
+  bestStreak: number;
+  dailyStreak: number;
+  lastActiveDate: string; // YYYY-MM-DD
+  badges: string[];
+  avatar: {
+    color: string;
+    hat: string;
+    glasses: string;
+  };
+  unlockedItems: string[];
+}
+
+export const LEVELS: LevelDef[] = [
+  { name: "Çırak", minXp: 0, icon: "🌱", color: "from-slate-500 to-slate-600" },
+  { name: "Kod Kaşifi", minXp: 500, icon: "🧭", color: "from-emerald-500 to-teal-600" },
+  { name: "Devre Ustası", minXp: 1500, icon: "⚡", color: "from-sky-500 to-indigo-600" },
+  { name: "Sensör Mühendisi", minXp: 3500, icon: "📡", color: "from-violet-500 to-purple-600" },
+  { name: "Robotik Efsanesi", minXp: 7000, icon: "👑", color: "from-amber-500 to-orange-600" },
+];
+
+export const BADGES: BadgeDef[] = [
+  { id: "first_win", icon: "🎯", title: "İlk Adım", desc: "İlk görevini doğru çöz!" },
+  { id: "five_wins", icon: "⭐", title: "Hızlı Başlangıç", desc: "Toplam 5 görev tamamla." },
+  { id: "twenty_wins", icon: "🏅", title: "Azimli Kodcu", desc: "Toplam 20 görev tamamla." },
+  { id: "streak_3", icon: "🔥", title: "Üçlü Seri", desc: "Art arda 3 doğru yap!" },
+  { id: "streak_5", icon: "💥", title: "Süper Kombo", desc: "Art arda 5 doğru yap!" },
+  { id: "daily_3", icon: "📅", title: "3 Günlük Ateş", desc: "3 gün üst üste gel." },
+  { id: "speed_ace", icon: "⚡", title: "Şimşek Hız", desc: "Tek görevde 900+ puan al." },
+  { id: "level_up", icon: "🚀", title: "Kod Kaşifi", desc: "500 XP'ye ulaş!" },
+];
+
+const GAMIFY_KEY = "rk_gamification_v1";
+
+const DEFAULT_STATE: GamificationState = {
+  xp: 0,
+  totalSolved: 0,
+  bestStreak: 0,
+  dailyStreak: 1,
+  lastActiveDate: "",
+  badges: [],
+  avatar: { color: "sky", hat: "star", glasses: "none" },
+  unlockedItems: ["color:sky", "hat:star", "glasses:none"],
+};
+
+function todayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function yesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export function loadGamification(): GamificationState {
+  if (typeof window === "undefined") return DEFAULT_STATE;
+  try {
+    const raw = localStorage.getItem(GAMIFY_KEY);
+    if (!raw) return DEFAULT_STATE;
+    const p = JSON.parse(raw) as Partial<GamificationState>;
+    return {
+      xp: typeof p.xp === "number" ? p.xp : 0,
+      totalSolved: typeof p.totalSolved === "number" ? p.totalSolved : 0,
+      bestStreak: typeof p.bestStreak === "number" ? p.bestStreak : 0,
+      dailyStreak: typeof p.dailyStreak === "number" ? Math.max(1, p.dailyStreak) : 1,
+      lastActiveDate: typeof p.lastActiveDate === "string" ? p.lastActiveDate : "",
+      badges: Array.isArray(p.badges) ? p.badges : [],
+      avatar: p.avatar || DEFAULT_STATE.avatar,
+      unlockedItems: Array.isArray(p.unlockedItems) ? p.unlockedItems : DEFAULT_STATE.unlockedItems,
+    };
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
+
+export function saveGamification(state: GamificationState) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(GAMIFY_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function getLevelInfo(xp: number) {
+  let current = LEVELS[0];
+  let next: LevelDef | null = LEVELS[1];
+  for (let i = 0; i < LEVELS.length; i++) {
+    if (xp >= LEVELS[i].minXp) {
+      current = LEVELS[i];
+      next = LEVELS[i + 1] || null;
+    }
+  }
+  const progress = next
+    ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100))
+    : 100;
+  return { current, next, progress };
+}
+
+export function recordGamificationWin(params: {
+  points: number;
+  streak: number;
+}): { state: GamificationState; newBadges: BadgeDef[]; leveledUp: boolean } {
+  const prev = loadGamification();
+  const prevLevel = getLevelInfo(prev.xp).current.name;
+  const today = todayKey();
+
+  let nextDaily = prev.dailyStreak;
+  if (prev.lastActiveDate === "") {
+    nextDaily = 1;
+  } else if (prev.lastActiveDate === yesterdayKey()) {
+    nextDaily = prev.dailyStreak + 1;
+  } else if (prev.lastActiveDate !== today) {
+    nextDaily = 1;
+  }
+
+  const nextXp = prev.xp + Math.max(50, Math.round(params.points / 5)); // e.g. 900 pts -> +180 XP
+  const nextSolved = prev.totalSolved + 1;
+  const nextBestStreak = Math.max(prev.bestStreak, params.streak);
+
+  const earnedIds = new Set(prev.badges);
+  const newBadges: BadgeDef[] = [];
+  const check = (cond: boolean, id: string) => {
+    if (cond && !earnedIds.has(id)) {
+      earnedIds.add(id);
+      const found = BADGES.find((b) => b.id === id);
+      if (found) newBadges.push(found);
+    }
+  };
+
+  check(nextSolved >= 1, "first_win");
+  check(nextSolved >= 5, "five_wins");
+  check(nextSolved >= 20, "twenty_wins");
+  check(params.streak >= 3, "streak_3");
+  check(params.streak >= 5, "streak_5");
+  check(nextDaily >= 3, "daily_3");
+  check(params.points >= 900, "speed_ace");
+  check(nextXp >= 500, "level_up");
+
+  const nextState: GamificationState = {
+    ...prev,
+    xp: nextXp,
+    totalSolved: nextSolved,
+    bestStreak: nextBestStreak,
+    dailyStreak: nextDaily,
+    lastActiveDate: today,
+    badges: Array.from(earnedIds),
+  };
+  saveGamification(nextState);
+
+  const nextLevel = getLevelInfo(nextXp).current.name;
+  return { state: nextState, newBadges, leveledUp: nextLevel !== prevLevel };
+}
+
+// Lightweight Web Audio API sound effects (zero external files!)
+function playTone(freqs: number[], duration = 0.12, type: OscillatorType = "triangle") {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    let t = ctx.currentTime;
+    for (const f of freqs) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + duration);
+      t += duration * 0.85;
+    }
+  } catch {
+    // ignore audio errors
+  }
+}
+
+export function playSuccessChime() {
+  playTone([523.25, 659.25, 783.99], 0.11, "triangle");
+}
+
+export function playLevelUpFanfare() {
+  playTone([523.25, 659.25, 783.99, 1046.5], 0.14, "triangle");
+}
+
+export function playWrongSoft() {
+  playTone([260, 220], 0.12, "sine");
+}
