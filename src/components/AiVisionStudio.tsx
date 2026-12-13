@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
+  BatteryCharging,
   Brain,
   Car,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Cpu,
   Eraser,
   Eye,
+  Flag,
   Flame,
   Gauge,
   GraduationCap,
@@ -25,6 +27,7 @@ import {
   Volume2,
   VolumeX,
   Wand2,
+  Wrench,
   XCircle,
 } from "lucide-react";
 import {
@@ -41,6 +44,14 @@ import {
   runModelExam,
   trainMiniAiModel,
 } from "@/lib/miniAiVision";
+import {
+  COMPETITION_BUDGET_TL,
+  COMPETITION_MAX_WEIGHT_G,
+  HARDWARE_OPTIONS,
+  TrackRaceReport,
+  computeVehicleStats,
+  runCompetitionTrack,
+} from "@/lib/autonomousComp";
 
 const CANVAS_RES = 220;
 
@@ -247,6 +258,19 @@ export function AiVisionStudio() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showGuide, setShowGuide] = useState<boolean>(true);
 
+  // Competition Garage & Track Race
+  const [cpuId, setCpuId] = useState<string>("cpu-esp32");
+  const [sensorId, setSensorId] = useState<string>("sen-ultra");
+  const [powerId, setPowerId] = useState<string>("pwr-std");
+  const [isRacing, setIsRacing] = useState<boolean>(false);
+  const [raceStep, setRaceStep] = useState<number>(0);
+  const [raceReport, setRaceReport] = useState<TrackRaceReport | null>(null);
+
+  const vehicleStats = useMemo(
+    () => computeVehicleStats(cpuId, sensorId, powerId),
+    [cpuId, sensorId, powerId]
+  );
+
   const [trainClearSeq, setTrainClearSeq] = useState(0);
   const [testClearSeq, setTestClearSeq] = useState(0);
 
@@ -375,6 +399,43 @@ export function AiVisionStudio() {
     } else {
       playTone(soundEnabled, 260, 0.18, "sawtooth");
     }
+  };
+
+  const handleStartRace = () => {
+    if (!model || isRacing) return;
+    setIsRacing(true);
+    setRaceStep(1);
+    const report = runCompetitionTrack(
+      scenarioId,
+      model,
+      samples,
+      classes,
+      vehicleStats
+    );
+    setRaceReport(report);
+    playTone(soundEnabled, 600, 0.08, "triangle");
+
+    let step = 1;
+    const timer = setInterval(() => {
+      step++;
+      if (step > report.totalCount) {
+        clearInterval(timer);
+        setIsRacing(false);
+        if (report.won) {
+          playTone(soundEnabled, 880, 0.12, "triangle");
+          setTimeout(() => playTone(soundEnabled, 1175, 0.2, "triangle"), 120);
+          setTotalXp((prev) => prev + report.xpEarned);
+        } else {
+          playTone(soundEnabled, 240, 0.2, "sawtooth");
+          if (report.xpEarned > 0) {
+            setTotalXp((prev) => prev + report.xpEarned);
+          }
+        }
+      } else {
+        setRaceStep(step);
+        playTone(soundEnabled, 480 + step * 55, 0.06, "sine");
+      }
+    }, 450);
   };
 
   const runLivePrediction = useCallback(() => {
@@ -608,6 +669,102 @@ export function AiVisionStudio() {
             <span>{statusMsg}</span>
           </div>
         )}
+
+        {/* GARAGE: HARDWARE & SENSOR BUILDER */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Wrench className="h-4 w-4 text-amber-400" />
+              <div>
+                <h2 className="text-sm font-extrabold text-white">
+                  Yarışma Garajı: Otonom Aracını Topla
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Bütçe (12.000 TL) ve ağırlık (4.500g) sınırını aşmadan en iyi işlemci, sensör ve bataryayı seç.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+              <span
+                className={`rounded-lg border px-2.5 py-1 ${
+                  vehicleStats.overBudget
+                    ? "border-rose-500/50 bg-rose-500/20 text-rose-300"
+                    : "border-slate-700 bg-slate-950 text-slate-200"
+                }`}
+              >
+                Bütçe: {vehicleStats.totalCostTl.toLocaleString("tr-TR")} /{" "}
+                {COMPETITION_BUDGET_TL.toLocaleString("tr-TR")} TL
+              </span>
+              <span
+                className={`rounded-lg border px-2.5 py-1 ${
+                  vehicleStats.overWeight
+                    ? "border-rose-500/50 bg-rose-500/20 text-rose-300"
+                    : "border-slate-700 bg-slate-950 text-slate-200"
+                }`}
+              >
+                Ağırlık: {vehicleStats.totalWeightG} / {COMPETITION_MAX_WEIGHT_G} g
+              </span>
+              <span className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-sky-300">
+                Fren Tepkisi: {vehicleStats.reactionMs} ms
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                <BatteryCharging className="h-3.5 w-3.5" />
+                {vehicleStats.batteryMinutes} dk
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {(
+              [
+                { cat: "cpu", title: "1. İşlemci (Beyin)", selected: cpuId, setter: setCpuId },
+                { cat: "sensor", title: "2. Sensör Paketi", selected: sensorId, setter: setSensorId },
+                { cat: "power", title: "3. Batarya & Motor", selected: powerId, setter: setPowerId },
+              ] as const
+            ).map((group) => (
+              <div
+                key={group.cat}
+                className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2"
+              >
+                <div className="text-xs font-extrabold text-slate-300">
+                  {group.title}
+                </div>
+                <div className="space-y-1.5">
+                  {HARDWARE_OPTIONS.filter((o) => o.category === group.cat).map(
+                    (opt) => {
+                      const active = group.selected === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          onClick={() => {
+                            group.setter(opt.id);
+                            setRaceReport(null);
+                          }}
+                          className={`w-full text-left rounded-lg border p-2 transition ${
+                            active
+                              ? "border-amber-400/70 bg-amber-500/10"
+                              : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 text-xs font-bold text-white">
+                            <span>{opt.name}</span>
+                            <span className="text-[10px] text-amber-300">
+                              {opt.costTl} TL • {opt.weightG}g
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                            {opt.note}
+                          </p>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Main 3-Column Lab */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1305,6 +1462,105 @@ export function AiVisionStudio() {
             </div>
           );
         })()}
+
+        {/* 5-STATION COMPETITION TRACK TEST */}
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-500/40">
+                <Flag className="h-5 w-5 text-amber-300" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-white">
+                  TEKNOFEST 5 İstasyonlu Yarışma Parkuru (Donanım + AI Birlikte Test)
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Garajda seçtiğin donanım ve eğittiğin yapay zekâ kamerası gerçek yarışma parkurunda sınanır. Hata çıkarsa nedeni anında raporlanır!
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleStartRace}
+              disabled={!model || isRacing}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
+                model && !isRacing
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 hover:from-amber-400 hover:to-orange-400 shadow-lg shadow-amber-500/20"
+                  : "bg-slate-800 text-slate-500 cursor-not-allowed"
+              }`}
+            >
+              <Play className="h-4 w-4" />
+              {isRacing
+                ? `Parkur Sürüşü (${raceStep}/5)...`
+                : "Yarışma Pistini Başlat (+250 XP)"}
+            </button>
+          </div>
+
+          {raceReport && (
+            <div className="space-y-3">
+              {/* 5 Checkpoints */}
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                {raceReport.checkpoints.map((cp) => {
+                  const revealed = !isRacing || cp.step <= raceStep;
+                  return (
+                    <div
+                      key={cp.step}
+                      className={`rounded-xl border p-3 transition ${
+                        !revealed
+                          ? "border-slate-800 bg-slate-950/40 opacity-50"
+                          : cp.passed
+                          ? "border-emerald-500/40 bg-emerald-950/30"
+                          : "border-rose-500/40 bg-rose-950/30"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <span className="text-[11px] font-extrabold text-white">
+                          İstasyon {cp.step}
+                        </span>
+                        {revealed &&
+                          (cp.passed ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                          ) : (
+                            <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
+                          ))}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-200 line-clamp-1">
+                        Hedef: {cp.expectedName}
+                      </div>
+                      {revealed && (
+                        <div className="mt-1 text-[10px] text-slate-300 leading-snug">
+                          {cp.reason}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Engineering Diagnosis Banner */}
+              {!isRacing && (
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
+                    raceReport.won
+                      ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-100"
+                      : "border-amber-500/40 bg-amber-950/30 text-amber-100"
+                  }`}
+                >
+                  <div>
+                    <div className="font-extrabold">
+                      {raceReport.won
+                        ? `Parkur Tamamlandı! (${raceReport.passedCount}/${raceReport.totalCount}) • +${raceReport.xpEarned} XP`
+                        : `Parkur Skoru: ${raceReport.passedCount}/${raceReport.totalCount} (%${raceReport.score})`}
+                    </div>
+                    <p className="mt-0.5 text-slate-200">
+                      {raceReport.fixSuggestion}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* X-RAY EDUCATIONAL SECTION */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
