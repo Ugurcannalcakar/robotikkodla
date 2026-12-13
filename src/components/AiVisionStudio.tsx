@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Award,
   Brain,
+  Car,
   CheckCircle2,
   Cpu,
   Eraser,
   Eye,
   Flame,
+  GraduationCap,
   Layers,
   Play,
   Plus,
@@ -16,6 +19,7 @@ import {
   Sparkles,
   Trash2,
   Wand2,
+  XCircle,
 } from "lucide-react";
 import {
   AI_SCENARIOS,
@@ -23,10 +27,12 @@ import {
   AiSample,
   ClassPrediction,
   GRID_SIZE,
+  ModelExamResult,
   TrainedAiModel,
   extractVectorFromCanvas,
   generateDemoSamplesForScenario,
   predictVector,
+  runModelExam,
   trainMiniAiModel,
 } from "@/lib/miniAiVision";
 
@@ -180,6 +186,8 @@ export function AiVisionStudio() {
 
   const [testVector, setTestVector] = useState<number[] | null>(null);
   const [predictions, setPredictions] = useState<ClassPrediction[]>([]);
+  const [examResult, setExamResult] = useState<ModelExamResult | null>(null);
+  const [totalXp, setTotalXp] = useState<number>(0);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const [trainClearSeq, setTrainClearSeq] = useState(0);
@@ -217,6 +225,7 @@ export function AiVisionStudio() {
     setActiveClassId(next.classes[0].id);
     setSamples([]);
     setModel(null);
+    setExamResult(null);
     setPredictions([]);
     setTestVector(null);
     setStatusMsg(null);
@@ -242,6 +251,7 @@ export function AiVisionStudio() {
 
     setSamples((prev) => [...prev, newSample]);
     setModel(null);
+    setExamResult(null);
     setStatusMsg(`"${activeClass.name}" sınıfına 1 örnek eklendi!`);
     clearCanvas(trainCanvasRef, "train");
   };
@@ -250,6 +260,7 @@ export function AiVisionStudio() {
     const demo = generateDemoSamplesForScenario(scenarioId, classes);
     setSamples(demo);
     setModel(null);
+    setExamResult(null);
     setPredictions([]);
     setTestVector(null);
     setStatusMsg(
@@ -260,6 +271,7 @@ export function AiVisionStudio() {
   const handleDeleteSample = (id: string) => {
     setSamples((prev) => prev.filter((s) => s.id !== id));
     setModel(null);
+    setExamResult(null);
   };
 
   const readyClassesCount = useMemo(() => {
@@ -281,11 +293,21 @@ export function AiVisionStudio() {
     setTimeout(() => {
       const trained = trainMiniAiModel(samples, classes, algorithm, sensitivity);
       setModel(trained);
+      setExamResult(null);
       setIsTraining(false);
       setStatusMsg(
-        `Model ${trained.sampleCount} örnekle eğitildi! Test alanına çizim yapabilirsin.`
+        `Model ${trained.sampleCount} örnekle eğitildi! Test alanına çizim yapabilir veya "Modeli Sınava Sok" diyebilirsin.`
       );
     }, 450);
+  };
+
+  const handleRunExam = () => {
+    if (!model) return;
+    const res = runModelExam(scenarioId, model, samples, classes);
+    setExamResult(res);
+    if (res.passed && res.xpEarned > 0) {
+      setTotalXp((prev) => prev + res.xpEarned);
+    }
   };
 
   const runLivePrediction = useCallback(() => {
@@ -651,6 +673,16 @@ export function AiVisionStudio() {
                   </>
                 )}
               </button>
+
+              {model && (
+                <button
+                  onClick={handleRunExam}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition"
+                >
+                  <GraduationCap className="h-4 w-4 text-amber-300" />
+                  Modeli Sınava Sok (Gizli Test • +150 XP)
+                </button>
+              )}
             </div>
           </div>
 
@@ -750,6 +782,207 @@ export function AiVisionStudio() {
             </div>
           </div>
         </div>
+
+        {/* EXAM RESULT BANNER */}
+        {examResult && (
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 transition ${
+              examResult.passed
+                ? "border-emerald-500/40 bg-emerald-950/30"
+                : "border-rose-500/40 bg-rose-950/30"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2.5">
+                {examResult.passed ? (
+                  <Award className="h-6 w-6 text-emerald-400 shrink-0" />
+                ) : (
+                  <XCircle className="h-6 w-6 text-rose-400 shrink-0" />
+                )}
+                <div>
+                  <div className="text-sm font-extrabold text-white">
+                    {examResult.passed
+                      ? `Sınav Geçildi! Skor: %${examResult.score} (+${examResult.xpEarned} XP)`
+                      : `Sınav Barajının Altında: %${examResult.score} (Hedef: %78)`}
+                  </div>
+                  <p className="text-xs text-slate-300">{examResult.feedback}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className="rounded-lg bg-slate-900/90 px-2.5 py-1 text-slate-200 border border-slate-700">
+                  {examResult.correctTests} / {examResult.totalTests} Gizli Test Doğru
+                </span>
+                {totalXp > 0 && (
+                  <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-amber-300 border border-amber-500/30">
+                    Toplam: {totalXp} XP
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {examResult.breakdown.map((b) => (
+                <div
+                  key={b.classId}
+                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                >
+                  <span className="font-bold text-slate-200">{b.name}</span>
+                  <span
+                    className={`font-extrabold ${
+                      b.accuracy >= 78 ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {b.correct}/{b.total} (%{b.accuracy})
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* LIVE AUTONOMOUS ROVER STAGE */}
+        {(() => {
+          const cid = topPred?.classId ?? null;
+          let commandLabel = "Komut Bekleniyor (Test Alanına Çiz)";
+          let speedLabel = "0 km/s";
+          let laneOffset = 0; // -1 left, 0 center, +1 right
+          let steerDeg = 0;
+          let isStopped = !cid;
+          let spinMode = false;
+
+          if (cid) {
+            if (scenarioId === "traffic") {
+              if (cid === "c1") {
+                commandLabel = "FREN YAPTI • DURDU";
+                speedLabel = "0 km/s";
+                isStopped = true;
+              } else if (cid === "c2") {
+                commandLabel = "SAĞ ŞERİDE GEÇİYOR →";
+                speedLabel = "38 km/s";
+                laneOffset = 1;
+                steerDeg = 22;
+                isStopped = false;
+              } else {
+                commandLabel = "← SOL ŞERİDE GEÇİYOR";
+                speedLabel = "38 km/s";
+                laneOffset = -1;
+                steerDeg = -22;
+                isStopped = false;
+              }
+            } else if (scenarioId === "shapes") {
+              if (cid === "c1") {
+                commandLabel = "İLERİ HIZLANIYOR ▲";
+                speedLabel = "55 km/s";
+                isStopped = false;
+              } else if (cid === "c2") {
+                commandLabel = "GÜVENLİ PARK ■";
+                speedLabel = "0 km/s";
+                isStopped = true;
+              } else {
+                commandLabel = "360° KEŞİF MANEVRASI ●";
+                speedLabel = "22 km/s";
+                spinMode = true;
+                isStopped = false;
+              }
+            } else {
+              if (cid === "c1") {
+                commandLabel = "İLERİ HAREKET";
+                speedLabel = "30 km/s";
+                isStopped = false;
+              } else if (cid === "c2") {
+                commandLabel = "SAĞA MANEVRA →";
+                speedLabel = "35 km/s";
+                laneOffset = 1;
+                steerDeg = 20;
+                isStopped = false;
+              } else {
+                commandLabel = "DUR & BEKLE";
+                speedLabel = "0 km/s";
+                isStopped = true;
+              }
+            }
+          }
+
+          return (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <Car className="h-4 w-4 text-sky-400" />
+                  <h3 className="text-sm font-extrabold text-white">
+                    Eğittiğin Yapay Zekâyı Otonom Araca Bağla (Canlı Tepki)
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span
+                    className={`rounded-lg px-2.5 py-1 font-extrabold border ${
+                      isStopped
+                        ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                        : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                    }`}
+                  >
+                    {commandLabel}
+                  </span>
+                  <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono font-bold text-sky-300">
+                    {speedLabel}
+                  </span>
+                </div>
+              </div>
+
+              {/* 3-Lane Road SVG Simulation */}
+              <div className="relative h-40 w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center">
+                {/* Road Lanes */}
+                <div className="relative h-full w-64 sm:w-80 border-x-2 border-amber-400/50 bg-slate-900/90 flex justify-evenly">
+                  <div className="h-full w-[2px] border-r-2 border-dashed border-slate-600" />
+                  <div className="h-full w-[2px] border-r-2 border-dashed border-slate-600" />
+
+                  {/* Autonomous Rover */}
+                  <div
+                    className={`absolute bottom-5 transition-all duration-500 ease-out ${
+                      spinMode ? "animate-spin" : ""
+                    }`}
+                    style={{
+                      transform: `translateX(${laneOffset * 72}px) rotate(${steerDeg}deg)`,
+                    }}
+                  >
+                    <div className="relative flex flex-col items-center">
+                      {/* Headlights */}
+                      {!isStopped && (
+                        <div className="h-7 w-12 -mb-2 bg-gradient-to-t from-sky-400/40 to-transparent blur-[2px] rounded-t-full" />
+                      )}
+                      {/* Car Body */}
+                      <div
+                        className="relative h-14 w-9 rounded-xl border-2 shadow-lg flex flex-col items-center justify-between p-1"
+                        style={{
+                          borderColor: topPred?.color ?? "#64748b",
+                          backgroundColor: "#0f172a",
+                        }}
+                      >
+                        <div className="h-3 w-6 rounded bg-sky-400/40 border border-sky-300/40" />
+                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+                        {/* Brake lights */}
+                        <div className="flex w-full justify-between px-0.5">
+                          <span
+                            className={`h-1.5 w-2 rounded-full ${
+                              isStopped
+                                ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]"
+                                : "bg-rose-900"
+                            }`}
+                          />
+                          <span
+                            className={`h-1.5 w-2 rounded-full ${
+                              isStopped
+                                ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]"
+                                : "bg-rose-900"
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* X-RAY EDUCATIONAL SECTION */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">

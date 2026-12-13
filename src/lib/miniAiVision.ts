@@ -476,3 +476,129 @@ export function generateDemoSamplesForScenario(
 
   return samples;
 }
+
+export interface ExamClassBreakdown {
+  classId: string;
+  name: string;
+  color: string;
+  correct: number;
+  total: number;
+  accuracy: number;
+}
+
+export interface ModelExamResult {
+  score: number; // 0..100
+  passed: boolean;
+  xpEarned: number;
+  correctTests: number;
+  totalTests: number;
+  feedback: string;
+  breakdown: ExamClassBreakdown[];
+}
+
+function perturbVector(vec: number[]): number[] {
+  // Subtle 1-pixel shift + slight noise to test generalization
+  const out = new Array(VECTOR_LENGTH).fill(0);
+  const dx = Math.random() > 0.5 ? 1 : -1;
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const sx = x + dx;
+      const val =
+        sx >= 0 && sx < GRID_SIZE ? vec[y * GRID_SIZE + sx] : 0;
+      out[y * GRID_SIZE + x] = Math.max(
+        0,
+        Math.min(1, val + (Math.random() - 0.5) * 0.08)
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * Evaluates the student's trained model against unseen blind test cases.
+ */
+export function runModelExam(
+  scenarioId: string,
+  model: TrainedAiModel,
+  samples: AiSample[],
+  classes: AiClassDef[]
+): ModelExamResult {
+  const breakdown: ExamClassBreakdown[] = [];
+  let totalCorrect = 0;
+  let totalTests = 0;
+
+  if (scenarioId === "custom") {
+    for (const cls of classes) {
+      const clsSamples = samples.filter((s) => s.classId === cls.id);
+      const tests = clsSamples.slice(0, 3);
+      let clsCorrect = 0;
+      for (const s of tests) {
+        const others = samples.filter((item) => item.id !== s.id);
+        const perturbed = perturbVector(s.vector);
+        const preds = predictVector(perturbed, others, classes, model);
+        if (preds[0]?.classId === cls.id) {
+          clsCorrect++;
+        }
+      }
+      const count = tests.length;
+      totalCorrect += clsCorrect;
+      totalTests += count;
+      breakdown.push({
+        classId: cls.id,
+        name: cls.name,
+        color: cls.color,
+        correct: clsCorrect,
+        total: count,
+        accuracy: count > 0 ? Math.round((clsCorrect / count) * 100) : 0,
+      });
+    }
+  } else {
+    const blindPool = generateDemoSamplesForScenario(scenarioId, classes);
+    for (const cls of classes) {
+      const tests = blindPool.filter((s) => s.classId === cls.id).slice(0, 3);
+      let clsCorrect = 0;
+      for (const t of tests) {
+        const preds = predictVector(t.vector, samples, classes, model);
+        if (preds[0]?.classId === cls.id) {
+          clsCorrect++;
+        }
+      }
+      totalCorrect += clsCorrect;
+      totalTests += tests.length;
+      breakdown.push({
+        classId: cls.id,
+        name: cls.name,
+        color: cls.color,
+        correct: clsCorrect,
+        total: tests.length,
+        accuracy:
+          tests.length > 0 ? Math.round((clsCorrect / tests.length) * 100) : 0,
+      });
+    }
+  }
+
+  const score =
+    totalTests > 0 ? Math.round((totalCorrect / totalTests) * 100) : 0;
+  const passed = score >= 78;
+  const weakest = [...breakdown].sort((a, b) => a.accuracy - b.accuracy)[0];
+
+  let feedback = "";
+  if (passed) {
+    feedback =
+      score === 100
+        ? "Mükemmel! Yapay zekân hiç görmediği tüm test şekillerini %100 doğru tanıdı."
+        : "Tebrikler! Modelin barajı (%78) geçti ve otonom görev için onay aldı.";
+  } else if (weakest) {
+    feedback = `"${weakest.name}" sınıfında doğruluk %${weakest.accuracy} kaldı. Bu sınıfa daha net ve farklı boyutlarda 2-3 örnek daha ekle!`;
+  }
+
+  return {
+    score,
+    passed,
+    xpEarned: passed ? (score === 100 ? 200 : 150) : 0,
+    correctTests: totalCorrect,
+    totalTests,
+    feedback,
+    breakdown,
+  };
+}
