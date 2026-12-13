@@ -30,6 +30,12 @@ import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
 import { unlockMobileAudio } from "@/lib/preschoolAudio";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
+import { GamificationHUD } from "@/components/GamificationHUD";
+import {
+  playLevelUpFanfare,
+  playSuccessChime,
+  recordGamificationWin,
+} from "@/lib/gamification";
 
 type TabId =
   | "roadmap"
@@ -120,6 +126,8 @@ export function PreschoolHub() {
     parts: [],
     simon: [],
   });
+  const [gamifyRefresh, setGamifyRefresh] = useState(0);
+  const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -146,6 +154,19 @@ export function PreschoolHub() {
   const markDone = (key: keyof ProgressState, id: number) => {
     setProgress((prev) => {
       if (prev[key].includes(id)) return prev;
+      const g = recordGamificationWin({ points: 600, streak: 1 });
+      setGamifyRefresh((r) => r + 1);
+      if (g.leveledUp || g.newBadges.length > 0) {
+        playLevelUpFanfare();
+        setCelebration({
+          id: Date.now(),
+          text: g.leveledUp
+            ? "Seviye Atladın! Harikasın! 🚀"
+            : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
+        });
+      } else {
+        playSuccessChime();
+      }
       const next = { ...prev, [key]: [...prev[key], id] };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -184,6 +205,9 @@ export function PreschoolHub() {
 
   return (
     <div className="space-y-6" onPointerDown={() => unlockMobileAudio()}>
+      <div className="print:hidden">
+        <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
+      </div>
       {/* Single-row scrollable tabs on mobile so layout stays super clean */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">

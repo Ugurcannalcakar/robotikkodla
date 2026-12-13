@@ -13,6 +13,9 @@ const COLOR_MAP: Record<string, { body: string; dark: string; accent: string }> 
   violet: { body: "#8B5CF6", dark: "#6D28D9", accent: "#38BDF8" },
   rose: { body: "#F43F5E", dark: "#E11D48", accent: "#FDE047" },
   slate: { body: "#1E293B", dark: "#0F172A", accent: "#22D3EE" },
+  flame: { body: "#EA580C", dark: "#C2410C", accent: "#FACC15" },
+  neon: { body: "#EC4899", dark: "#BE185D", accent: "#2DD4BF" },
+  teal: { body: "#0D9488", dark: "#0F766E", accent: "#A7F3D0" },
 };
 
 interface RobotAvatarProps {
@@ -61,6 +64,20 @@ export function RobotAvatar({ config, size = "sm" }: RobotAvatarProps) {
           <circle cx="32" cy="8" r="2" fill="#FACC15" />
         </>
       )}
+      {config.hat === "antenna" && (
+        <>
+          <line x1="22" y1="21" x2="17" y2="10" stroke={c.dark} strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="17" cy="9" r="3" fill="#34D399" />
+          <line x1="42" y1="21" x2="47" y2="10" stroke={c.dark} strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="47" cy="9" r="3" fill="#FACC15" />
+        </>
+      )}
+      {config.hat === "astro" && (
+        <ellipse cx="32" cy="36" rx="26" ry="24" fill="none" stroke="#BAE6FD" strokeWidth="2.5" strokeDasharray="4 2" />
+      )}
+      {config.hat === "halo" && (
+        <ellipse cx="32" cy="11" rx="14" ry="4" fill="none" stroke="#FACC15" strokeWidth="3" />
+      )}
 
       {/* Side ears / headphones */}
       <rect x="4" y="31" width="9" height="16" rx="4.5" fill={c.accent} />
@@ -99,6 +116,22 @@ export function RobotAvatar({ config, size = "sm" }: RobotAvatarProps) {
           <rect x="20" y="35" width="10" height="5" rx="2" fill="#38BDF8" />
           <rect x="34" y="35" width="10" height="5" rx="2" fill="#A78BFA" />
         </>
+      )}
+      {config.glasses === "round" && (
+        <>
+          <circle cx="24.5" cy="37.5" r="5.5" fill="none" stroke="#F59E0B" strokeWidth="2.2" />
+          <circle cx="39.5" cy="37.5" r="5.5" fill="none" stroke="#F59E0B" strokeWidth="2.2" />
+          <line x1="30" y1="37.5" x2="34" y2="37.5" stroke="#F59E0B" strokeWidth="2" />
+        </>
+      )}
+      {config.glasses === "laser" && (
+        <>
+          <rect x="17" y="33.5" width="30" height="7" rx="3.5" fill="#EF4444" stroke="#7F1D1D" strokeWidth="1.4" />
+          <line x1="20" y1="37" x2="44" y2="37" stroke="#FEF08A" strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )}
+      {config.glasses === "diamond" && (
+        <polygon points="18,33 46,33 43,41 21,41" fill="#38BDF8" fillOpacity="0.9" stroke="#E0F2FE" strokeWidth="1.8" />
       )}
 
       {/* Smile */}

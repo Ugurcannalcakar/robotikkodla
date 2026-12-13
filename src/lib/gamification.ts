@@ -233,23 +233,32 @@ export interface ShopItem {
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
-  // Colors
+  // Colors (higher XP thresholds for real progression & competition)
   { id: "color:sky", slot: "color", value: "sky", label: "Mavi", cost: 0 },
-  { id: "color:emerald", slot: "color", value: "emerald", label: "Yeşil", cost: 100 },
-  { id: "color:amber", slot: "color", value: "amber", label: "Altın", cost: 200 },
-  { id: "color:violet", slot: "color", value: "violet", label: "Mor", cost: 350 },
-  { id: "color:rose", slot: "color", value: "rose", label: "Mercan", cost: 500 },
-  { id: "color:slate", slot: "color", value: "slate", label: "Siber Gece", cost: 800 },
+  { id: "color:emerald", slot: "color", value: "emerald", label: "Yeşil", cost: 400 },
+  { id: "color:amber", slot: "color", value: "amber", label: "Altın", cost: 900 },
+  { id: "color:violet", slot: "color", value: "violet", label: "Mor", cost: 1500 },
+  { id: "color:rose", slot: "color", value: "rose", label: "Mercan", cost: 2200 },
+  { id: "color:slate", slot: "color", value: "slate", label: "Siber Gece", cost: 3500 },
+  { id: "color:flame", slot: "color", value: "flame", label: "Alev", cost: 4800 },
+  { id: "color:neon", slot: "color", value: "neon", label: "Neon Pembe", cost: 6000 },
+  { id: "color:teal", slot: "color", value: "teal", label: "Zümrüt", cost: 7500 },
   // Hats / Antennas
   { id: "hat:star", slot: "hat", value: "star", label: "Yıldız", cost: 0 },
-  { id: "hat:bolt", slot: "hat", value: "bolt", label: "Şimşek", cost: 150 },
-  { id: "hat:cap", slot: "hat", value: "cap", label: "Kep", cost: 250 },
-  { id: "hat:crown", slot: "hat", value: "crown", label: "Altın Taç", cost: 400 },
+  { id: "hat:bolt", slot: "hat", value: "bolt", label: "Şimşek", cost: 600 },
+  { id: "hat:antenna", slot: "hat", value: "antenna", label: "Çift Anten", cost: 1200 },
+  { id: "hat:cap", slot: "hat", value: "cap", label: "Mühendis Kepi", cost: 1800 },
+  { id: "hat:astro", slot: "hat", value: "astro", label: "Astronot", cost: 2800 },
+  { id: "hat:crown", slot: "hat", value: "crown", label: "Altın Taç", cost: 4500 },
+  { id: "hat:halo", slot: "hat", value: "halo", label: "Efsane Halo", cost: 7000 },
   // Glasses
   { id: "glasses:none", slot: "glasses", value: "none", label: "Yok", cost: 0 },
-  { id: "glasses:cool", slot: "glasses", value: "cool", label: "Güneş", cost: 150 },
-  { id: "glasses:visor", slot: "glasses", value: "visor", label: "Siber Vizör", cost: 300 },
-  { id: "glasses:vr", slot: "glasses", value: "vr", label: "VR Gözlük", cost: 600 },
+  { id: "glasses:cool", slot: "glasses", value: "cool", label: "Güneş", cost: 500 },
+  { id: "glasses:round", slot: "glasses", value: "round", label: "Bilgin", cost: 950 },
+  { id: "glasses:visor", slot: "glasses", value: "visor", label: "Siber Vizör", cost: 1600 },
+  { id: "glasses:laser", slot: "glasses", value: "laser", label: "Lazer Göz", cost: 2600 },
+  { id: "glasses:vr", slot: "glasses", value: "vr", label: "VR Gözlük", cost: 4000 },
+  { id: "glasses:diamond", slot: "glasses", value: "diamond", label: "Elmas Vizör", cost: 6500 },
 ];
 
 export function purchaseOrEquipItem(item: ShopItem): {

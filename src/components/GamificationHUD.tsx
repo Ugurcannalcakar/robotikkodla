@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Flame, Gift, Palette, RotateCcw, Sparkles, X, Zap } from "lucide-react";
+import Link from "next/link";
+import { Award, Flame, Gift, Palette, PenTool, RotateCcw, Sparkles, X, Zap } from "lucide-react";
 import { RobotAvatar } from "@/components/RobotAvatar";
 import {
   BADGES,
@@ -84,6 +85,13 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
               Hata ({state.mistakes.length})
             </button>
           )}
+          <Link
+            href="/uretim-kosesi"
+            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-extrabold text-teal-700 hover:bg-teal-100 transition"
+          >
+            <PenTool className="h-3.5 w-3.5" />
+            Üretim
+          </Link>
           <button
             type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
@@ -138,6 +146,13 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
               Hata ({state.mistakes.length})
             </button>
           )}
+          <Link
+            href="/uretim-kosesi"
+            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-extrabold text-teal-700 hover:bg-teal-100 transition"
+          >
+            <PenTool className="h-3.5 w-3.5" />
+            Üretim
+          </Link>
           <button
             type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
