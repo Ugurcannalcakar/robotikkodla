@@ -7,10 +7,13 @@ import {
   Brain,
   Car,
   CheckCircle2,
+  Code2,
   Compass,
   Cpu,
+  Download,
   Eraser,
   Eye,
+  FileJson,
   Flag,
   Flame,
   Gauge,
@@ -48,7 +51,12 @@ import {
   COMPETITION_BUDGET_TL,
   COMPETITION_MAX_WEIGHT_G,
   HARDWARE_OPTIONS,
+  TRACK_MODES,
+  TrackMode,
   TrackRaceReport,
+  buildArduinoInferenceCode,
+  buildModelJsonExport,
+  buildPythonInferenceCode,
   computeVehicleStats,
   runCompetitionTrack,
 } from "@/lib/autonomousComp";
@@ -262,9 +270,23 @@ export function AiVisionStudio() {
   const [cpuId, setCpuId] = useState<string>("cpu-esp32");
   const [sensorId, setSensorId] = useState<string>("sen-ultra");
   const [powerId, setPowerId] = useState<string>("pwr-std");
+  const [trackMode, setTrackMode] = useState<TrackMode>("day");
   const [isRacing, setIsRacing] = useState<boolean>(false);
   const [raceStep, setRaceStep] = useState<number>(0);
   const [raceReport, setRaceReport] = useState<TrackRaceReport | null>(null);
+
+  const downloadTextFile = (filename: string, content: string, mime = "text/plain") => {
+    const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    playTone(soundEnabled, 700, 0.08, "sine");
+  };
 
   const vehicleStats = useMemo(
     () => computeVehicleStats(cpuId, sensorId, powerId),
@@ -410,7 +432,8 @@ export function AiVisionStudio() {
       model,
       samples,
       classes,
-      vehicleStats
+      vehicleStats,
+      trackMode
     );
     setRaceReport(report);
     playTone(soundEnabled, 600, 0.08, "triangle");
@@ -1475,7 +1498,7 @@ export function AiVisionStudio() {
                   TEKNOFEST 5 İstasyonlu Yarışma Parkuru (Donanım + AI Birlikte Test)
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Garajda seçtiğin donanım ve eğittiğin yapay zekâ kamerası gerçek yarışma parkurunda sınanır. Hata çıkarsa nedeni anında raporlanır!
+                  Zorluk etabını seç, aracını canlı parkura çıkar; hata çıkarsa nedenini görüp düzelt ve modelini indir!
                 </p>
               </div>
             </div>
@@ -1492,9 +1515,201 @@ export function AiVisionStudio() {
               <Play className="h-4 w-4" />
               {isRacing
                 ? `Parkur Sürüşü (${raceStep}/5)...`
-                : "Yarışma Pistini Başlat (+250 XP)"}
+                : `Yarışma Pistini Başlat (+${
+                    TRACK_MODES.find((m) => m.id === trackMode)?.xpBonus ?? 250
+                  } XP)`}
             </button>
           </div>
+
+          {/* Track Difficulty Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {TRACK_MODES.map((m) => {
+              const active = trackMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setTrackMode(m.id);
+                    setRaceReport(null);
+                  }}
+                  className={`text-left rounded-xl border p-3 transition ${
+                    active
+                      ? "border-amber-400/70 bg-amber-500/15 shadow"
+                      : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                    <span className="text-xs font-extrabold text-white">
+                      {m.label}
+                    </span>
+                    <span className="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      +{m.xpBonus} XP
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">{m.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Animated SVG Race Circuit Visualization */}
+          {(() => {
+            const stationCoords = [
+              { x: 110, y: 125 },
+              { x: 280, y: 65 },
+              { x: 455, y: 145 },
+              { x: 635, y: 65 },
+              { x: 795, y: 125 },
+            ];
+            const activeIdx = Math.max(0, Math.min(4, (raceStep || 1) - 1));
+            const carPos = raceReport
+              ? stationCoords[activeIdx]
+              : { x: 45, y: 125 };
+
+            return (
+              <div className="relative rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden p-2">
+                {trackMode !== "day" && (
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-indigo-950/40 via-transparent to-slate-950/50 z-10" />
+                )}
+                <svg
+                  viewBox="0 0 900 210"
+                  className="w-full h-44 sm:h-52 block"
+                >
+                  {/* Background Grid */}
+                  <defs>
+                    <pattern
+                      id="trackGrid"
+                      width="30"
+                      height="30"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <path
+                        d="M 30 0 L 0 0 0 30"
+                        fill="none"
+                        stroke="rgba(51,65,85,0.35)"
+                        strokeWidth="1"
+                      />
+                    </pattern>
+                  </defs>
+                  <rect width="900" height="210" fill="url(#trackGrid)" />
+
+                  {/* Winding Asphalt Track */}
+                  <path
+                    d="M 30 125 Q 110 125, 195 95 T 365 105 T 545 105 T 715 95 T 860 125"
+                    fill="none"
+                    stroke="#1e293b"
+                    strokeWidth="44"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 30 125 Q 110 125, 195 95 T 365 105 T 545 105 T 715 95 T 860 125"
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth="2"
+                    strokeDasharray="10 10"
+                    opacity="0.7"
+                  />
+
+                  {/* 5 Station Nodes */}
+                  {stationCoords.map((pt, idx) => {
+                    const stepNum = idx + 1;
+                    const cp = raceReport?.checkpoints[idx];
+                    const revealed = cp && (!isRacing || stepNum <= raceStep);
+                    const ringColor = !revealed
+                      ? "#475569"
+                      : cp.passed
+                      ? "#10b981"
+                      : "#f43f5e";
+
+                    return (
+                      <g key={stepNum}>
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r="20"
+                          fill="#0f172a"
+                          stroke={ringColor}
+                          strokeWidth="3.5"
+                        />
+                        <text
+                          x={pt.x}
+                          y={pt.y + 4}
+                          textAnchor="middle"
+                          fill="#ffffff"
+                          fontSize="12"
+                          fontWeight="bold"
+                        >
+                          {stepNum}
+                        </text>
+                        <text
+                          x={pt.x}
+                          y={pt.y + 36}
+                          textAnchor="middle"
+                          fill={revealed ? ringColor : "#94a3b8"}
+                          fontSize="10"
+                          fontWeight="bold"
+                        >
+                          {revealed
+                            ? cp.passed
+                              ? "✓ GEÇTİ"
+                              : "✗ HATA"
+                            : `İstasyon ${stepNum}`}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Finish Flag Arch */}
+                  <rect
+                    x="840"
+                    y="92"
+                    width="10"
+                    height="66"
+                    rx="3"
+                    fill="#f8fafc"
+                  />
+                  <rect x="850" y="92" width="22" height="16" fill="#f59e0b" />
+
+                  {/* Animated Autonomous Car */}
+                  <g
+                    style={{
+                      transform: `translate(${carPos.x}px, ${carPos.y}px)`,
+                      transition: "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    }}
+                  >
+                    {/* Radar / LiDAR pulse */}
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r={isRacing ? "32" : "24"}
+                      fill="rgba(56,189,248,0.14)"
+                      stroke="rgba(56,189,248,0.5)"
+                      strokeWidth="1.5"
+                    />
+                    {/* Car Body */}
+                    <rect
+                      x="-18"
+                      y="-11"
+                      width="36"
+                      height="22"
+                      rx="6"
+                      fill="#0284c7"
+                      stroke="#e0f2fe"
+                      strokeWidth="2"
+                    />
+                    <rect
+                      x="4"
+                      y="-7"
+                      width="9"
+                      height="14"
+                      rx="2"
+                      fill="#bae6fd"
+                    />
+                  </g>
+                </svg>
+              </div>
+            );
+          })()}
 
           {raceReport && (
             <div className="space-y-3">
@@ -1558,6 +1773,61 @@ export function AiVisionStudio() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Export / Download Trained Model Bar */}
+          {model && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+              <div>
+                <div className="text-xs font-extrabold text-white">
+                  Eğittiğin Yapay Zekâ Modelini İndir &amp; Gerçek Robotunda Kullan
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Öğrenilen 16×16 piksel ağırlıklarını JSON, Python veya ESP32/Arduino C++ kodu olarak dışa aktar.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() =>
+                    downloadTextFile(
+                      "robotikkodla-ai-model.json",
+                      buildModelJsonExport(model, classes, scenarioId),
+                      "application/json"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700 transition"
+                >
+                  <FileJson className="h-3.5 w-3.5 text-amber-400" />
+                  model.json
+                </button>
+                <button
+                  onClick={() =>
+                    downloadTextFile(
+                      "otonom_ai_tahmin.py",
+                      buildPythonInferenceCode(model, classes),
+                      "text/x-python"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition"
+                >
+                  <Download className="h-3.5 w-3.5 text-sky-400" />
+                  Python (.py)
+                </button>
+                <button
+                  onClick={() =>
+                    downloadTextFile(
+                      "esp32_otonom_ai.ino",
+                      buildArduinoInferenceCode(model, classes),
+                      "text/plain"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition"
+                >
+                  <Code2 className="h-3.5 w-3.5 text-emerald-400" />
+                  ESP32 / Arduino (.ino)
+                </button>
+              </div>
             </div>
           )}
         </div>
