@@ -16,23 +16,35 @@ import {
   FileJson,
   Flag,
   Flame,
+  Gamepad2,
   Gauge,
   GraduationCap,
+  HeartPulse,
   HelpCircle,
   Layers,
+  MessageSquare,
   Play,
   Plus,
   Radio,
   RotateCcw,
+  ShieldAlert,
   Sliders,
   Sparkles,
   Trash2,
+  Trophy,
   Volume2,
   VolumeX,
   Wand2,
   Wrench,
   XCircle,
 } from "lucide-react";
+import {
+  GameBotModule,
+  HealthSignalModule,
+  MebRobotTwinModule,
+  PhishingModule,
+  SentimentModule,
+} from "@/components/MultiAiModules";
 import {
   AI_SCENARIOS,
   AiClassDef,
@@ -265,6 +277,9 @@ export function AiVisionStudio() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showGuide, setShowGuide] = useState<boolean>(true);
+  const [hubTab, setHubTab] = useState<
+    "vision" | "game" | "phishing" | "sentiment" | "health" | "meb"
+  >("vision");
 
   // Competition Garage & Track Race
   const [cpuId, setCpuId] = useState<string>("cpu-esp32");
@@ -569,6 +584,52 @@ export function AiVisionStudio() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pt-5 space-y-5">
+        {/* 6-Domain Hub Switcher */}
+        <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-2">
+          {[
+            { id: "vision", label: "Otonom Araç (TEKNOFEST)", icon: Car, badge: "Görüntü AI" },
+            { id: "game", label: "Oyun Botu Eğit", icon: Gamepad2, badge: "Oyun AI" },
+            { id: "phishing", label: "Siber Phishing AI", icon: ShieldAlert, badge: "Siber" },
+            { id: "sentiment", label: "Türkçe Duygu AI", icon: MessageSquare, badge: "NLP" },
+            { id: "health", label: "Akıllı Sağlık AI", icon: HeartPulse, badge: "Sensör" },
+            { id: "meb", label: "MEB / Kodelig Robot İkizi", icon: Trophy, badge: "Yarışma" },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = hubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setHubTab(tab.id as typeof hubTab)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                  active
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/20"
+                    : "bg-slate-950/70 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-800 text-slate-400"
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {hubTab === "game" && <GameBotModule />}
+        {hubTab === "phishing" && <PhishingModule />}
+        {hubTab === "sentiment" && <SentimentModule />}
+        {hubTab === "health" && <HealthSignalModule />}
+        {hubTab === "meb" && <MebRobotTwinModule />}
+
+        {hubTab === "vision" && (
+          <>
         {/* Quick Visual Guide */}
         {showGuide && (
           <div className="rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 p-4">
@@ -1877,6 +1938,8 @@ export function AiVisionStudio() {
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
