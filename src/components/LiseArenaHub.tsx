@@ -219,41 +219,99 @@ export function LiseArenaHub() {
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="space-y-4">
-                <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-violet-600" /> Canlı Yapay Nöron (Perceptron)
-                </h2>
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs">
-                  <label className="block space-y-1">
-                    <span className="flex justify-between font-bold text-slate-700"><span>w₁</span><span className="text-indigo-600">{w1.toFixed(1)}</span></span>
-                    <input type="range" min={-3} max={3} step={0.2} value={w1} onChange={(e) => setW1(Number(e.target.value))} className="w-full accent-indigo-600" />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="flex justify-between font-bold text-slate-700"><span>w₂</span><span className="text-indigo-600">{w2.toFixed(1)}</span></span>
-                    <input type="range" min={-3} max={3} step={0.2} value={w2} onChange={(e) => setW2(Number(e.target.value))} className="w-full accent-indigo-600" />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="flex justify-between font-bold text-slate-700"><span>bias</span><span className="text-amber-600">{bias.toFixed(1)}</span></span>
-                    <input type="range" min={-4} max={4} step={0.2} value={bias} onChange={(e) => setBias(Number(e.target.value))} className="w-full accent-amber-500" />
-                  </label>
+          ) : (() => {
+            const targetGate: "AND" | "OR" = week % 2 === 0 ? "OR" : "AND";
+            const expectedTable =
+              targetGate === "AND"
+                ? ([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 1]] as const)
+                : ([[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1]] as const);
+            const matchedRows = expectedTable.filter(
+              ([ix1, ix2, exp]) => (sigmoid(w1 * ix1 + w2 * ix2 + bias) >= 0.5 ? 1 : 0) === exp
+            ).length;
+            const gateLearned = matchedRows === 4;
+
+            return (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-900">
+                  🎯 <strong>Görev:</strong> Ağırlıkları (<code>w₁, w₂</code>) ve <code>bias</code> değerini ayarlayarak aşağıdaki 4 satırda <strong>{targetGate} ({targetGate === "AND" ? "VE" : "VEYA"})</strong> kapısını nörona öğret! ({matchedRows}/4 doğru)
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={() => setX1((v) => (v === 1 ? 0 : 1))} className={`flex-1 rounded-xl border-2 py-2 font-mono text-xs font-bold ${x1 ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>x₁ = {x1}</button>
-                  <button onClick={() => setX2((v) => (v === 1 ? 0 : 1))} className={`flex-1 rounded-xl border-2 py-2 font-mono text-xs font-bold ${x2 ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>x₂ = {x2}</button>
+
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <div className="space-y-4">
+                    <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      <Activity className="h-5 w-5 text-violet-600" /> Canlı Yapay Nöron (Perceptron)
+                    </h2>
+                    <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs">
+                      <label className="block space-y-1">
+                        <span className="flex justify-between font-bold text-slate-700"><span>w₁</span><span className="text-indigo-600">{w1.toFixed(1)}</span></span>
+                        <input type="range" min={-3} max={3} step={0.2} value={w1} onChange={(e) => setW1(Number(e.target.value))} className="w-full accent-indigo-600" />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="flex justify-between font-bold text-slate-700"><span>w₂</span><span className="text-indigo-600">{w2.toFixed(1)}</span></span>
+                        <input type="range" min={-3} max={3} step={0.2} value={w2} onChange={(e) => setW2(Number(e.target.value))} className="w-full accent-indigo-600" />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="flex justify-between font-bold text-slate-700"><span>bias</span><span className="text-amber-600">{bias.toFixed(1)}</span></span>
+                        <input type="range" min={-4} max={4} step={0.2} value={bias} onChange={(e) => setBias(Number(e.target.value))} className="w-full accent-amber-500" />
+                      </label>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => setX1((v) => (v === 1 ? 0 : 1))} className={`flex-1 rounded-xl border-2 py-2 font-mono text-xs font-bold ${x1 ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>x₁ = {x1}</button>
+                      <button onClick={() => setX2((v) => (v === 1 ? 0 : 1))} className={`flex-1 rounded-xl border-2 py-2 font-mono text-xs font-bold ${x2 ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>x₂ = {x2}</button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="rounded-2xl bg-slate-950 p-4 text-center space-y-1 font-mono text-white">
+                      <p className="text-xs text-slate-400">z = ({w1.toFixed(1)}·{x1}) + ({w2.toFixed(1)}·{x2}) + ({bias.toFixed(1)}) = {z}</p>
+                      <p className="text-lg font-extrabold text-cyan-300">σ(z) = {(yHat * 100).toFixed(1)}% → Çıkış: {prediction}</p>
+                    </div>
+                    <table className="w-full overflow-hidden rounded-xl border border-slate-200 text-center font-mono text-xs">
+                      <thead className="bg-slate-50 text-slate-600">
+                        <tr><th className="py-1.5">x₁</th><th className="py-1.5">x₂</th><th className="py-1.5">Hedef ({targetGate})</th><th className="py-1.5">Nöron</th><th className="py-1.5">Durum</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {expectedTable.map(([a1, a2, exp]) => {
+                          const pred = sigmoid(w1 * a1 + w2 * a2 + bias) >= 0.5 ? 1 : 0;
+                          const ok = pred === exp;
+                          return (
+                            <tr key={`${a1}-${a2}`} className={ok ? "bg-emerald-50/70 text-emerald-900" : "bg-rose-50/60 text-rose-800"}>
+                              <td className="py-1.5">{a1}</td>
+                              <td className="py-1.5">{a2}</td>
+                              <td className="py-1.5 font-bold">{exp}</td>
+                              <td className="py-1.5 font-bold">{pred}</td>
+                              <td className="py-1.5">{ok ? "✓" : "✗"}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+
+                {gateLearned ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-extrabold text-emerald-900">
+                    <span>✓ Tebrikler! Nöron {targetGate} kapısını 4/4 öğrendi! (+300 XP)</span>
+                    <button
+                      onClick={() => { markSolved(`ai-${week}`, 300); nextTabOrWeek(); }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      Sonraki Kategori <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <button
+                      onClick={nextTabOrWeek}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                    >
+                      Şimdilik Atla <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-col justify-center rounded-2xl bg-slate-950 p-6 text-center space-y-2 font-mono text-white">
-                <p className="text-xs text-slate-400">z = ({w1.toFixed(1)}·{x1}) + ({w2.toFixed(1)}·{x2}) + ({bias.toFixed(1)})</p>
-                <p className="text-3xl font-extrabold text-cyan-300">z = {z}</p>
-                <p className="text-sm text-slate-300">σ(z) = {(yHat * 100).toFixed(1)}%</p>
-                <p className={`inline-block mx-auto rounded-lg px-4 py-1 text-sm font-bold ${prediction ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
-                  Çıkış (ŷ) = {prediction}
-                </p>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       ) : tab === "data" ? (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">

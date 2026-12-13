@@ -354,36 +354,48 @@ export function generateLiseWeek(week: number) {
     return { ...q, options: shuffle(rng, q.options), id: `${prefix}-${week}`, week, tier };
   };
 
-  // Unique SVG bar chart values every single week
-  const vals = [0, 1, 2, 3, 4].map((i) => 10 + ((week * 7 + i * 13) % 28) + randInt(rng, 2, tier * 10));
+  // Real high-school data literacy: Outlier / Range / Threshold Count / Biggest Jump / Median
+  const vals = [0, 1, 2, 3, 4].map((i) => 12 + ((week * 9 + i * 11) % 24) + randInt(rng, 2, tier * 6));
+  const labels = ["Pzt", "Sal", "Çar", "Per", "Cum"];
   const maxV = Math.max(...vals);
-  const maxLabel = ["Pzt", "Sal", "Çar", "Per", "Cum"][vals.indexOf(maxV)];
-  const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  const minV = Math.min(...vals);
+  const rangeV = maxV - minV;
+  const sorted = [...vals].sort((a, b) => a - b);
+  const median = sorted[2];
+  const thresh = Math.round((maxV + minV) / 2);
+  const aboveCount = vals.filter((v) => v >= thresh).length;
+  const dataVariant = week % 3;
 
   const dataMission: LiseDataMission =
-    tier === 1
+    dataVariant === 0
       ? {
           id: `data-${week}`, week, tier,
-          title: `${week}. Hafta • Grafikte En Yüksek Gün`,
-          labels: ["Pzt", "Sal", "Çar", "Per", "Cum"],
-          values: vals,
-          prompt: "Sütun grafiğine göre ölçümün EN YÜKSEK olduğu gün hangisidir?",
-          options: shuffle(rng, ["Pzt", "Sal", "Çar", "Per", "Cum"]).includes(maxLabel)
-            ? shuffle(rng, Array.from(new Set([maxLabel, "Pzt", "Sal", "Çar", "Per"])).slice(0, 4))
-            : ["Pzt", "Sal", "Çar", "Per"],
-          answer: maxLabel,
-          explain: `En yüksek çubuk ${maxLabel} günü (${maxV}).`,
+          title: `${week}. Hafta • Eşik Aşım Analizi`,
+          labels, values: vals,
+          prompt: `Sensör alarm eşiği ${thresh} olarak ayarlandı. Grafikte bu eşiğe ULAŞAN veya AŞAN kaç gün var?`,
+          options: shuffle(rng, Array.from(new Set([String(aboveCount), String(Math.max(0, aboveCount - 1)), String(Math.min(5, aboveCount + 1)), String(Math.min(5, aboveCount + 2))]))),
+          answer: String(aboveCount),
+          explain: `${thresh} ve üzerindeki değerlere sahip toplam ${aboveCount} gün bulunuyor.`,
         }
-      : {
-          id: `data-${week}`, week, tier,
-          title: `${week}. Hafta • Veri Ortalaması`,
-          labels: ["Pzt", "Sal", "Çar", "Per", "Cum"],
-          values: vals,
-          prompt: "Bu 5 günlük verinin aritmetik ortalaması yaklaşık kaçtır?",
-          options: numOpts(rng, avg, 6),
-          answer: String(avg),
-          explain: `Toplam ${vals.reduce((a, b) => a + b, 0)} / 5 ≈ ${avg}.`,
-        };
+      : dataVariant === 1
+        ? {
+            id: `data-${week}`, week, tier,
+            title: `${week}. Hafta • Medyan (Ortanca) Bulma`,
+            labels, values: vals,
+            prompt: "Veriler küçükten büyüğe sıralandığında tam ORTADAKİ değer (medyan) kaçtır?",
+            options: shuffle(rng, Array.from(new Set([String(median), String(maxV), String(minV), String(median + 3)])).slice(0, 4)),
+            answer: String(median),
+            explain: `Sıralı veri: [${sorted.join(", ")}] → ortanca (medyan) = ${median}.`,
+          }
+        : {
+            id: `data-${week}`, week, tier,
+            title: `${week}. Hafta • Açıklık / Dalgalanma (Range)`,
+            labels, values: vals,
+            prompt: "En yüksek ve en düşük ölçüm arasındaki fark (açıklık / range) kaçtır?",
+            options: numOpts(rng, rangeV, 6),
+            answer: String(rangeV),
+            explain: `Max (${maxV}) − Min (${minV}) = ${rangeV}.`,
+          };
 
   return {
     algo: genAlgo(rng, week, tier),
