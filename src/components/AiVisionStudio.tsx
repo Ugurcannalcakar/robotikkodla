@@ -6,18 +6,24 @@ import {
   Brain,
   Car,
   CheckCircle2,
+  Compass,
   Cpu,
   Eraser,
   Eye,
   Flame,
+  Gauge,
   GraduationCap,
+  HelpCircle,
   Layers,
   Play,
   Plus,
+  Radio,
   RotateCcw,
   Sliders,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
   Wand2,
   XCircle,
 } from "lucide-react";
@@ -38,12 +44,42 @@ import {
 
 const CANVAS_RES = 220;
 
+function playTone(
+  enabled: boolean,
+  freq: number,
+  duration = 0.09,
+  type: OscillatorType = "sine"
+) {
+  if (!enabled || typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
 interface DrawCanvasProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   strokeColor?: string;
   onStrokeEnd?: () => void;
   placeholder?: string;
   clearSignal?: number;
+  disabled?: boolean;
 }
 
 function DrawCanvas({
@@ -52,6 +88,7 @@ function DrawCanvas({
   onStrokeEnd,
   placeholder,
   clearSignal,
+  disabled = false,
 }: DrawCanvasProps) {
   const isDrawingRef = useRef(false);
   const [hasStroke, setHasStroke] = useState(false);
@@ -71,6 +108,7 @@ function DrawCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (disabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -92,7 +130,7 @@ function DrawCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isDrawingRef.current) return;
+    if (disabled || !isDrawingRef.current) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -110,7 +148,22 @@ function DrawCanvas({
   };
 
   return (
-    <div className="relative aspect-square w-full max-w-[240px] mx-auto rounded-2xl border-2 border-slate-700 bg-slate-950 shadow-inner overflow-hidden">
+    <div
+      className={`relative aspect-square w-full max-w-[240px] mx-auto rounded-2xl border-2 overflow-hidden transition ${
+        disabled
+          ? "border-slate-800 bg-slate-950/50 opacity-60"
+          : "border-slate-700 bg-slate-950 shadow-inner"
+      }`}
+    >
+      {/* Subtle helper grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-15"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, #475569 1px, transparent 1px), linear-gradient(to bottom, #475569 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
       <canvas
         ref={canvasRef}
         width={CANVAS_RES}
@@ -119,10 +172,12 @@ function DrawCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={finishStroke}
         onPointerCancel={finishStroke}
-        className="h-full w-full touch-none cursor-crosshair block"
+        className={`relative z-10 h-full w-full touch-none block ${
+          disabled ? "cursor-not-allowed" : "cursor-crosshair"
+        }`}
       />
       {!hasStroke && placeholder && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-xs font-medium text-slate-500">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-4 text-center text-xs font-medium text-slate-400">
           {placeholder}
         </div>
       )}
@@ -170,10 +225,10 @@ function PixelHeatmap({
 }
 
 export function AiVisionStudio() {
-  const [scenarioId, setScenarioId] = useState<string>(AI_SCENARIOS[0].id);
-  const [classes, setClasses] = useState<AiClassDef[]>(AI_SCENARIOS[0].classes);
+  const [scenarioId, setScenarioId] = useState<string>(AI_SCENARIOS[1].id);
+  const [classes, setClasses] = useState<AiClassDef[]>(AI_SCENARIOS[1].classes);
   const [activeClassId, setActiveClassId] = useState<string>(
-    AI_SCENARIOS[0].classes[0].id
+    AI_SCENARIOS[1].classes[0].id
   );
   const [samples, setSamples] = useState<AiSample[]>([]);
 
@@ -189,6 +244,8 @@ export function AiVisionStudio() {
   const [examResult, setExamResult] = useState<ModelExamResult | null>(null);
   const [totalXp, setTotalXp] = useState<number>(0);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [showGuide, setShowGuide] = useState<boolean>(true);
 
   const [trainClearSeq, setTrainClearSeq] = useState(0);
   const [testClearSeq, setTestClearSeq] = useState(0);
@@ -252,6 +309,7 @@ export function AiVisionStudio() {
     setSamples((prev) => [...prev, newSample]);
     setModel(null);
     setExamResult(null);
+    playTone(soundEnabled, 580, 0.08, "triangle");
     setStatusMsg(`"${activeClass.name}" sınıfına 1 örnek eklendi!`);
     clearCanvas(trainCanvasRef, "train");
   };
@@ -263,8 +321,9 @@ export function AiVisionStudio() {
     setExamResult(null);
     setPredictions([]);
     setTestVector(null);
+    playTone(soundEnabled, 660, 0.1, "sine");
     setStatusMsg(
-      `3 sınıf için toplam ${demo.length} örnek veri yüklendi. Şimdi "Modeli Eğit"e basabilirsin!`
+      `${demo.length} örnek veri yüklendi! Şimdi 2. adımdan "Modeli Eğit" butonuna bas.`
     );
   };
 
@@ -295,18 +354,26 @@ export function AiVisionStudio() {
       setModel(trained);
       setExamResult(null);
       setIsTraining(false);
+      playTone(soundEnabled, 740, 0.12, "sine");
+      setTimeout(() => playTone(soundEnabled, 980, 0.14, "sine"), 90);
       setStatusMsg(
-        `Model ${trained.sampleCount} örnekle eğitildi! Test alanına çizim yapabilir veya "Modeli Sınava Sok" diyebilirsin.`
+        `Model ${trained.sampleCount} örnekle eğitildi! Şimdi 3. adımda çizim yapıp otonom aracı yönetebilirsin.`
       );
-    }, 450);
+    }, 550);
   };
 
   const handleRunExam = () => {
     if (!model) return;
     const res = runModelExam(scenarioId, model, samples, classes);
     setExamResult(res);
-    if (res.passed && res.xpEarned > 0) {
-      setTotalXp((prev) => prev + res.xpEarned);
+    if (res.passed) {
+      playTone(soundEnabled, 880, 0.12, "triangle");
+      setTimeout(() => playTone(soundEnabled, 1175, 0.18, "triangle"), 110);
+      if (res.xpEarned > 0) {
+        setTotalXp((prev) => prev + res.xpEarned);
+      }
+    } else {
+      playTone(soundEnabled, 260, 0.18, "sawtooth");
     }
   };
 
@@ -323,7 +390,8 @@ export function AiVisionStudio() {
     setTestVector(extracted.vector);
     const preds = predictVector(extracted.vector, samples, classes, model);
     setPredictions(preds);
-  }, [model, samples, classes]);
+    playTone(soundEnabled, 520, 0.06, "sine");
+  }, [model, samples, classes, soundEnabled]);
 
   useEffect(() => {
     if (model && testVector) {
@@ -333,41 +401,179 @@ export function AiVisionStudio() {
 
   const topPred = predictions[0] ?? null;
 
+  // Dynamic step guidance
+  const currentStep = !canTrain ? 1 : !model ? 2 : 3;
+  const nextActionText =
+    currentStep === 1
+      ? 'Her sınıf için en az 2 örnek çiz (veya sağ üstten "Hızlı Demo Verisi Yükle" butonuna bas).'
+      : currentStep === 2
+      ? 'Veriler hazır! Ortadaki "Modeli Eğit" butonuna basarak yapay zekâyı eğit.'
+      : !topPred
+      ? 'Model hazır! 3. adımdaki mavi kutuya bir işaret çiz ve aşağıdaki otonom aracın tepkisini izle!'
+      : 'Harika! Farklı şekiller çizerek aracın tepkisini test edebilir veya "Modeli Sınava Sok" diyebilirsin.';
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-16">
+      <style>{`
+        @keyframes roadScroll {
+          0% { transform: translateY(-48px); }
+          100% { transform: translateY(0px); }
+        }
+        .animate-road-fast {
+          animation: roadScroll 0.45s linear infinite;
+        }
+        .animate-road-slow {
+          animation: roadScroll 0.9s linear infinite;
+        }
+      `}</style>
+
       {/* Top Preview Banner */}
       <div className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-lg shadow-violet-500/20">
-              <Brain className="h-5 w-5 text-white" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-lg shadow-violet-500/25">
+              <Brain className="h-6 w-6 text-white" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg font-extrabold tracking-tight text-white">
-                  Canlı Yapay Zekâ Eğitim Stüdyosu
+                  Canlı Yapay Zekâ &amp; Otonom Araç Stüdyosu
                 </h1>
                 <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
-                  Gizli Önizleme • %100 Tarayıcı İçi
+                  Gizli Önizleme
                 </span>
+                {totalXp > 0 && (
+                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                    {totalXp} XP
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400">
-                Veri topla, kendi görüntü sınıflandırma modelini 1 saniyede eğit ve canlı test et.
+                Kendi görüntü işleme modelini eğit, otonom aracı komutlarınla yönet ve gizli sınava gir.
               </p>
             </div>
           </div>
 
-          <button
-            onClick={handleLoadDemoSamples}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-600/20 px-3.5 py-2 text-xs font-bold text-violet-200 hover:bg-violet-600/30 transition"
-          >
-            <Wand2 className="h-4 w-4" />
-            Hızlı Demo Verisi Yükle
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowGuide((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800 transition"
+            >
+              <HelpCircle className="h-4 w-4 text-sky-400" />
+              Nasıl Çalışır?
+            </button>
+            <button
+              onClick={() => setSoundEnabled((v) => !v)}
+              className="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 p-2 text-slate-300 hover:bg-slate-800 transition"
+              title={soundEnabled ? "Sesi Kapat" : "Sesi Aç"}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-slate-500" />
+              )}
+            </button>
+            <button
+              onClick={handleLoadDemoSamples}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/50 bg-violet-600/25 px-3.5 py-2 text-xs font-extrabold text-violet-100 hover:bg-violet-600/40 transition shadow-lg shadow-violet-500/10"
+            >
+              <Wand2 className="h-4 w-4 text-violet-300" />
+              Hızlı Demo Verisi Yükle
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pt-6 space-y-6">
+      <div className="mx-auto max-w-6xl px-4 pt-5 space-y-5">
+        {/* Quick Visual Guide */}
+        {showGuide && (
+          <div className="rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+                3 Adımda Nasıl Kullanılır?
+              </span>
+              <button
+                onClick={() => setShowGuide(false)}
+                className="text-[11px] font-bold text-slate-400 hover:text-white"
+              >
+                Gizle ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="flex items-start gap-2.5 rounded-xl bg-slate-950/60 border border-slate-800 p-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[11px] font-extrabold text-white">
+                  1
+                </span>
+                <div>
+                  <div className="font-bold text-white">Örnek Çiz (Öğret)</div>
+                  <p className="text-slate-400 mt-0.5">
+                    Sınıfları seçip örnek şekiller çiz veya{" "}
+                    <strong className="text-violet-300">Hızlı Demo</strong> ile otomatik yükle.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl bg-slate-950/60 border border-slate-800 p-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-extrabold text-white">
+                  2
+                </span>
+                <div>
+                  <div className="font-bold text-white">Modeli Eğit</div>
+                  <p className="text-slate-400 mt-0.5">
+                    Tek tıkla çizimlerini 16×16 piksel matematiğine çevirip yapay zekâyı eğit.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl bg-slate-950/60 border border-slate-800 p-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-extrabold text-white">
+                  3
+                </span>
+                <div>
+                  <div className="font-bold text-white">Aracı Sür &amp; Sınava Gir</div>
+                  <p className="text-slate-400 mt-0.5">
+                    Yeni şekil çizince otonom araç tepki verir! Sonra modelini gizli sınava sok.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic Next-Action Guidance Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-950/25 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" />
+            <span className="text-xs font-extrabold text-sky-200">
+              Şimdi Ne Yapmalısın?
+            </span>
+            <span className="text-xs text-slate-200">{nextActionText}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold">
+            {[
+              { n: 1, label: "Veri" },
+              { n: 2, label: "Eğit" },
+              { n: 3, label: "Sür & Sınav" },
+            ].map((st) => {
+              const done = currentStep > st.n || (st.n === 3 && Boolean(topPred));
+              const active = currentStep === st.n;
+              return (
+                <span
+                  key={st.n}
+                  className={`rounded-lg px-2 py-0.5 border ${
+                    done
+                      ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                      : active
+                      ? "border-sky-400 bg-sky-500/20 text-white"
+                      : "border-slate-800 bg-slate-900 text-slate-500"
+                  }`}
+                >
+                  {done ? "✓ " : `${st.n}. `}
+                  {st.label}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Scenario Picker */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {AI_SCENARIOS.map((sc) => {
@@ -378,7 +584,7 @@ export function AiVisionStudio() {
                 onClick={() => handleSelectScenario(sc.id)}
                 className={`text-left rounded-2xl border p-3.5 transition ${
                   active
-                    ? "border-violet-500 bg-violet-950/40 shadow-lg shadow-violet-500/10"
+                    ? "border-violet-500 bg-violet-950/40 shadow-lg shadow-violet-500/15"
                     : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
                 }`}
               >
@@ -406,7 +612,13 @@ export function AiVisionStudio() {
         {/* Main 3-Column Lab */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* STEP 1: DATA COLLECTION */}
-          <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 space-y-4">
+          <div
+            className={`lg:col-span-5 rounded-2xl border p-4 sm:p-5 space-y-4 transition ${
+              currentStep === 1
+                ? "border-violet-500/60 bg-slate-900/85 shadow-lg shadow-violet-500/10"
+                : "border-slate-800 bg-slate-900/70"
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-600 text-xs font-extrabold text-white">
@@ -432,7 +644,7 @@ export function AiVisionStudio() {
                     onClick={() => setActiveClassId(cls.id)}
                     className={`rounded-xl border p-2.5 text-left transition ${
                       isSelected
-                        ? "border-white/40 bg-slate-800 shadow"
+                        ? "border-white/50 bg-slate-800 shadow"
                         : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
                     }`}
                   >
@@ -507,6 +719,7 @@ export function AiVisionStudio() {
                     onClick={() => {
                       setSamples([]);
                       setModel(null);
+                      setExamResult(null);
                       setPredictions([]);
                     }}
                     className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300"
@@ -551,7 +764,13 @@ export function AiVisionStudio() {
           </div>
 
           {/* STEP 2: MODEL TRAINING */}
-          <div className="lg:col-span-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+          <div
+            className={`lg:col-span-3 rounded-2xl border p-4 sm:p-5 flex flex-col justify-between space-y-4 transition ${
+              currentStep === 2
+                ? "border-indigo-500/70 bg-slate-900/85 shadow-lg shadow-indigo-500/15"
+                : "border-slate-800 bg-slate-900/70"
+            }`}
+          >
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-extrabold text-white">
@@ -680,21 +899,27 @@ export function AiVisionStudio() {
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition"
                 >
                   <GraduationCap className="h-4 w-4 text-amber-300" />
-                  Modeli Sınava Sok (Gizli Test • +150 XP)
+                  Modeli Sınava Sok (+150 XP)
                 </button>
               )}
             </div>
           </div>
 
           {/* STEP 3: LIVE TEST & X-RAY */}
-          <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 space-y-4">
+          <div
+            className={`lg:col-span-4 rounded-2xl border p-4 sm:p-5 space-y-4 transition ${
+              currentStep === 3
+                ? "border-emerald-500/60 bg-slate-900/85 shadow-lg shadow-emerald-500/10"
+                : "border-slate-800 bg-slate-900/70"
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white">
                   3
                 </span>
                 <h2 className="text-sm font-extrabold text-white">
-                  Canlı Test & X-Ray
+                  Canlı Test &amp; Tahmin
                 </h2>
               </div>
               {model && (
@@ -710,9 +935,10 @@ export function AiVisionStudio() {
               strokeColor="#38bdf8"
               clearSignal={testClearSeq}
               onStrokeEnd={runLivePrediction}
+              disabled={!model}
               placeholder={
                 model
-                  ? "Buraya bir şekil çiz, yapay zekâ anında tahmin etsin!"
+                  ? "Buraya bir şekil çiz, aşağıdaki otonom araç hemen tepki versin!"
                   : "Önce 2. adımda modeli eğitmelisin."
               }
             />
@@ -839,11 +1065,11 @@ export function AiVisionStudio() {
           </div>
         )}
 
-        {/* LIVE AUTONOMOUS ROVER STAGE */}
+        {/* LIVE AUTONOMOUS ROVER SIMULATOR */}
         {(() => {
           const cid = topPred?.classId ?? null;
           let commandLabel = "Komut Bekleniyor (Test Alanına Çiz)";
-          let speedLabel = "0 km/s";
+          let speedNum = 0;
           let laneOffset = 0; // -1 left, 0 center, +1 right
           let steerDeg = 0;
           let isStopped = !cid;
@@ -853,67 +1079,78 @@ export function AiVisionStudio() {
             if (scenarioId === "traffic") {
               if (cid === "c1") {
                 commandLabel = "FREN YAPTI • DURDU";
-                speedLabel = "0 km/s";
+                speedNum = 0;
                 isStopped = true;
               } else if (cid === "c2") {
                 commandLabel = "SAĞ ŞERİDE GEÇİYOR →";
-                speedLabel = "38 km/s";
+                speedNum = 38;
                 laneOffset = 1;
-                steerDeg = 22;
+                steerDeg = 20;
                 isStopped = false;
               } else {
                 commandLabel = "← SOL ŞERİDE GEÇİYOR";
-                speedLabel = "38 km/s";
+                speedNum = 38;
                 laneOffset = -1;
-                steerDeg = -22;
+                steerDeg = -20;
                 isStopped = false;
               }
             } else if (scenarioId === "shapes") {
               if (cid === "c1") {
                 commandLabel = "İLERİ HIZLANIYOR ▲";
-                speedLabel = "55 km/s";
+                speedNum = 55;
                 isStopped = false;
               } else if (cid === "c2") {
                 commandLabel = "GÜVENLİ PARK ■";
-                speedLabel = "0 km/s";
+                speedNum = 0;
                 isStopped = true;
               } else {
                 commandLabel = "360° KEŞİF MANEVRASI ●";
-                speedLabel = "22 km/s";
+                speedNum = 22;
                 spinMode = true;
                 isStopped = false;
               }
             } else {
               if (cid === "c1") {
                 commandLabel = "İLERİ HAREKET";
-                speedLabel = "30 km/s";
+                speedNum = 34;
                 isStopped = false;
               } else if (cid === "c2") {
                 commandLabel = "SAĞA MANEVRA →";
-                speedLabel = "35 km/s";
+                speedNum = 36;
                 laneOffset = 1;
-                steerDeg = 20;
+                steerDeg = 18;
                 isStopped = false;
               } else {
                 commandLabel = "DUR & BEKLE";
-                speedLabel = "0 km/s";
+                speedNum = 0;
                 isStopped = true;
               }
             }
           }
 
+          const roadAnimClass = isStopped
+            ? ""
+            : speedNum >= 45
+            ? "animate-road-fast"
+            : "animate-road-slow";
+
           return (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Car className="h-4 w-4 text-sky-400" />
-                  <h3 className="text-sm font-extrabold text-white">
-                    Eğittiğin Yapay Zekâyı Otonom Araca Bağla (Canlı Tepki)
-                  </h3>
+                  <Car className="h-5 w-5 text-sky-400" />
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">
+                      Otonom Araç Simülatörü (Yapay Zekâ Kontrollü)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      3. adımda çizdiğin işareti aracın kamerası algılar ve otonom sürüşü günceller.
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span
-                    className={`rounded-lg px-2.5 py-1 font-extrabold border ${
+                    className={`rounded-lg px-3 py-1 font-extrabold border ${
                       isStopped
                         ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
                         : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
@@ -921,61 +1158,146 @@ export function AiVisionStudio() {
                   >
                     {commandLabel}
                   </span>
-                  <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono font-bold text-sky-300">
-                    {speedLabel}
-                  </span>
                 </div>
               </div>
 
-              {/* 3-Lane Road SVG Simulation */}
-              <div className="relative h-40 w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center">
-                {/* Road Lanes */}
-                <div className="relative h-full w-64 sm:w-80 border-x-2 border-amber-400/50 bg-slate-900/90 flex justify-evenly">
-                  <div className="h-full w-[2px] border-r-2 border-dashed border-slate-600" />
-                  <div className="h-full w-[2px] border-r-2 border-dashed border-slate-600" />
-
-                  {/* Autonomous Rover */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                {/* Animated 3-Lane Track */}
+                <div className="md:col-span-8 relative h-52 overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                  {/* Roadside telemetry grid */}
                   <div
-                    className={`absolute bottom-5 transition-all duration-500 ease-out ${
-                      spinMode ? "animate-spin" : ""
-                    }`}
+                    className="pointer-events-none absolute inset-0 opacity-20"
                     style={{
-                      transform: `translateX(${laneOffset * 72}px) rotate(${steerDeg}deg)`,
+                      backgroundImage:
+                        "radial-gradient(#38bdf8 1px, transparent 1px)",
+                      backgroundSize: "20px 20px",
                     }}
-                  >
-                    <div className="relative flex flex-col items-center">
-                      {/* Headlights */}
-                      {!isStopped && (
-                        <div className="h-7 w-12 -mb-2 bg-gradient-to-t from-sky-400/40 to-transparent blur-[2px] rounded-t-full" />
-                      )}
-                      {/* Car Body */}
-                      <div
-                        className="relative h-14 w-9 rounded-xl border-2 shadow-lg flex flex-col items-center justify-between p-1"
-                        style={{
-                          borderColor: topPred?.color ?? "#64748b",
-                          backgroundColor: "#0f172a",
-                        }}
-                      >
-                        <div className="h-3 w-6 rounded bg-sky-400/40 border border-sky-300/40" />
-                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                        {/* Brake lights */}
-                        <div className="flex w-full justify-between px-0.5">
-                          <span
-                            className={`h-1.5 w-2 rounded-full ${
-                              isStopped
-                                ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]"
-                                : "bg-rose-900"
-                            }`}
-                          />
-                          <span
-                            className={`h-1.5 w-2 rounded-full ${
-                              isStopped
-                                ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]"
-                                : "bg-rose-900"
-                            }`}
-                          />
+                  />
+
+                  {/* Road Surface */}
+                  <div className="relative h-full w-64 sm:w-80 border-x-4 border-amber-400/70 bg-slate-900 shadow-2xl flex justify-evenly overflow-hidden">
+                    {/* Animated dashed lanes */}
+                    <div
+                      className={`h-[200%] w-[3px] -mt-12 ${roadAnimClass}`}
+                      style={{
+                        backgroundImage:
+                          "repeating-linear-gradient(to bottom, #94a3b8 0 24px, transparent 24px 48px)",
+                      }}
+                    />
+                    <div
+                      className={`h-[200%] w-[3px] -mt-12 ${roadAnimClass}`}
+                      style={{
+                        backgroundImage:
+                          "repeating-linear-gradient(to bottom, #94a3b8 0 24px, transparent 24px 48px)",
+                      }}
+                    />
+
+                    {/* Autonomous Car + LIDAR Vision Cone */}
+                    <div
+                      className={`absolute bottom-5 transition-all duration-500 ease-out ${
+                        spinMode ? "animate-spin" : ""
+                      }`}
+                      style={{
+                        transform: `translateX(${laneOffset * 76}px) rotate(${steerDeg}deg)`,
+                      }}
+                    >
+                      <div className="relative flex flex-col items-center">
+                        {/* AI Vision Sensor Cone */}
+                        <div
+                          className="h-16 w-24 -mb-3 blur-[1px] transition-colors duration-300"
+                          style={{
+                            clipPath: "polygon(50% 100%, 5% 0%, 95% 0%)",
+                            background: isStopped
+                              ? "linear-gradient(to top, rgba(244,63,94,0.45), transparent)"
+                              : "linear-gradient(to top, rgba(56,189,248,0.45), transparent)",
+                          }}
+                        />
+
+                        {/* Car Chassis */}
+                        <div
+                          className="relative h-16 w-10 rounded-xl border-2 shadow-xl flex flex-col items-center justify-between p-1.5"
+                          style={{
+                            borderColor: topPred?.color ?? "#64748b",
+                            backgroundColor: "#0f172a",
+                          }}
+                        >
+                          <div className="h-3.5 w-7 rounded bg-sky-400/40 border border-sky-300/50" />
+                          <div className="flex items-center gap-1">
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                isStopped
+                                  ? "bg-rose-400"
+                                  : "bg-emerald-400 animate-ping"
+                              }`}
+                            />
+                          </div>
+                          {/* Brake lights */}
+                          <div className="flex w-full justify-between px-0.5">
+                            <span
+                              className={`h-1.5 w-2.5 rounded-full ${
+                                isStopped
+                                  ? "bg-rose-500 shadow-[0_0_10px_#f43f5e]"
+                                  : "bg-rose-950"
+                              }`}
+                            />
+                            <span
+                              className={`h-1.5 w-2.5 rounded-full ${
+                                isStopped
+                                  ? "bg-rose-500 shadow-[0_0_10px_#f43f5e]"
+                                  : "bg-rose-950"
+                              }`}
+                            />
+                          </div>
                         </div>
                       </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Vehicle Telemetry HUD */}
+                <div className="md:col-span-4 rounded-2xl border border-slate-800 bg-slate-950/90 p-4 flex flex-col justify-between space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-300">
+                      <Radio className="h-3.5 w-3.5 text-emerald-400" />
+                      Araç Telemetrisi
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500">
+                      CAN-BUS LIVE
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5">
+                      <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                        <Gauge className="h-3 w-3 text-sky-400" />
+                        Hız
+                      </div>
+                      <div className="mt-1 font-mono text-base font-extrabold text-white">
+                        {speedNum} km/s
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5">
+                      <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                        <Compass className="h-3 w-3 text-violet-400" />
+                        Direksiyon
+                      </div>
+                      <div className="mt-1 font-mono text-base font-extrabold text-white">
+                        {steerDeg > 0 ? `+${steerDeg}°` : `${steerDeg}°`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 text-xs">
+                    <div className="text-[10px] text-slate-400 mb-0.5">
+                      Kamera AI Algılaması
+                    </div>
+                    <div
+                      className="font-extrabold truncate"
+                      style={{ color: topPred?.color ?? "#94a3b8" }}
+                    >
+                      {topPred
+                        ? `${topPred.name} (%${topPred.probability} güven)`
+                        : "Henüz çizim yok"}
                     </div>
                   </div>
                 </div>
@@ -990,7 +1312,7 @@ export function AiVisionStudio() {
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-violet-400" />
               <h3 className="text-sm font-extrabold text-white">
-                Yapay Zekâ Nasıl Gördü? (16×16 Piksel Matrisi & Prototip Karşılaştırması)
+                Yapay Zekâ Nasıl Gördü? (16×16 Piksel Matrisi &amp; Prototip Karşılaştırması)
               </h3>
             </div>
             <span className="text-[11px] text-slate-400">
