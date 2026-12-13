@@ -33,6 +33,7 @@ import {
   playSuccessChime,
   playWrongSoft,
   recordGamificationWin,
+  recordMistake,
 } from "@/lib/gamification";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
 import {
@@ -297,6 +298,13 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     } else {
       setStatus("wrong");
       playWrongSoft();
+      recordMistake({
+        prompt: task.prompt,
+        category: task.categoryLabel,
+        options: task.options.map((o) => o.label),
+        answer: task.options.find((o) => o.value === task.correctValue)?.label || task.correctValue,
+      });
+      setGamifyRefresh((r) => r + 1);
       setWrongAttempts((w) => w + 1);
       setStreak(0);
     }

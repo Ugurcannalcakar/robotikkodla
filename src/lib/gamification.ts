@@ -15,12 +15,21 @@ export interface LevelDef {
   color: string;
 }
 
+export interface MistakeEntry {
+  prompt: string;
+  category: string;
+  options: string[];
+  answer: string;
+}
+
 export interface GamificationState {
   xp: number;
   totalSolved: number;
   bestStreak: number;
   dailyStreak: number;
   lastActiveDate: string; // YYYY-MM-DD
+  dailyChallengeDate: string; // YYYY-MM-DD
+  mistakes: MistakeEntry[];
   badges: string[];
   avatar: {
     color: string;
@@ -57,6 +66,8 @@ const DEFAULT_STATE: GamificationState = {
   bestStreak: 0,
   dailyStreak: 1,
   lastActiveDate: "",
+  dailyChallengeDate: "",
+  mistakes: [],
   badges: [],
   avatar: { color: "sky", hat: "star", glasses: "none" },
   unlockedItems: ["color:sky", "hat:star", "glasses:none"],
@@ -84,6 +95,8 @@ export function loadGamification(): GamificationState {
       bestStreak: typeof p.bestStreak === "number" ? p.bestStreak : 0,
       dailyStreak: typeof p.dailyStreak === "number" ? Math.max(1, p.dailyStreak) : 1,
       lastActiveDate: typeof p.lastActiveDate === "string" ? p.lastActiveDate : "",
+      dailyChallengeDate: typeof p.dailyChallengeDate === "string" ? p.dailyChallengeDate : "",
+      mistakes: Array.isArray(p.mistakes) ? p.mistakes : [],
       badges: Array.isArray(p.badges) ? p.badges : [],
       avatar: p.avatar || DEFAULT_STATE.avatar,
       unlockedItems: Array.isArray(p.unlockedItems) ? p.unlockedItems : DEFAULT_STATE.unlockedItems,
@@ -260,4 +273,54 @@ export function purchaseOrEquipItem(item: ShopItem): {
     state: next,
     message: owned ? `${item.label} takıldı!` : `🎉 ${item.label} açıldı ve takıldı!`,
   };
+}
+
+export const DAILY_SURPRISE_BANK: { prompt: string; options: string[]; answer: string; explain: string }[] = [
+  { prompt: "Bilgisayarların anladığı temel sayı sistemi hangisidir?", options: ["İkili (0 ve 1)", "Roma rakamları", "Onaltılık sadece", "Üçlü"], answer: "İkili (0 ve 1)", explain: "Her veri 0 ve 1 bitleriyle temsil edilir." },
+  { prompt: "Bir hatayı (bug) bulup düzeltme işlemine ne denir?", options: ["Derleme", "Hata Ayıklama", "Kopyalama", "Biçimlendirme"], answer: "Hata Ayıklama", explain: "Debugging = hata ayıklama!" },
+  { prompt: "LED'in aşırı akımdan yanmaması için devreye ne bağlanır?", options: ["Hoparlör", "Direnç", "Anten", "Pil"], answer: "Direnç", explain: "Direnç akımı sınırlar." },
+  { prompt: "Aynı komutu tekrar tekrar çalıştıran kod yapısı nedir?", options: ["Döngü", "Klasör", "Yorum satırı", "Simge"], answer: "Döngü", explain: "Döngüler (for/while) tekrarı kısaltır." },
+  { prompt: "Engellere olan mesafeyi ses dalgasıyla ölçen sensör hangisidir?", options: ["LDR", "Ultrasonik", "Buzzer", "Servo"], answer: "Ultrasonik", explain: "HC-SR04 ultrasonik sensör mesafe ölçer." },
+  { prompt: "VE (AND) kapısında sonucun 1 olması için şart nedir?", options: ["İkisi de 0", "En az biri 1", "İkisi de 1", "İkisi farklı"], answer: "İkisi de 1", explain: "1 VE 1 = 1." },
+  { prompt: "8 bitlik veri grubuna ne ad verilir?", options: ["Pixel", "Byte", "Volt", "Watt"], answer: "Byte", explain: "1 Byte = 8 Bit." },
+  { prompt: "İkili sistemde 1010 sayısı onluk tabanda kaçtır?", options: ["8", "10", "12", "14"], answer: "10", explain: "8 + 0 + 2 + 0 = 10." },
+];
+
+export function getTodaySurpriseQuestion() {
+  const dayNum = Math.floor(Date.now() / 86400000);
+  return DAILY_SURPRISE_BANK[dayNum % DAILY_SURPRISE_BANK.length];
+}
+
+export function completeDailySurprise(): GamificationState {
+  const prev = loadGamification();
+  const today = todayKey();
+  if (prev.dailyChallengeDate === today) return prev;
+  const next: GamificationState = {
+    ...prev,
+    xp: prev.xp + 250,
+    dailyChallengeDate: today,
+  };
+  saveGamification(next);
+  return next;
+}
+
+export function recordMistake(entry: MistakeEntry) {
+  const prev = loadGamification();
+  if (prev.mistakes.some((m) => m.prompt === entry.prompt)) return;
+  const next: GamificationState = {
+    ...prev,
+    mistakes: [entry, ...prev.mistakes].slice(0, 10),
+  };
+  saveGamification(next);
+}
+
+export function solveMistake(prompt: string): GamificationState {
+  const prev = loadGamification();
+  const next: GamificationState = {
+    ...prev,
+    xp: prev.xp + 50,
+    mistakes: prev.mistakes.filter((m) => m.prompt !== prompt),
+  };
+  saveGamification(next);
+  return next;
 }

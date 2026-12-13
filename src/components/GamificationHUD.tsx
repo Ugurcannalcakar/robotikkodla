@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Flame, Palette, Sparkles, X, Zap } from "lucide-react";
+import { Award, Flame, Gift, Palette, RotateCcw, Sparkles, X, Zap } from "lucide-react";
 import { RobotAvatar } from "@/components/RobotAvatar";
 import {
   BADGES,
   BadgeDef,
   GamificationState,
   SHOP_ITEMS,
+  completeDailySurprise,
   getLevelInfo,
+  getTodaySurpriseQuestion,
   loadGamification,
+  playLevelUpFanfare,
   playSuccessChime,
+  playWrongSoft,
   purchaseOrEquipItem,
+  solveMistake,
 } from "@/lib/gamification";
 
 interface GamificationHUDProps {
@@ -23,12 +28,18 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
   const [state, setState] = useState<GamificationState | null>(null);
   const [open, setOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
+  const [dailyPick, setDailyPick] = useState<string | null>(null);
+  const [mistakeOpen, setMistakeOpen] = useState(false);
+  const [mistakePick, setMistakePick] = useState<string | null>(null);
+  const [todayStr, setTodayStr] = useState("");
   const [shopMsg, setShopMsg] = useState<string | null>(null);
   const [showBurst, setShowBurst] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     setState(loadGamification());
+    setTodayStr(new Date().toISOString().slice(0, 10));
   }, [refreshKey]);
 
   useEffect(() => {
@@ -51,6 +62,28 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
       {/* Compact HUD Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white px-4 py-2.5 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => { setDailyOpen(true); setDailyPick(null); }}
+            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold transition ${
+              state.dailyChallengeDate === todayStr && todayStr !== ""
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-rose-300 bg-rose-50 text-rose-700 animate-pulse hover:bg-rose-100"
+            }`}
+          >
+            <Gift className="h-3.5 w-3.5" />
+            {state.dailyChallengeDate === todayStr && todayStr !== "" ? "Günün ✓" : "Günün +250"}
+          </button>
+          {state.mistakes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { setMistakeOpen(true); setMistakePick(null); }}
+              className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-3 py-1 text-xs font-extrabold text-purple-700 hover:bg-purple-100 transition"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Hata ({state.mistakes.length})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
@@ -83,6 +116,28 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
             <Flame className="h-3.5 w-3.5 text-orange-500" />
             {state.dailyStreak} Gün
           </span>
+          <button
+            type="button"
+            onClick={() => { setDailyOpen(true); setDailyPick(null); }}
+            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold transition ${
+              state.dailyChallengeDate === todayStr && todayStr !== ""
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-rose-300 bg-rose-50 text-rose-700 animate-pulse hover:bg-rose-100"
+            }`}
+          >
+            <Gift className="h-3.5 w-3.5" />
+            {state.dailyChallengeDate === todayStr && todayStr !== "" ? "Günün ✓" : "Günün +250"}
+          </button>
+          {state.mistakes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { setMistakeOpen(true); setMistakePick(null); }}
+              className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-3 py-1 text-xs font-extrabold text-purple-700 hover:bg-purple-100 transition"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Hata ({state.mistakes.length})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
@@ -125,6 +180,116 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           <span>{toast}</span>
         </div>
       )}
+
+      {/* Daily Surprise Modal */}
+      {dailyOpen && (() => {
+        const dq = getTodaySurpriseQuestion();
+        const doneToday = state.dailyChallengeDate === todayStr && todayStr !== "";
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onClick={() => setDailyOpen(false)}>
+            <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 mb-1">
+                    🎁 Günün Sürpriz Sorusu (+250 XP)
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900">{dq.prompt}</h3>
+                </div>
+                <button type="button" onClick={() => setDailyOpen(false)} className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-600"><X className="h-4 w-4" /></button>
+              </div>
+              {doneToday ? (
+                <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center text-sm font-bold text-emerald-800">
+                  ✓ Bugünün sürpriz bonusunu zaten kazandın! Yarın yeni soru burada olacak.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2">
+                  {dq.options.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        setDailyPick(opt);
+                        if (opt === dq.answer) {
+                          const next = completeDailySurprise();
+                          setState(next);
+                          playLevelUpFanfare();
+                          setShowBurst(true);
+                          setToast("🎁 Günün Sorusu! +250 XP Kazandın!");
+                          setTimeout(() => setShowBurst(false), 1800);
+                          setTimeout(() => setToast(null), 3000);
+                        } else {
+                          playWrongSoft();
+                        }
+                      }}
+                      className={`rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${
+                        dailyPick === opt
+                          ? opt === dq.answer
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-rose-600 bg-rose-600 text-white"
+                          : "border-slate-200 bg-white text-slate-900 hover:border-rose-400"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {dailyPick && dailyPick !== dq.answer && (
+                <p className="text-xs font-bold text-rose-600">✗ Tekrar dene!</p>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Mistake Box Modal */}
+      {mistakeOpen && state.mistakes.length > 0 && (() => {
+        const m = state.mistakes[0];
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onClick={() => setMistakeOpen(false)}>
+            <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="inline-block rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-700 mb-1">
+                    🔁 Hata Kutusu • {m.category} (+50 XP)
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900">{m.prompt}</h3>
+                </div>
+                <button type="button" onClick={() => setMistakeOpen(false)} className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-600"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {m.options.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      setMistakePick(opt);
+                      if (opt === m.answer) {
+                        const next = solveMistake(m.prompt);
+                        setState(next);
+                        setMistakePick(null);
+                        playSuccessChime();
+                        setToast("✓ Telafi tamamlandı! +50 XP");
+                        setTimeout(() => setToast(null), 2500);
+                        if (next.mistakes.length === 0) setMistakeOpen(false);
+                      } else {
+                        playWrongSoft();
+                      }
+                    }}
+                    className={`rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${
+                      mistakePick === opt && opt !== m.answer
+                        ? "border-rose-600 bg-rose-600 text-white"
+                        : "border-slate-200 bg-white text-slate-900 hover:border-purple-400"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Badges & Level Modal */}
       {shopOpen && (
