@@ -18,16 +18,20 @@ export function predictGameBotAction(
   state: { dy: number; dist: number; vy: number },
   samples: GameStateSample[]
 ): { action: 0 | 1; confidence: number } {
-  if (samples.length === 0) {
-    return { action: state.dy > 0.05 ? 1 : 0, confidence: 50 };
+  const hasJump = samples.some((s) => s.action === 1);
+  const hasCoast = samples.some((s) => s.action === 0);
+
+  if (samples.length < 6 || !hasJump || !hasCoast) {
+    const act: 0 | 1 = state.dy > 0.06 ? 1 : 0;
+    return { action: act, confidence: 65 };
   }
 
   const scored = samples
     .map((s) => {
       const d =
-        Math.pow(s.dy - state.dy, 2) * 2.2 +
-        Math.pow(s.dist - state.dist, 2) * 0.8 +
-        Math.pow(s.vy - state.vy, 2) * 1.0;
+        Math.pow(s.dy - state.dy, 2) * 5.0 +
+        Math.pow(s.vy - state.vy, 2) * 1.2 +
+        Math.pow(s.dist - state.dist, 2) * 0.5;
       return { action: s.action, dist: d };
     })
     .sort((a, b) => a.dist - b.dist);

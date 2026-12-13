@@ -2075,6 +2075,107 @@ export function AiVisionStudio() {
                     </div>
                   </div>
 
+                  {/* Accurate Pin-to-Pin Hardware Wiring Diagram */}
+                  {(() => {
+                    const isEsp = cpuId === "cpu-esp32";
+                    const isJetson = cpuId === "cpu-jetson";
+                    const cpuTitle = isJetson
+                      ? "Jetson Orin Nano"
+                      : isEsp
+                      ? "ESP32-S3 AI Cam"
+                      : "Arduino Uno R3";
+                    const leftPin = isJetson ? "GPIO12" : isEsp ? "GPIO12" : "D5 (PWM)";
+                    const rightPin = isJetson ? "GPIO13" : isEsp ? "GPIO13" : "D6 (PWM)";
+                    const trigPin = isJetson ? "GPIO14" : isEsp ? "GPIO14" : "D9";
+                    const echoPin = isJetson ? "GPIO27" : isEsp ? "GPIO27" : "D10";
+                    const sensorLabel =
+                      sensorId === "sen-lidar"
+                        ? "360° LiDAR (UART)"
+                        : sensorId === "sen-ultra"
+                        ? "Ultrasonik HC-SR04"
+                        : "RGB Kamera (CSI/DVP)";
+
+                    return (
+                      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-extrabold text-white">
+                            Devre &amp; Pin Bağlantı Şeması ({cpuTitle})
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            Kırmızı: +VCC • Siyah/Gri: GND • Renkli: Sinyal/PWM
+                          </span>
+                        </div>
+                        <svg viewBox="0 0 760 190" className="w-full h-44 block rounded-lg bg-slate-950 border border-slate-800">
+                          {/* Power / LiPo */}
+                          <rect x="20" y="25" width="120" height="54" rx="8" fill="#0f172a" stroke="#eab308" strokeWidth="2" />
+                          <text x="80" y="48" textAnchor="middle" fill="#fde047" fontSize="11" fontWeight="bold">
+                            {powerId === "pwr-pro" ? "5000mAh LiPo" : "2200mAh LiPo"}
+                          </text>
+                          <text x="80" y="64" textAnchor="middle" fill="#94a3b8" fontSize="9">
+                            7.4V–11.1V Güç
+                          </text>
+
+                          {/* Controller Board */}
+                          <rect x="260" y="20" width="220" height="145" rx="10" fill={isJetson ? "#14532d" : isEsp ? "#1e293b" : "#075985"} stroke="#38bdf8" strokeWidth="2.2" />
+                          <text x="370" y="45" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="bold">
+                            {cpuTitle}
+                          </text>
+                          <text x="275" y="75" fill="#cbd5e1" fontSize="9.5" fontWeight="bold">VIN / 5V</text>
+                          <text x="275" y="95" fill="#94a3b8" fontSize="9.5" fontWeight="bold">GND</text>
+                          <text x="275" y="125" fill="#34d399" fontSize="9.5" fontWeight="bold">{leftPin} → Sol</text>
+                          <text x="275" y="145" fill="#a78bfa" fontSize="9.5" fontWeight="bold">{rightPin} → Sağ</text>
+
+                          <text x="465" y="75" textAnchor="end" fill="#fca5a5" fontSize="9.5" fontWeight="bold">5V / 3.3V</text>
+                          <text x="465" y="95" textAnchor="end" fill="#94a3b8" fontSize="9.5" fontWeight="bold">GND</text>
+                          <text x="465" y="125" textAnchor="end" fill="#fbbf24" fontSize="9.5" fontWeight="bold">
+                            {sensorId === "sen-cam" ? "DVP/CSI" : sensorId === "sen-lidar" ? "UART TX" : `${trigPin} (TRIG)`}
+                          </text>
+                          <text x="465" y="145" textAnchor="end" fill="#38bdf8" fontSize="9.5" fontWeight="bold">
+                            {sensorId === "sen-cam" ? "SDA/SCL" : sensorId === "sen-lidar" ? "UART RX" : `${echoPin} (ECHO)`}
+                          </text>
+
+                          {/* L298N / Motor Driver + Motors */}
+                          <rect x="20" y="102" width="140" height="64" rx="8" fill="#1e1b4b" stroke="#8b5cf6" strokeWidth="2" />
+                          <text x="90" y="124" textAnchor="middle" fill="#e0e7ff" fontSize="11" fontWeight="bold">
+                            {powerId === "pwr-pro" ? "BLDC ESC Sürücü" : "L298N Motor Sürücü"}
+                          </text>
+                          <text x="90" y="142" textAnchor="middle" fill="#a5b4fc" fontSize="9">
+                            Sol &amp; Sağ Motor Çıkışı
+                          </text>
+
+                          {/* Sensor Module */}
+                          <rect x="570" y="45" width="170" height="110" rx="10" fill="#0f172a" stroke="#f59e0b" strokeWidth="2" />
+                          <text x="655" y="68" textAnchor="middle" fill="#fcd34d" fontSize="11" fontWeight="bold">
+                            {sensorLabel}
+                          </text>
+                          <text x="585" y="92" fill="#fca5a5" fontSize="9">VCC (+5V)</text>
+                          <text x="585" y="110" fill="#94a3b8" fontSize="9">GND</text>
+                          <text x="585" y="128" fill="#fbbf24" fontSize="9">
+                            {sensorId === "sen-cam" ? "DATA" : sensorId === "sen-lidar" ? "RX" : "TRIG"}
+                          </text>
+                          <text x="585" y="146" fill="#38bdf8" fontSize="9">
+                            {sensorId === "sen-cam" ? "CLK" : sensorId === "sen-lidar" ? "TX" : "ECHO"}
+                          </text>
+
+                          {/* Wires: Power -> Driver & CPU */}
+                          <path d="M 140 42 L 260 71" stroke="#ef4444" strokeWidth="2.5" fill="none" />
+                          <path d="M 140 60 L 260 91" stroke="#64748b" strokeWidth="2.5" fill="none" />
+                          <path d="M 80 79 L 80 102" stroke="#ef4444" strokeWidth="2.5" fill="none" />
+
+                          {/* Wires: CPU -> Motor Driver */}
+                          <path d="M 260 121 L 160 121" stroke="#34d399" strokeWidth="2.5" fill="none" />
+                          <path d="M 260 141 L 160 141" stroke="#a78bfa" strokeWidth="2.5" fill="none" />
+
+                          {/* Wires: CPU -> Sensor */}
+                          <path d="M 480 71 L 570 88" stroke="#ef4444" strokeWidth="2" fill="none" />
+                          <path d="M 480 91 L 570 106" stroke="#64748b" strokeWidth="2" fill="none" />
+                          <path d="M 480 121 L 570 124" stroke="#fbbf24" strokeWidth="2.5" fill="none" />
+                          <path d="M 480 141 L 570 142" stroke="#38bdf8" strokeWidth="2.5" fill="none" />
+                        </svg>
+                      </div>
+                    );
+                  })()}
+
                   {/* Live On-Site Code Viewer */}
                   {showCodeEditor && (
                     <pre className="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-slate-900/95 p-3.5 text-[11px] font-mono leading-relaxed text-emerald-200">

@@ -560,3 +560,164 @@ export function simulateRobotTwin(cfg: RobotTwinConfig): RobotSimResult {
       : ["600 RPM N20 motor + VL53L0X / HC-SR04 sensör kombinasyonunu dene."],
   };
 }
+
+export function buildMebRobotCode(cfg: RobotTwinConfig): {
+  filename: string;
+  code: string;
+} {
+  const board =
+    BOARD_PRESETS.find((b) => b.id === cfg.boardId) ?? BOARD_PRESETS[0];
+  const motor =
+    MOTOR_PRESETS.find((m) => m.id === cfg.motorId) ?? MOTOR_PRESETS[0];
+  const sensor =
+    SENSOR_PRESETS.find((s) => s.id === cfg.sensorId) ?? SENSOR_PRESETS[0];
+
+  if (cfg.category === "line_basic" || cfg.category === "line_pro") {
+    const numSensors =
+      sensor.id === "qtr16" ? 16 : sensor.id === "qtr8" ? 8 : 3;
+    const basePwm = cfg.category === "line_pro" ? 210 : 155;
+    const filename =
+      cfg.category === "line_pro"
+        ? "meb_ileri_cizgi_pid.ino"
+        : "meb_temel_cizgi.ino";
+
+    const code = `// ==========================================================
+// robotikkodla.com — MEB / Kodelig Cizgi Izleyen Kodu (.ino)
+// Kart: ${board.name} | Motor: ${motor.name}
+// Sensor: ${sensor.name} (${numSensors} Goz) | Pil: ${cfg.batteryCells}S LiPo
+// ==========================================================
+const int NUM_SENSORS = ${numSensors};
+const int BASE_SPEED = ${basePwm};   // Temel hiz (0 - 255)
+const float KP = ${cfg.usePid ? cfg.kp.toFixed(1) : "0.0"};         // Oransal katsayi
+const float KD = ${cfg.usePid ? cfg.kd.toFixed(1) : "0.0"};         // Turev (viraj freni)
+
+const int SOL_PWM = 5, SOL_DIR = 4;
+const int SAG_PWM = 6, SAG_DIR = 7;
+
+int lastError = 0;
+
+void setup() {
+  pinMode(SOL_PWM, OUTPUT); pinMode(SOL_DIR, OUTPUT);
+  pinMode(SAG_PWM, OUTPUT); pinMode(SAG_DIR, OUTPUT);
+  Serial.begin(9600);
+}
+
+void motorSur(int sol, int sag) {
+  sol = constrain(sol, -255, 255);
+  sag = constrain(sag, -255, 255);
+  digitalWrite(SOL_DIR, sol >= 0 ? HIGH : LOW);
+  digitalWrite(SAG_DIR, sag >= 0 ? HIGH : LOW);
+  analogWrite(SOL_PWM, abs(sol));
+  analogWrite(SAG_PWM, abs(sag));
+}
+
+int cizgiHatasiOku() {
+  // ${numSensors} adet QTR sensorden agirlikli ortalama pozisyon okur
+  long toplam = 0; int aktif = 0;
+  for (int i = 0; i < NUM_SENSORS; i++) {
+    int val = analogRead(A0 + (i % 6)) > 500 ? 1 : 0;
+    toplam += val * (i * 100);
+    aktif += val;
+  }
+  if (aktif == 0) return lastError;
+  int merkez = ((NUM_SENSORS - 1) * 100) / 2;
+  return (toplam / aktif) - merkez;
+}
+
+void loop() {
+  int error = cizgiHatasiOku();
+  ${
+    cfg.usePid
+      ? `float duzeltme = (KP * error) + (KD * (error - lastError));\n  lastError = error;\n  motorSur(BASE_SPEED + duzeltme, BASE_SPEED - duzeltme);`
+      : `if (error > 50) motorSur(BASE_SPEED, 40);\n  else if (error < -50) motorSur(40, BASE_SPEED);\n  else motorSur(BASE_SPEED, BASE_SPEED);`
+  }
+}
+`;
+    return { filename, code };
+  }
+
+  if (cfg.category === "sumo") {
+    return {
+      filename: "meb_mini_sumo.ino",
+      code: `// ==========================================================
+// robotikkodla.com — MEB Mini Sumo Kodu (.ino)
+// Kart: ${board.name} | Motor: ${motor.name} | Sensor: ${sensor.name}
+// ==========================================================
+const int START_MODUL_PIN = 2; // Hakem MicroStart Modulu
+const int RAKIP_SENSOR_PIN = 3;
+const int CIZGI_SOL = A0, CIZGI_SAG = A1; // Beyaz Tawara algilama
+const int SOL_PWM = 5, SAG_PWM = 6;
+
+void setup() {
+  pinMode(START_MODUL_PIN, INPUT);
+  pinMode(RAKIP_SENSOR_PIN, INPUT);
+  pinMode(SOL_PWM, OUTPUT); pinMode(SAG_PWM, OUTPUT);
+  // Hakem baslatana kadar bekle:
+  while (digitalRead(START_MODUL_PIN) == LOW) { delay(5); }
+}
+
+void motorSur(int sol, int sag) {
+  analogWrite(SOL_PWM, constrain(sol, 0, 255));
+  analogWrite(SAG_PWM, constrain(sag, 0, 255));
+}
+
+void loop() {
+  if (analogRead(CIZGI_SOL) < 250 || analogRead(CIZGI_SAG) < 250) {
+    // Beyaz kenar cizgisi! Geri cekil ve don
+    motorSur(0, 0); delay(80);
+    motorSur(180, 0); delay(240);
+    return;
+  }
+  if (digitalRead(RAKIP_SENSOR_PIN) == HIGH) {
+    motorSur(255, 255); // Rakip goruldu: Tam guc it!
+  } else {
+    motorSur(140, 40);  // Etrafta rakip ara
+  }
+}
+`,
+    };
+  }
+
+  // Maze
+  return {
+    filename: "kodelig_labirent_cozen.ino",
+    code: `// ==========================================================
+// robotikkodla.com — Kodelig / MEB Labirent Cozen Kodu (.ino)
+// Kart: ${board.name} | Motor: ${motor.name} | Sensor: ${sensor.name}
+// ==========================================================
+const int TRIG_ON = 9, ECHO_ON = 10;
+const int TRIG_SAG = 11, ECHO_SAG = 12;
+const int SOL_PWM = 5, SAG_PWM = 6;
+const int DUVAR_ESIK_CM = 14;
+
+long mesafeOku(int trig, int echo) {
+  digitalWrite(trig, LOW); delayMicroseconds(2);
+  digitalWrite(trig, HIGH); delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  long d = pulseIn(echo, HIGH, 15000);
+  return d == 0 ? 200 : (d * 0.034) / 2;
+}
+
+void setup() {
+  pinMode(TRIG_ON, OUTPUT); pinMode(ECHO_ON, INPUT);
+  pinMode(TRIG_SAG, OUTPUT); pinMode(ECHO_SAG, INPUT);
+  pinMode(SOL_PWM, OUTPUT); pinMode(SAG_PWM, OUTPUT);
+}
+
+void loop() {
+  long onMesafe = mesafeOku(TRIG_ON, ECHO_ON);
+  long sagMesafe = mesafeOku(TRIG_SAG, ECHO_SAG);
+
+  // Sag El Kurali (Right-Hand Rule) ile labirent cozumu:
+  if (sagMesafe > DUVAR_ESIK_CM) {
+    analogWrite(SOL_PWM, 160); analogWrite(SAG_PWM, 50);  // Saga don
+  } else if (onMesafe > DUVAR_ESIK_CM) {
+    analogWrite(SOL_PWM, 170); analogWrite(SAG_PWM, 170); // Ileri git
+  } else {
+    analogWrite(SOL_PWM, 50);  analogWrite(SAG_PWM, 160); // Sola don
+  }
+  delay(30);
+}
+`,
+  };
+}

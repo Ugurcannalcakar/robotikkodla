@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, X } from "lucide-react";
-import { useState } from "react";
+import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, User, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "./BrandLogo";
+import {
+  StudentAccount,
+  TeacherAccount,
+  getActiveStudent,
+  getActiveTeacher,
+} from "@/lib/platformStore";
 
 const navItems = [
   {
@@ -62,6 +68,22 @@ const navItems = [
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [activeStudent, setActiveStudent] = useState<StudentAccount | null>(null);
+  const [activeTeacher, setActiveTeacher] = useState<TeacherAccount | null>(null);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      setActiveStudent(getActiveStudent());
+      setActiveTeacher(getActiveTeacher());
+    };
+    syncAuth();
+    window.addEventListener("rk-auth-changed", syncAuth);
+    window.addEventListener("storage", syncAuth);
+    return () => {
+      window.removeEventListener("rk-auth-changed", syncAuth);
+      window.removeEventListener("storage", syncAuth);
+    };
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-lg shadow-[0_1px_12px_rgba(15,23,42,0.04)] print:hidden">
@@ -97,13 +119,31 @@ export function Navbar() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2">
-          <Link
-            href="/ogretmen-paneli"
-            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-indigo-600"
-          >
-            <GraduationCap className="h-4 w-4" />
-            <span>Giriş Yap</span>
-          </Link>
+          {activeStudent ? (
+            <Link
+              href="/profil"
+              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-indigo-500"
+            >
+              <User className="h-4 w-4" />
+              <span>{activeStudent.name.split(" ")[0]} • Profilim</span>
+            </Link>
+          ) : activeTeacher ? (
+            <Link
+              href="/ogretmen-paneli"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>{activeTeacher.name.split(" ")[0]} • Panelim</span>
+            </Link>
+          ) : (
+            <Link
+              href="/ogretmen-paneli"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-indigo-600"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>Giriş Yap</span>
+            </Link>
+          )}
 
           <button
             type="button"

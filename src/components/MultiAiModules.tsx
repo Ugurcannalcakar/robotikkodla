@@ -39,6 +39,7 @@ import {
   RobotTwinConfig,
   SENSOR_PRESETS,
   WHEEL_PRESETS,
+  buildMebRobotCode,
   checkRulebookCompliance,
   simulateRobotTwin,
 } from "@/lib/mebRobotSim";
@@ -130,7 +131,7 @@ export function GameBotModule() {
       if (s.cooldown > 0) s.cooldown -= 1;
 
       if (mode === "human") {
-        if (s.cooldown === 0 && Math.random() < 0.14) {
+        if (s.cooldown === 0 && Math.random() < 0.16) {
           setSamples((prev) => [
             ...prev.slice(-80),
             { dy, dist, vy: vyNorm, action: 0 },
@@ -139,12 +140,12 @@ export function GameBotModule() {
       } else if (mode === "ai") {
         const pred = predictGameBotAction({ dy, dist, vy: vyNorm }, samples);
         const shouldJump =
-          pred.action === 1 && s.cooldown === 0 && s.vy > -1.0;
+          pred.action === 1 && s.cooldown === 0 && s.vy > -0.8;
         setAiDecision(shouldJump ? "ZIPLA" : "BEKLE");
         setAiConfidence(pred.confidence);
         if (shouldJump) {
-          s.vy = -4.9;
-          s.cooldown = 6;
+          s.vy = -4.5;
+          s.cooldown = 7;
         }
       }
 
@@ -298,11 +299,31 @@ export function GameBotModule() {
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs space-y-2">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Toplanan Uçuş Verisi:</span>
-              <span className="font-extrabold text-white">
-                {samples.length} kare • Güven: %{aiConfidence}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-300 font-bold">
+                {mode === "human" ? (
+                  <span className="text-rose-400 animate-pulse">● KAYIT YAPILIYOR:</span>
+                ) : (
+                  "Toplanan Uçuş Verisi:"
+                )}
               </span>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-white">
+                  Zıpla: {samples.filter((x) => x.action === 1).length} | Süzül:{" "}
+                  {samples.filter((x) => x.action === 0).length}
+                </span>
+                {samples.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setSamples([]);
+                      setMode("idle");
+                    }}
+                    className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-rose-300 hover:bg-slate-700"
+                  >
+                    Sıfırla
+                  </button>
+                )}
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
               <div className="rounded bg-slate-900 px-2 py-1 text-sky-300">
@@ -312,11 +333,11 @@ export function GameBotModule() {
                 Mesafe: {liveTelemetry.dist}
               </div>
               <div className="rounded bg-slate-900 px-2 py-1 text-amber-300">
-                Hız: {liveTelemetry.vy}
+                AI Güven: %{aiConfidence}
               </div>
             </div>
             <p className="text-[11px] text-slate-400">
-              Sarı hedef noktasına giden kesikli çizgi AI&apos;ın sensör görüşüdür. (Space tuşuyla da zıplayabilirsin!)
+              Kendin oynarken zıpladığın her an otomatik kaydedilir! En az 10–15 veri birikince &ldquo;2. AI Botu Oynat!&rdquo;a bas.
             </p>
           </div>
 
@@ -1329,6 +1350,57 @@ export function MebRobotTwinModule() {
           )}
         </div>
       )}
+
+      {/* Live MEB / Kodelig Robot Code Viewer & Download */}
+      {(() => {
+        const mebCode = buildMebRobotCode(cfg);
+        const downloadMebIno = () => {
+          const blob = new Blob([mebCode.code], {
+            type: "text/plain;charset=utf-8",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = mebCode.filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        };
+        return (
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-white">
+                  <Code2 className="h-4 w-4 text-amber-400" />
+                  Robotun İçin Hazır Yarışma Kodu ({mebCode.filename})
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Yukarıda seçtiğin kategori, sensör ve Kp/Kd ayarlarına göre otomatik oluşturulan Arduino/STM32 kodu:
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => navigator.clipboard?.writeText(mebCode.code)}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+                >
+                  Kopyala
+                </button>
+                <button
+                  onClick={downloadMebIno}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Kodu İndir (.ino)
+                </button>
+              </div>
+            </div>
+            <pre className="max-h-64 overflow-auto rounded-xl border border-slate-800 bg-slate-900 p-3.5 text-[11px] font-mono leading-relaxed text-amber-100">
+              <code>{mebCode.code}</code>
+            </pre>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -222,6 +222,33 @@ export function setActiveStudent(student: StudentAccount | null) {
     } else {
       localStorage.removeItem(ACTIVE_STUDENT_KEY);
     }
+    window.dispatchEvent(new Event("rk-auth-changed"));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const ACTIVE_TEACHER_KEY = "rk_active_teacher_v1";
+
+export function getActiveTeacher(): TeacherAccount | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(ACTIVE_TEACHER_KEY);
+    return raw ? (JSON.parse(raw) as TeacherAccount) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveTeacher(teacher: TeacherAccount | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (teacher) {
+      localStorage.setItem(ACTIVE_TEACHER_KEY, JSON.stringify(teacher));
+    } else {
+      localStorage.removeItem(ACTIVE_TEACHER_KEY);
+    }
+    window.dispatchEvent(new Event("rk-auth-changed"));
   } catch {
     // ignore storage errors
   }

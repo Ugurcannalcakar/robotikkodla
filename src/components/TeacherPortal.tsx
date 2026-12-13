@@ -8,10 +8,12 @@ import {
   StudentAccount,
   TeacherAccount,
   getActiveStudent,
+  getActiveTeacher,
   loadPlatformData,
   saveBestWeeklyAttempt,
   savePlatformData,
   setActiveStudent,
+  setActiveTeacher,
 } from "@/lib/platformStore";
 
 export function TeacherPortal() {
@@ -57,6 +59,8 @@ export function TeacherPortal() {
     setData(loadPlatformData());
     const active = getActiveStudent();
     if (active) setCurrentStudent(active);
+    const activeT = getActiveTeacher();
+    if (activeT) setCurrentTeacher(activeT);
     try {
       const sp = new URLSearchParams(window.location.search);
       if (sp.get("mode") === "student") setMode("student");
@@ -108,6 +112,7 @@ export function TeacherPortal() {
       return;
     }
     setCurrentTeacher(found);
+    setActiveTeacher(found);
     setMsg("");
   };
 
@@ -132,6 +137,7 @@ export function TeacherPortal() {
     };
     persist({ ...data, teachers: [...data.teachers, newT] });
     setCurrentTeacher(newT);
+    setActiveTeacher(newT);
     setMsg("");
   };
 
@@ -404,7 +410,7 @@ export function TeacherPortal() {
               <h2 className="text-xl font-bold">{currentTeacher.name} — {currentTeacher.school}</h2>
               <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Öğretmen Hesabı (Ücretsiz)</p>
             </div>
-            <button onClick={() => setCurrentTeacher(null)} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold hover:bg-slate-700">
+            <button onClick={() => { setCurrentTeacher(null); setActiveTeacher(null); }} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold hover:bg-slate-700">
               <LogOut className="h-4 w-4" /> Çıkış Yap
             </button>
           </div>
