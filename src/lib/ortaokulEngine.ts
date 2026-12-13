@@ -9,10 +9,13 @@ export interface SensorMission {
   id: string;
   week: number;
   sensor: SensorType;
+  stage: 1 | 2 | 3;
   title: string;
   goal: string;
   threshold: number;
-  thresholdMax?: number; // optional band upper bound for harder weeks!
+  thresholdMax?: number; // Stage 2+ band upper bound
+  requireSwitch?: boolean; // Stage 3 dual-condition automation switch
+  switchLabel?: string;
   compare: "lte" | "gte" | "band";
   initialVal: number;
   hint: string;
@@ -467,95 +470,147 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     return out;
   };
 
-  const tierForSensor = getOrtaokulTier(week).tier;
+  const stage: 1 | 2 | 3 = week <= 12 ? 1 : week <= 24 ? 2 : 3;
   const distThresh = 12 + Math.floor(rng() * 35); // 12..46 cm
-  const lightThresh = 150 + Math.floor(rng() * 500); // 150..650 lux
-  const tempThresh = 24 + Math.floor(rng() * 16); // 24..39 C
+  const lightThresh = 150 + Math.floor(rng() * 450); // 150..599 lux
+  const tempThresh = 24 + Math.floor(rng() * 14); // 24..37 C
   const soilThresh = 25 + Math.floor(rng() * 25); // 25..49 %
-  const gasThresh = 250 + Math.floor(rng() * 350); // 250..599 ppm
-  const soundThresh = 55 + Math.floor(rng() * 25); // 55..79 dB
+  const gasThresh = 250 + Math.floor(rng() * 300); // 250..549 ppm
+  const soundThresh = 55 + Math.floor(rng() * 20); // 55..74 dB
 
   const allSensorMissions: SensorMission[] = [
     {
       id: `s-${week}-dist`,
       week,
       sensor: "distance",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.distance)}`,
-      goal: tierForSensor >= 6
-        ? `Engeli ${distThresh}–${distThresh + 12} cm güvenlik aralığında tut!`
-        : `Engeli ${distThresh} cm veya altına yaklaştırarak alarm LED'ini yak!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Engeli ${distThresh} cm veya altına yaklaştır!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Engeli ${distThresh}–${distThresh + 10} cm güvenli bölgede tut!`
+            : `Aşama 3 (Çift Koşul): Engeli ${distThresh}–${distThresh + 10} cm'de tut VE 'Geri Vites' anahtarını aç!`,
       threshold: distThresh,
-      thresholdMax: tierForSensor >= 6 ? distThresh + 12 : undefined,
-      compare: tierForSensor >= 6 ? "band" : "lte",
+      thresholdMax: stage >= 2 ? distThresh + 10 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Geri Vites Anahtarı",
+      compare: stage >= 2 ? "band" : "lte",
       initialVal: Math.min(95, distThresh + 30),
-      hint: tierForSensor >= 6
-        ? `Aralık görevi: ${distThresh} ≤ değer ≤ ${distThresh + 12} cm olmalı.`
-        : `Kaydırıcıyı ${distThresh} cm veya daha küçük bir değere çek.`,
+      hint:
+        stage === 1
+          ? `Kaydırıcıyı ${distThresh} cm altına çek.`
+          : stage === 2
+            ? `Hem ${distThresh} üstünde hem ${distThresh + 10} altında olmalı.`
+            : `Doğru aralık + anahtar = 1 olduğunda sistem tetiklenir.`,
     },
     {
       id: `s-${week}-light`,
       week,
       sensor: "light",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.light)}`,
-      goal: tierForSensor >= 7
-        ? `Ortam ışığını ${lightThresh}–${lightThresh + 120} lux loş aralığa ayarla!`
-        : `Ortam ışığını ${lightThresh} lux altına düşürerek lambayı aç!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Işığı ${lightThresh} lux altına düşürüp lambayı yak!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Işığı ${lightThresh}–${lightThresh + 110} lux loş ortamda ayarla!`
+            : `Aşama 3 (Çift Koşul): Işığı ${lightThresh}–${lightThresh + 110} lux yap VE 'Gece Modu' anahtarını aç!`,
       threshold: lightThresh,
-      thresholdMax: tierForSensor >= 7 ? lightThresh + 120 : undefined,
-      compare: tierForSensor >= 7 ? "band" : "lte",
-      initialVal: Math.min(950, lightThresh + 250),
-      hint: tierForSensor >= 7
-        ? `Aralık: ${lightThresh} ≤ lux ≤ ${lightThresh + 120}.`
-        : `LDR sensörü karanlıkta (${lightThresh} lux ve altı) ışığı yakar.`,
+      thresholdMax: stage >= 2 ? lightThresh + 110 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Gece Modu Anahtarı",
+      compare: stage >= 2 ? "band" : "lte",
+      initialVal: Math.min(950, lightThresh + 240),
+      hint:
+        stage === 1
+          ? `LDR sensörü ${lightThresh} lux altında lambayı yakar.`
+          : `Işık değerini tam istenen aralığa getir.`,
     },
     {
       id: `s-${week}-temp`,
       week,
       sensor: "temp",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.temp)}`,
-      goal: `Sıcaklığı ${tempThresh} °C üzerine çıkarıp soğutma fanını çalıştır!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Sıcaklığı ${tempThresh} °C üzerine çıkarıp fanı çalıştır!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Sıcaklığı ${tempThresh}–${tempThresh + 6} °C kontrol aralığında tut!`
+            : `Aşama 3 (Çift Koşul): ${tempThresh}–${tempThresh + 6} °C VE 'Oto Fan' anahtarını aç!`,
       threshold: tempThresh,
-      compare: "gte",
+      thresholdMax: stage >= 2 ? tempThresh + 6 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Oto Fan Anahtarı",
+      compare: stage >= 2 ? "band" : "gte",
       initialVal: Math.max(12, tempThresh - 10),
-      hint: `Sıcaklığı ${tempThresh} °C veya üstüne getirdiğinde fan hızla döner.`,
+      hint: stage >= 2 ? `Hassas kontrol aralığı: ${tempThresh}–${tempThresh + 6} °C.` : `${tempThresh} °C üstüne çık.`,
     },
     {
       id: `s-${week}-soil`,
       week,
       sensor: "soil",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.soil)}`,
-      goal: `Toprak nemini %${soilThresh} altına düşürüp otomatik sulama pompasını başlat!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Toprak nemini %${soilThresh} altına düşürüp sulamayı başlat!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Toprak nemini %${soilThresh}–%${soilThresh + 14} aralığında tut!`
+            : `Aşama 3 (Çift Koşul): Nem %${soilThresh}–%${soilThresh + 14} VE 'Su Deposu Dolu' anahtarını aç!`,
       threshold: soilThresh,
-      compare: "lte",
-      initialVal: Math.min(90, soilThresh + 30),
-      hint: `Toprak kuruyunca (%${soilThresh} ve altı) su damlaları aktif olur.`,
+      thresholdMax: stage >= 2 ? soilThresh + 14 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Su Deposu Dolu",
+      compare: stage >= 2 ? "band" : "lte",
+      initialVal: Math.min(90, soilThresh + 28),
+      hint: `Toprak kuruyunca sulama pompası devreye girer.`,
     },
     {
       id: `s-${week}-gas`,
       week,
       sensor: "gas",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.gas)}`,
-      goal: `Gaz seviyesini ${gasThresh} ppm üzerine çıkarıp alarm sirenini test et!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Gaz seviyesini ${gasThresh} ppm üzerine çıkarıp alarmı test et!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Gazı ${gasThresh}–${gasThresh + 100} ppm uyarı bölgesinde tut!`
+            : `Aşama 3 (Çift Koşul): ${gasThresh}–${gasThresh + 100} ppm VE 'Güvenlik Alarmı' anahtarını aç!`,
       threshold: gasThresh,
-      compare: "gte",
+      thresholdMax: stage >= 2 ? gasThresh + 100 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Güvenlik Alarmı",
+      compare: stage >= 2 ? "band" : "gte",
       initialVal: Math.max(50, gasThresh - 150),
-      hint: `Gaz kaçağı simülasyonu için kaydırıcıyı ${gasThresh} ppm üstüne taşı.`,
+      hint: `Gaz kaçağı simülasyonunda eşik değer ve güvenlik anahtarı birlikte çalışır.`,
     },
     {
       id: `s-${week}-sound`,
       week,
       sensor: "sound",
+      stage,
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.sound)}`,
-      goal: `Ses şiddetini ${soundThresh} dB üzerine çıkarıp akıllı ışığı yak!`,
+      goal:
+        stage === 1
+          ? `Aşama 1: Ses şiddetini ${soundThresh} dB üzerine çıkarıp ışığı yak!`
+          : stage === 2
+            ? `Aşama 2 (Aralık): Sesi ${soundThresh}–${soundThresh + 14} dB aralığında tut!`
+            : `Aşama 3 (Çift Koşul): ${soundThresh}–${soundThresh + 14} dB VE 'Alkış Modu' anahtarını aç!`,
       threshold: soundThresh,
-      compare: "gte",
+      thresholdMax: stage >= 2 ? soundThresh + 14 : undefined,
+      requireSwitch: stage === 3,
+      switchLabel: "Alkış Modu Anahtarı",
+      compare: stage >= 2 ? "band" : "gte",
       initialVal: Math.max(20, soundThresh - 25),
-      hint: `Yüksek ses/alkış (${soundThresh} dB ve üstü) lambayı aktif eder.`,
+      hint: `Desibel seviyesini hedef aralığa getir.`,
     },
   ];
 
-  // Show 3 rotating sensors in weeks 1-12, 4 in 13-24, and all variety including new ones!
-  const sensors: SensorMission[] = shuffle(allSensorMissions).slice(0, 3);
+  // Stage 1: 3 missions, Stage 2: 3 precision band missions, Stage 3: 4 dual-condition missions
+  const sensors: SensorMission[] = shuffle(allSensorMissions).slice(0, stage === 3 ? 4 : 3);
 
   const gateSpecs: { gate: GateType; title: string; goal: string; hint: string }[] = [
     { gate: "AND", title: "İkili Güvenlik Kilidi", goal: "Sistem sadece A=1 VE B=1 iken aktif olsun.", hint: "Her iki girişin de 1 olmasını şart koşan kapı: AND." },

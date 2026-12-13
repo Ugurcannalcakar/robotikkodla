@@ -234,6 +234,7 @@ export function OrtaokulLabHub() {
   // Sensor state
   const [sensorIdx, setSensorIdx] = useState(0);
   const [sensorVal, setSensorVal] = useState(50);
+  const [sensorSwitch, setSensorSwitch] = useState(false);
   const [showCodeLang, setShowCodeLang] = useState<"cpp" | "py">("cpp");
   const [sensorFeedback, setSensorFeedback] = useState<string | null>(null);
 
@@ -278,12 +279,13 @@ export function OrtaokulLabHub() {
   }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx, iotIdx]);
 
   const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
-  const sActive =
+  const sConditionMet =
     sMission.compare === "band"
       ? sensorVal >= sMission.threshold && sensorVal <= (sMission.thresholdMax ?? sMission.threshold)
       : sMission.compare === "lte"
         ? sensorVal <= sMission.threshold
         : sensorVal >= sMission.threshold;
+  const sActive = sConditionMet && (!sMission.requireSwitch || sensorSwitch);
   const lMission = weekData.logics[logicIdx] || weekData.logics[0];
   const logicOut = evalGate(gate, inA, inB);
   const dTask = weekData.debugs[debugIdx] || weekData.debugs[0];
@@ -309,6 +311,7 @@ export function OrtaokulLabHub() {
     const next = generateOrtaokulWeek(w, nextSeed);
     setSensorIdx(0);
     setSensorVal(next.sensors[0].initialVal);
+    setSensorSwitch(false);
     setSensorFeedback(null);
     setLogicIdx(0);
     setLogicFeedback(null);
@@ -472,13 +475,15 @@ export function OrtaokulLabHub() {
               : { min: 20, max: 110 };
 
   const condCpp =
-    sMission.compare === "band"
+    (sMission.compare === "band"
       ? `olcum >= ${sMission.threshold} && olcum <= ${sMission.thresholdMax}`
-      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`;
+      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`) +
+    (sMission.requireSwitch ? " && anahtar == HIGH" : "");
   const condPy =
-    sMission.compare === "band"
+    (sMission.compare === "band"
       ? `${sMission.threshold} <= olcum <= ${sMission.thresholdMax}`
-      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`;
+      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`) +
+    (sMission.requireSwitch ? " and anahtar == 1" : "");
 
   const codePreview =
     showCodeLang === "cpp"
@@ -707,15 +712,20 @@ export function OrtaokulLabHub() {
             <>
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    {sMission.sensor === "distance" && <Gauge className="h-5 w-5 text-cyan-600" />}
-                    {sMission.sensor === "light" && <Sun className="h-5 w-5 text-amber-500" />}
-                    {sMission.sensor === "temp" && <Thermometer className="h-5 w-5 text-rose-500" />}
-                    {sMission.sensor === "soil" && <span className="text-lg">🌱</span>}
-                    {sMission.sensor === "gas" && <span className="text-lg">🚨</span>}
-                    {sMission.sensor === "sound" && <span className="text-lg">🎤</span>}
-                    {sMission.title}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      {sMission.sensor === "distance" && <Gauge className="h-5 w-5 text-cyan-600" />}
+                      {sMission.sensor === "light" && <Sun className="h-5 w-5 text-amber-500" />}
+                      {sMission.sensor === "temp" && <Thermometer className="h-5 w-5 text-rose-500" />}
+                      {sMission.sensor === "soil" && <span className="text-lg">🌱</span>}
+                      {sMission.sensor === "gas" && <span className="text-lg">🚨</span>}
+                      {sMission.sensor === "sound" && <span className="text-lg">🎤</span>}
+                      {sMission.title}
+                    </h2>
+                    <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
+                      {sMission.stage === 1 ? "Aşama 1: Tek Eşik" : sMission.stage === 2 ? "Aşama 2: Aralık" : "Aşama 3: Çift Koşul"}
+                    </span>
+                  </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${sActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
                     {sActive ? "ÇIKIŞ: AKTİF (1)" : "ÇIKIŞ: KAPALI (0)"}
                   </span>
@@ -897,6 +907,23 @@ export function OrtaokulLabHub() {
 
                 <input type="range" min={sensorRange.min} max={sensorRange.max} value={sensorVal} onChange={(e) => { setSensorVal(Number(e.target.value)); setSensorFeedback(null); }} className="w-full accent-indigo-600" />
 
+                {sMission.requireSwitch && (
+                  <button
+                    type="button"
+                    onClick={() => { setSensorSwitch((v) => !v); setSensorFeedback(null); }}
+                    className={`flex w-full items-center justify-between rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${
+                      sensorSwitch
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300"
+                    }`}
+                  >
+                    <span>⚡ {sMission.switchLabel}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs ${sensorSwitch ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-800"}`}>
+                      {sensorSwitch ? "AÇIK (1)" : "KAPALI (0)"}
+                    </span>
+                  </button>
+                )}
+
                 <div className="rounded-2xl bg-slate-900 p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
@@ -912,9 +939,9 @@ export function OrtaokulLabHub() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { const p = Math.max(0, sensorIdx - 1); setSensorIdx(p); setSensorVal(weekData.sensors[p].initialVal); setSensorFeedback(null); }} disabled={sensorIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={() => { if (sActive) { completeMission(sMission.id); setSensorFeedback("✓ Sensör eşiği başarıyla tetiklendi (+100 Puan)."); } else { setSensorFeedback("Çıkış henüz aktif değil. Kaydırıcıyı eşik değere getir!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Doğrula</button>
-                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, doneIds.includes(sMission.id), () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorFeedback(null); })}
+                <button onClick={() => { const p = Math.max(0, sensorIdx - 1); setSensorIdx(p); setSensorVal(weekData.sensors[p].initialVal); setSensorSwitch(false); setSensorFeedback(null); }} disabled={sensorIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                <button onClick={() => { if (sActive) { completeMission(sMission.id); setSensorFeedback("✓ Sensör eşiği başarıyla tetiklendi!"); } else { setSensorFeedback("Çıkış henüz aktif değil. İstenen aralığı ve varsa anahtarı kontrol et!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Doğrula</button>
+                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, doneIds.includes(sMission.id), () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorSwitch(false); setSensorFeedback(null); })}
               </div>
             </>
           )}
