@@ -1,7 +1,7 @@
 // Deterministic Seeded Procedural Task Engine for robotikkodla.com
 // Supports MEB 37-week academic plan AND configurable 3–8 week Summer School plans.
 
-export type TrackId = "okul-oncesi" | "ilkokul";
+export type TrackId = "okul-oncesi" | "ilkokul" | "ortaokul";
 
 export type TaskBase = {
   id: string;
@@ -869,6 +869,129 @@ function genFlowQuestion(rng: () => number, tier: number, index: number, id: str
   };
 }
 
+const ORTAOKUL_OHM_BANK = [
+  { v: 5, led: 2, r: 150, opts: ["10 mA", "20 mA", "33 mA", "50 mA"], a: "20 mA", why: "I = (5 - 2) / 150 = 0.02 A = 20 mA." },
+  { v: 5, led: 2, r: 300, opts: ["5 mA", "10 mA", "15 mA", "25 mA"], a: "10 mA", why: "I = (5 - 2) / 300 = 0.01 A = 10 mA." },
+  { v: 9, led: 2, r: 350, opts: ["10 mA", "15 mA", "20 mA", "30 mA"], a: "20 mA", why: "I = (9 - 2) / 350 = 0.02 A = 20 mA." },
+  { v: 9, led: 2, r: 700, opts: ["5 mA", "10 mA", "14 mA", "20 mA"], a: "10 mA", why: "I = (9 - 2) / 700 = 0.01 A = 10 mA." },
+  { v: 3.3, led: 2, r: 130, opts: ["5 mA", "10 mA", "15 mA", "25 mA"], a: "10 mA", why: "I = (3.3 - 2) / 130 = 0.01 A = 10 mA." },
+  { v: 12, led: 2, r: 500, opts: ["10 mA", "15 mA", "20 mA", "24 mA"], a: "20 mA", why: "I = (12 - 2) / 500 = 0.02 A = 20 mA." },
+];
+
+function genOrtaokulOhm(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
+  const q = ORTAOKUL_OHM_BANK[(tier + index) % ORTAOKUL_OHM_BANK.length];
+  return {
+    id,
+    week: tier,
+    index,
+    kind: "choice",
+    categoryLabel: "Ohm Kanunu",
+    accent: "amber",
+    prompt: `${q.v}V kaynakta 2V LED ve ${q.r}Ω dirençten geçen akım kaç mA olur?`,
+    hint: "Formül: I = (Vkaynak - Vled) / R",
+    visualCode: [`V = ${q.v} V`, `V_LED = ${q.led} V`, `R = ${q.r} Ω`, `I = ? mA`],
+    options: shuffle(rng, q.opts).map((o) => ({ label: o, value: o })),
+    correctValue: q.a,
+    explanation: q.why,
+  };
+}
+
+const ORTAOKUL_ALGO_BANK = [
+  { p: "Döngü bittiğinde `toplam` kaç olur?", code: ["int toplam = 0;", "for (int i = 1; i <= 4; i++) toplam += i;"], opts: ["6", "10", "12", "15"], a: "10", why: "1+2+3+4 = 10." },
+  { p: "Döngü toplam kaç kez döner?", code: ["x = 1", "while x < 16:", "    x = x * 2"], opts: ["3", "4", "5", "6"], a: "4", why: "x: 1→2→4→8→16 (4 adım)." },
+  { p: "Ekrana hangi sayı yazılır?", code: ["int d[] = {10, 20, 30, 40};", "Serial.print(d[2]);"], opts: ["10", "20", "30", "40"], a: "30", why: "İndeks 0'dan başlar: d[2] = 30." },
+  { p: "`kalan` değişkeni kaçtır?", code: ["kalan = 23 % 5"], opts: ["2", "3", "4", "5"], a: "3", why: "23'ün 5'e bölümünden kalan 3." },
+  { p: "Ekran çıktısı nedir?", code: ["def f(n): return n * n", "print(f(3) + f(4))"], opts: ["14", "21", "25", "49"], a: "25", why: "9 + 16 = 25." },
+  { p: "`s` değişkeni kaç olur?", code: ["s = 0", "for i in range(2, 9, 2): s += i"], opts: ["12", "18", "20", "24"], a: "20", why: "2+4+6+8 = 20." },
+  { p: "`v` yaklaşık kaç olur?", code: ["int v = map(512, 0, 1024, 0, 100);"], opts: ["25", "50", "75", "100"], a: "50", why: "512 tam orta noktadır → 50." },
+  { p: "`f` değeri kaçtır?", code: ["int f = 1;", "for (int i=1; i<=4; i++) f *= i;"], opts: ["10", "16", "24", "32"], a: "24", why: "4! = 24." },
+  { p: "`n` onluk tabanda kaçtır?", code: ["int n = 0b1011;"], opts: ["9", "10", "11", "13"], a: "11", why: "8+0+2+1 = 11." },
+  { p: "Ekrana ne yazılır?", code: ["kelime = 'ROBOT'", "print(len(kelime) * 2)"], opts: ["5", "8", "10", "12"], a: "10", why: "5 harf × 2 = 10." },
+  { p: "Kaç adet sayı yazdırılır?", code: ["for i in range(10, 0, -3):", "    print(i)"], opts: ["2", "3", "4", "5"], a: "4", why: "10, 7, 4, 1 (4 sayı)." },
+  { p: "Takastan sonra `a - b` kaç olur?", code: ["a = 3; b = 7", "a, b = b, a"], opts: ["-4", "0", "4", "10"], a: "4", why: "a=7, b=3 → 7-3 = 4." },
+];
+
+function genOrtaokulAlgo(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
+  const q = ORTAOKUL_ALGO_BANK[(tier * 3 + index) % ORTAOKUL_ALGO_BANK.length];
+  return {
+    id,
+    week: tier,
+    index,
+    kind: "choice",
+    categoryLabel: "Algoritma Arenası",
+    accent: "violet",
+    prompt: q.p,
+    hint: "Satırları tek tek çalıştırarak (trace) sonucu bul.",
+    visualCode: q.code,
+    options: shuffle(rng, q.opts).map((o) => ({ label: o, value: o })),
+    correctValue: q.a,
+    explanation: q.why,
+  };
+}
+
+const ORTAOKUL_DEBUG_BANK = [
+  { p: "LED hiç yanmıyor. Hatalı satır/ayar?", code: ["pinMode(13, INPUT);", "digitalWrite(13, HIGH);"], opts: ["INPUT yerine OUTPUT", "HIGH yerine 2", "13 yerine A0"], a: "INPUT yerine OUTPUT", why: "LED'e sinyal vermek için pin OUTPUT yapılmalıdır." },
+  { p: "Robot 15 cm altında durmalı. Hata nerede?", code: ["if mesafe > 15:", "    motor.dur()"], opts: ["> yerine < olmalı", "dur() yerine git()", "15 yerine 0"], a: "> yerine < olmalı", why: "Yaklaşınca durması için mesafe < 15 kontrolü gerekir." },
+  { p: "LED 1 saniye yanmalı. Hata nedir?", code: ["digitalWrite(13, HIGH);", "delay(1);"], opts: ["delay(1000) olmalı", "HIGH yerine LOW", "delay(10) olmalı"], a: "delay(1000) olmalı", why: "delay milisaniye alır: 1 sn = 1000 ms." },
+  { p: "Arduino Uno'da PWM çalışmıyor. Neden?", code: ["int led = 2;", "analogWrite(led, 128);"], opts: ["Pin 2 PWM değil (3,5,6,9,10,11)", "128 çok büyük", "digitalWrite gerekir"], a: "Pin 2 PWM değil (3,5,6,9,10,11)", why: "PWM (~) sadece 3,5,6,9,10,11 pinlerindedir." },
+  { p: "Python'da SyntaxError veriyor. Sebebi?", code: ["if buton = 1:", "    print('Basıldı')"], opts: ["= yerine == olmalı", "if yerine for", "1 yerine '1'"], a: "= yerine == olmalı", why: "Eşitlik kontrolü için == kullanılır." },
+  { p: "Potansiyometre hep 0 veya 1 dönüyor. Sebebi?", code: ["int v = digitalRead(A0);"], opts: ["analogRead(A0) olmalı", "A0 yerine 13", "int yerine bool"], a: "analogRead(A0) olmalı", why: "0–1023 arası okumak için analogRead gerekir." },
+  { p: "SG90 servo motor zorlanıyor. Hatalı komut?", code: ["motor.write(250);"], opts: ["0–180 arası olmalı", "attach eksik", "delay eksik"], a: "0–180 arası olmalı", why: "Standart servo açısı 0°–180° arasındadır." },
+  { p: "5V ve GND doğrudan birleştirildi. Sonuç?", opts: ["Kısa devre (tehlikeli)", "LED daha parlak yanar", "Daha hızlı çalışır"], a: "Kısa devre (tehlikeli)", code: ["5V ───────── GND"], why: "Doğrudan bağlamak karta zarar verir!" },
+  { p: "Harici adaptörlü servo titriyor. Eksik adım?", code: ["Adaptör(+) → Servo(+)", "D9 → Servo(Sinyal)"], opts: ["Ortak GND bağlantısı", "Daha uzun kablo", "Ekstra LED"], a: "Ortak GND bağlantısı", why: "Güç kaynağı GND ile Arduino GND birleştirilmelidir." },
+  { p: "Python `range(4)` kaç kez çalışır?", code: ["for i in range(4):", "    led.on()"], opts: ["4 kez (0,1,2,3)", "5 kez (1..5)", "3 kez (1..3)"], a: "4 kez (0,1,2,3)", why: "range(4) 0'dan 3'e kadar 4 değer üretir." },
+];
+
+function genOrtaokulDebug(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
+  const q = ORTAOKUL_DEBUG_BANK[(tier * 2 + index) % ORTAOKUL_DEBUG_BANK.length];
+  return {
+    id,
+    week: tier,
+    index,
+    kind: "choice",
+    categoryLabel: "Hata Avı",
+    accent: "rose",
+    prompt: q.p,
+    hint: "Pin modu, operatör veya birimi dikkatlice kontrol et.",
+    visualCode: q.code,
+    options: shuffle(rng, q.opts).map((o) => ({ label: o, value: o })),
+    correctValue: q.a,
+    explanation: q.why,
+  };
+}
+
+function genOrtaokulSensor(rng: () => number, tier: number, index: number, id: string): ChoiceTask {
+  const thresh = 15 + randInt(rng, 0, 25 + tier);
+  const val = randInt(rng, 5, thresh + 25);
+  const sensors = [
+    { name: "mesafe (ultrasonik)", unit: "cm", yes: "Alarm Çal", no: "Devam Et", op: "<=" },
+    { name: "ışık (LDR)", unit: "lux", yes: "Lambayı Yak", no: "Kapalı Tut", op: "<=" },
+    { name: "sıcaklık", unit: "°C", yes: "Fanı Aç", no: "Fan Kapalı", op: ">=" },
+  ];
+  const sc = sensors[(tier + index) % sensors.length];
+  const cond = sc.op === "<=" ? val <= thresh : val >= thresh;
+  return {
+    id,
+    week: tier,
+    index,
+    kind: "choice",
+    categoryLabel: "Sensör Akademisi",
+    accent: "sky",
+    prompt: `${sc.name} değeri ${val} ${sc.unit} ölçüldü. Sistem ne yapar?`,
+    hint: `${val} sayısını ${thresh} eşik değeriyle karşılaştır.`,
+    visualCode: [
+      `if (olcum ${sc.op} ${thresh}) {`,
+      `  "${sc.yes}";`,
+      `} else {`,
+      `  "${sc.no}";`,
+      `}`,
+    ],
+    options: shuffle(rng, [sc.yes, sc.no, "Sistemi Kapat"]).map((o) => ({ label: o, value: o })),
+    correctValue: cond ? sc.yes : sc.no,
+    explanation: `${val} ${sc.op} ${thresh} koşulu ${cond ? "DOĞRU" : "YANLIŞ"} → "${cond ? sc.yes : sc.no}".`,
+  };
+}
+
 export function generateWeeklyPlan(
   track: TrackId,
   week: number,
@@ -877,7 +1000,7 @@ export function generateWeeklyPlan(
 ): GeneratedTask[] {
   const tier = getDifficultyTier(week, totalWeeks);
   const baseSeed =
-    (track === "ilkokul" ? 202600 : 101300) +
+    (track === "ortaokul" ? 303900 : track === "ilkokul" ? 202600 : 101300) +
     week * 131 +
     totalWeeks * 17 +
     seedOffset * 1999;
@@ -898,19 +1021,32 @@ export function generateWeeklyPlan(
           genSorting,
           genRobotPart,
         ]
-      : [
-          genNumberPattern,
-          (r, t, idx, id) => genMemoryMatch(r, t, idx, id, "ilkokul"),
-          genLoopMath,
-          genVariableBox,
-          genLogicGate,
-          genBinaryTask,
-          genCoordTask,
-          genIfElse,
-          genPrimaryQuiz,
-          genPrimaryDebug,
-          genFlowQuestion,
-        ];
+      : track === "ortaokul"
+        ? [
+            genOrtaokulAlgo,
+            genOrtaokulDebug,
+            genOrtaokulOhm,
+            genOrtaokulSensor,
+            genLogicGate,
+            genBinaryTask,
+            genCoordTask,
+            genVariableBox,
+            genLoopMath,
+            (r, t, idx, id) => genMemoryMatch(r, t, idx, id, "ilkokul"),
+          ]
+        : [
+            genNumberPattern,
+            (r, t, idx, id) => genMemoryMatch(r, t, idx, id, "ilkokul"),
+            genLoopMath,
+            genVariableBox,
+            genLogicGate,
+            genBinaryTask,
+            genCoordTask,
+            genIfElse,
+            genPrimaryQuiz,
+            genPrimaryDebug,
+            genFlowQuestion,
+          ];
 
   const shuffledGens = shuffle(rng, generators);
   const tasks: GeneratedTask[] = [];

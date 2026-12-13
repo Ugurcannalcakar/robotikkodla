@@ -135,6 +135,43 @@ export function getWeeklyLesson(
     };
   }
 
+  if (track === "ortaokul") {
+    if (tier <= 4) {
+      return {
+        week,
+        title: `${week}. Hafta • Sensörler, Ohm Kanunu & Temel Kodlama`,
+        summary: "Arduino C++ / MicroPython temelleri, eşik kontrolü ve LED koruma.",
+        slides: [
+          { badge: "1/3 • Elektronik", title: "Ohm Kanunu: I = (V - 2V) / R", visual: "🔋 → ━━ → 💡", code: ["5V kaynak, 2V LED, 150Ω direnç:", "I = (5 - 2) / 150 = 20 mA (Güvenli!)"], text: "LED'ler dirençsiz bağlanırsa aşırı akımdan yanar. Doğru direnç akımı 5–25 mA aralığında tutar!", tip: "Kaynak voltajı büyüdükçe direnç (Ω) değeri de büyür." },
+          { badge: "2/3 • Sensör", title: "Koşullu Karar (if / else)", visual: "📡 → if → ⚡", code: ["if (olcum <= esik) { alarm(); }", "else { devamEt(); }"], text: "Ultrasonik mesafe, LDR ışık ve sıcaklık sensörleri sayısal değer üretir; kodumuz bu değeri eşikle kıyaslar.", tip: "Önce ölçümü, sonra operatörü (<= veya >=) kontrol et." },
+          { badge: "3/3 • Hata Avı", title: "Derleme ve Donanım Kontrolü", visual: "🐛 → 🔍 → ✅", text: "C++'ta `pinMode(OUTPUT)`, `;` ve `analogRead()` gibi temel detaylar hatasız devrenin anahtarıdır!", tip: "Hazırsan 24 Ortaokul görevine başla." },
+        ],
+      };
+    }
+    if (tier <= 8) {
+      return {
+        week,
+        title: `${week}. Hafta • Döngüler, Diziler & Mantık Kapıları`,
+        summary: "for/while iz sürme, dizi indeksleri ve bileşik mantık devreleri.",
+        slides: [
+          { badge: "1/3 • Döngüler", title: "for ve while İz Sürme", visual: "🔁 i = 0..n", code: ["int t = 0;", "for (int i=1; i<=4; i++) t += i; // 10"], text: "Döngü sayacını ve değişkenin her turdaki yeni değerini adım adım takip etmeyi öğreniyoruz.", tip: "Python range(4) → 0,1,2,3 (4 tur)." },
+          { badge: "2/3 • Mantık", title: "XOR, NAND, NOR & Parantezler", visual: "(A VE B) VEYA C", code: ["XOR: Farklıysa 1", "NAND: AND tersi  |  NOR: OR tersi"], text: "Parantez varsa her zaman önce parantez içi hesaplanır.", tip: "1 = Açık, 0 = Kapalı gibi düşünebilirsin." },
+          { badge: "3/3 • Diziler", title: "0 Tabanlı İndeks", visual: "[0] [1] [2] [3]", text: "Dizilerde (array/list) ilk eleman her zaman 0 numaralı indekstedir!", tip: "Hazırsan orta seviye 24 göreve başla." },
+        ],
+      };
+    }
+    return {
+      week,
+      title: `${week}. Hafta • İleri Algoritma & Donanım Mühendisliği`,
+      summary: "PWM pinleri, ortak GND, ikili dönüşüm ve ileri kod analizi.",
+      slides: [
+        { badge: "1/3 • Donanım", title: "PWM (~) ve Ortak GND", visual: "GND ↔ GND", code: ["Uno PWM pinleri: 3, 5, 6, 9, 10, 11", "Harici güç GND'si Arduino GND'sine bağlanır!"], text: "Servo motor ve parlaklık ayarı (analogWrite) sadece PWM destekli pinlerde çalışır.", tip: "5V ile GND asla doğrudan bağlanmaz!" },
+        { badge: "2/3 • Binary", title: "6-Bit İkili Sistem & 0b Öneki", visual: "32-16-8-4-2-1", code: ["0b1011 = 8 + 0 + 2 + 1 = 11"], text: "C++ ve Python'da ikili sayılar `0b` önekiyle yazılır. 6 bitle 0–63 arası tüm sayılar temsil edilir.", tip: "En yüksek basamaktan başlayarak topla." },
+        { badge: "3/3 • Usta Modu", title: "24 İleri Ortaokul Görevi!", visual: "🏆🚀", text: "Zorluk zirvede! Hızlı ve doğru çözerek Haftanın En İyileri tablosunda liderliği kap!", tip: "Başarılar mühendis!" },
+      ],
+    };
+  }
+
   const exact = PRIMARY_LESSONS.find((l) => l.week === tier);
   if (exact) return { ...exact, week, title: `${week}. Hafta • ${exact.title}` };
   if (tier <= 8) {

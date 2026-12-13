@@ -383,7 +383,7 @@ export function TeacherPortal() {
           })()}
           <div className="flex flex-wrap gap-3">
             <Link
-              href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : "ilkokul"}`}
+              href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : currentStudent.level === "Ortaokul" ? "ortaokul" : "ilkokul"}`}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700"
             >
               Haftalık Plan &amp; Puan Topla <ArrowRight className="h-4 w-4" />

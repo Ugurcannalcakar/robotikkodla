@@ -216,4 +216,36 @@ export const CATEGORY_LESSONS: Record<string, CategoryLesson> = {
     ],
     parentTip: "Yemek tarifi gibi net adımlar kurmayı deneyin.",
   },
+  // ---- ORTAOKUL ----
+  "Ohm Kanunu": {
+    title: "Ohm Kanunu & LED Direnç Hesabı",
+    visual: "I = (V - V_LED) / R",
+    summary: "LED'ler üzerinden geçen akımı güvenli aralıkta (5–25 mA) tutmak için seri direnç bağlanır.",
+    exampleCode: ["5V, 2V LED, 150Ω:", "I = (5 - 2) / 150 = 0.02 A = 20 mA"],
+    bullets: [
+      "Volt (V) düştükçe direnç (Ω) küçülebilir.",
+      "1 A = 1000 mA dönüşümünü unutma.",
+    ],
+    parentTip: "Kaynak voltajı yüksekse daha büyük direnç gerekir.",
+  },
+  "Algoritma Arenası": {
+    title: "Kod Çıktı Takibi (Trace)",
+    visual: "for / while / [] / %",
+    summary: "Kodu çalıştırmadan satır satır zihinde izleyip çıktıyı bulma becerisidir.",
+    bullets: [
+      "Dizilerde (array) ilk eleman her zaman [0] indeksindedir.",
+      "% (mod) kalanı verir, range(n) 0'dan n-1'e kadar üretir.",
+    ],
+    parentTip: "Her döngü turunda değişken değerlerini kâğıda not edin.",
+  },
+  "Sensör Akademisi": {
+    title: "Sensör Eşik & Karar Kontrolü",
+    visual: "📡 → if (olcum <= esik)",
+    summary: "Ultrasonik, LDR ve sıcaklık sensörlerinden okunan değer eşikle kıyaslanıp çıkış tetiklenir.",
+    bullets: [
+      "Önce karşılaştırma işaretine (<= veya >=) dikkat et.",
+      "Koşul doğruysa ilk blok, yanlışsa else bloğu çalışır.",
+    ],
+    parentTip: "Otomatik kapı, park sensörü ve akıllı termostat aynı mantıkla çalışır.",
+  },
 };

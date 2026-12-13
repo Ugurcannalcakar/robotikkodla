@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  Cpu,
   HelpCircle,
   Lock,
   Puzzle,
@@ -114,7 +115,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     try {
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
-      if (t === "okul-oncesi" || t === "ilkokul") setTrack(t);
+      if (t === "okul-oncesi" || t === "ilkokul" || t === "ortaokul") setTrack(t);
 
       const store = loadPlatformData();
       setSummerEnabled(store.summerSchool.enabled);
@@ -426,6 +427,17 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           >
             <Bot className="h-4 w-4" />
             İlkokul (7–10)
+          </button>
+          <button
+            onClick={() => switchTrack("ortaokul")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition ${
+              track === "ortaokul"
+                ? "bg-sky-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <Cpu className="h-4 w-4" />
+            Ortaokul (10–14)
           </button>
         </div>
 
