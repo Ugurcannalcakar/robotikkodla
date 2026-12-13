@@ -585,6 +585,7 @@ export default function PrivateAdminPage() {
                 <option value="Okul Öncesi">Okul Öncesi</option>
                 <option value="İlkokul">İlkokul</option>
                 <option value="Ortaokul">Ortaokul</option>
+                <option value="Lise">Lise</option>
               </select>
               <button
                 type="submit"

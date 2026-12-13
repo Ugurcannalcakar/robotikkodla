@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CalendarDays, Cpu, GraduationCap, Menu, Puzzle, X } from "lucide-react";
+import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, X } from "lucide-react";
 import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
 
@@ -46,6 +46,16 @@ const navItems = [
     idleClass: "text-slate-700 hover:bg-sky-50 hover:text-sky-700",
     badgeActive: "bg-white/25 text-white",
     badgeIdle: "bg-sky-100 text-sky-700",
+  },
+  {
+    href: "/lise",
+    label: "Lise",
+    badge: "14–18",
+    icon: Code2,
+    activeClass: "bg-violet-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-violet-50 hover:text-violet-700",
+    badgeActive: "bg-white/25 text-white",
+    badgeIdle: "bg-violet-100 text-violet-700",
   },
 ];
 

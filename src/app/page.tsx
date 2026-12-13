@@ -4,6 +4,7 @@ import {
   Bot,
   CalendarDays,
   CheckCircle2,
+  Code2,
   Cpu,
   Gamepad2,
   GraduationCap,
@@ -83,11 +84,33 @@ const tiers = [
     ctaBg: "bg-sky-600 group-hover:bg-sky-700",
     icon: Cpu,
   },
+  {
+    id: "lise",
+    href: "/lise",
+    age: "14–18 Yaş",
+    title: "Lise",
+    subtitle: "Mühendislik, AI & TEKNOFEST",
+    stats: "7 Kategori • 35 Hafta",
+    description:
+      "Sıfırdan Python/C++, Yapay Zekâ (Perceptron), Siber Güvenlik, Arduino/ESP32, Veri Bilimi, Web (HTML/CSS/JS) ve Git.",
+    features: [
+      "3 Kademeli: Sıfırdan → TEKNOFEST",
+      "Canlı Yapay Zekâ Nöron & Veri Grafiği",
+      "Siber Güvenlik & Web Geliştirme",
+    ],
+    tags: ["Python", "AI", "Siber", "Veri", "Web", "Git"],
+    color: "from-violet-600 to-fuchsia-600",
+    borderColor: "border-violet-200 hover:border-violet-400",
+    softBg: "from-violet-50 via-fuchsia-50/40 to-white",
+    textAccent: "text-violet-700",
+    ctaBg: "bg-violet-600 group-hover:bg-violet-700",
+    icon: Code2,
+  },
 ];
 
 const stats = [
-  { value: "1080+", label: "Benzersiz Oyun & Deney", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
-  { value: "27", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
+  { value: "1300+", label: "Benzersiz Oyun & Deney", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
+  { value: "34", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
   { value: "%100", label: "Ücretsiz & Kurulumsuz", icon: Zap, color: "text-emerald-600 bg-emerald-50" },
   { value: "Sesli", label: "Mobil & Tablet Uyumlu", icon: Volume2, color: "text-rose-600 bg-rose-50" },
 ];
@@ -178,6 +201,14 @@ export default function HomePage() {
               Ortaokul
               <ArrowRight className="h-4 w-4" />
             </Link>
+            <Link
+              href="/lise"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-violet-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+            >
+              <Code2 className="h-5 w-5" />
+              Lise
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           {/* Highlight Stats Bar */}
@@ -216,7 +247,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {tiers.map((tier) => {
               const Icon = tier.icon;
               return (
