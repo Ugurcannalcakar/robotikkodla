@@ -1,22 +1,32 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   ArrowRight,
+  Award,
   BarChart3,
   Brain,
   CalendarDays,
   CheckCircle2,
   Code2,
   Cpu,
+  Flame,
   GitBranch,
   Globe,
-  Lock,
   ShieldAlert,
   Sparkles,
   Terminal,
+  Zap,
 } from "lucide-react";
+import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
+import {
+  StudentAccount,
+  calculateKahootPoints,
+  getActiveStudent,
+  saveBestWeeklyAttempt,
+} from "@/lib/platformStore";
 import {
   LISE_TOTAL_WEEKS,
   LiseTab,
@@ -44,6 +54,32 @@ export function LiseArenaHub() {
   const [solved, setSolved] = useState<string[]>([]);
   const [xp, setXp] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
+  const [activeStudent, setActiveStudent] = useState<StudentAccount | null>(null);
+  const taskStartRef = useRef<number>(0);
+  const [streak, setStreak] = useState(0);
+  const [totalTimeMs, setTotalTimeMs] = useState(0);
+  const [lastEarn, setLastEarn] = useState<string | null>(null);
+  const [scoreRefresh, setScoreRefresh] = useState(0);
+
+  useEffect(() => {
+    setActiveStudent(getActiveStudent());
+    taskStartRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    taskStartRef.current = Date.now();
+  }, [week, tab]);
+
+  const liseRank =
+    xp >= 4000
+      ? "Principal Architect"
+      : xp >= 2200
+        ? "AI Engineer"
+        : xp >= 1200
+          ? "Full-Stack Dev"
+          : xp >= 500
+            ? "Junior Dev"
+            : "Engineering Intern";
 
   // AI Lab states
   const [temp, setTemp] = useState(22);
@@ -58,8 +94,30 @@ export function LiseArenaHub() {
 
   const markSolved = (id: string, pts = 100) => {
     if (solved.includes(id)) return;
-    setSolved((s) => [...s, id]);
-    setXp((v) => v + pts);
+    const elapsedMs = Math.max(500, Date.now() - taskStartRef.current);
+    const nextStreak = streak + 1;
+    const earned = calculateKahootPoints(elapsedMs, 0, nextStreak);
+    const gain = Math.max(pts, earned.points);
+    const nextXp = xp + gain;
+    const nextTime = totalTimeMs + elapsedMs;
+    const nextSolved = [...solved, id];
+
+    setStreak(nextStreak);
+    setSolved(nextSolved);
+    setXp(nextXp);
+    setTotalTimeMs(nextTime);
+    setLastEarn(`+${gain} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`);
+
+    if (activeStudent) {
+      saveBestWeeklyAttempt({
+        student: activeStudent,
+        week,
+        attemptPoints: nextXp,
+        completedCount: nextSolved.length,
+        totalTimeMs: nextTime,
+      });
+      setScoreRefresh((r) => r + 1);
+    }
   };
 
   const selectWeek = (w: number) => {
@@ -101,7 +159,7 @@ export function LiseArenaHub() {
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white">
-              <Lock className="h-3 w-3" /> Özel Önizleme • Gizli Link
+              <Code2 className="h-3 w-3 text-cyan-400" /> Lise (14–18 Yaş) • Mühendislik Parkuru
             </span>
             <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierMeta.badge}`}>
               {tierMeta.label}
@@ -125,6 +183,36 @@ export function LiseArenaHub() {
             <p className="text-lg font-extrabold text-indigo-600">{xp}</p>
           </div>
         </div>
+      </div>
+
+      {/* Mature Engineering Rank & Speed Score Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500/20 border border-indigo-400/30 px-3 py-1 font-mono text-xs font-bold text-indigo-200">
+            <Award className="h-3.5 w-3.5 text-cyan-400" />
+            {liseRank}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+            <Flame className="h-3.5 w-3.5" /> Seri: x{streak}
+          </span>
+          {lastEarn && (
+            <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 font-mono text-xs font-bold text-emerald-300">
+              <Zap className="h-3.5 w-3.5" /> {lastEarn}
+            </span>
+          )}
+        </div>
+        {!activeStudent ? (
+          <Link
+            href="/ogretmen-paneli?mode=student"
+            className="rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 transition"
+          >
+            Sıralamaya Girmek İçin Giriş Yap
+          </Link>
+        ) : (
+          <span className="font-mono text-xs font-bold text-emerald-400">
+            {activeStudent.name} • Puanlar Kaydediliyor
+          </span>
+        )}
       </div>
 
       {/* 35-Week Selector */}
@@ -428,6 +516,9 @@ export function LiseArenaHub() {
           )}
         </div>
       ) : null}
+
+      {/* Weekly Engineering Leaderboard */}
+      <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} showCta />
     </div>
   );
 }

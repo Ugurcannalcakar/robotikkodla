@@ -542,8 +542,8 @@ export function OrtaokulLabHub() {
         <div>
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-300">
-              <Lock className="h-3.5 w-3.5" />
-              Özel Önizleme • 6 İnteraktif Modül
+              <Cpu className="h-3.5 w-3.5" />
+              Ortaokul (10–14 Yaş) • 9 İnteraktif Modül
             </span>
             <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierMeta.color}`}>
               {tierMeta.label}
