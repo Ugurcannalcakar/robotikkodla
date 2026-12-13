@@ -2,7 +2,7 @@
 
 export const ORTAOKUL_TOTAL_WEEKS = 37;
 
-export type SensorType = "distance" | "light" | "temp";
+export type SensorType = "distance" | "light" | "temp" | "soil" | "gas" | "sound";
 export type GateType = "AND" | "OR" | "XOR" | "NAND" | "NOR";
 
 export interface SensorMission {
@@ -12,7 +12,8 @@ export interface SensorMission {
   title: string;
   goal: string;
   threshold: number;
-  compare: "lte" | "gte";
+  thresholdMax?: number; // optional band upper bound for harder weeks!
+  compare: "lte" | "gte" | "band";
   initialVal: number;
   hint: string;
 }
@@ -422,6 +423,9 @@ const SENSOR_TITLES: Record<SensorType, string[]> = {
   distance: ["Park Sensörü", "Otomatik Kapı", "Akıllı Musluk", "Engel Kaçınan Robot", "Geri Görüş Uyarısı"],
   light: ["Gece Lambası", "Akıllı Perde", "Otomatik Far", "Sera Işık Kontrolü", "Bahçe Aydınlatma"],
   temp: ["Akıllı Sera Fanı", "Kuluçka Alarmı", "İşlemci Soğutucu", "Sıcaklık Uyarı Sistemi", "Klima Otomasyonu"],
+  soil: ["Akıllı Sulama", "Saksı Bakım Robotu", "Otomatik Fıskiye", "Tarım Nem Kontrolü"],
+  gas: ["Mutfak Gaz Alarmı", "Duman Dedektörü", "Hava Kalite Uyarısı", "Havalandırma Sistemi"],
+  sound: ["Alkışla Yanan Lamba", "Kütüphane Gürültü Ölçer", "Desibel Alarmı", "Bebek Telsizi Sensörü"],
 };
 
 const ELEC_QUIZ_BANK: { title: string; goal: string; formula: string; options: string[]; answer: string; hint: string }[] = [
@@ -463,45 +467,95 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     return out;
   };
 
+  const tierForSensor = getOrtaokulTier(week).tier;
   const distThresh = 12 + Math.floor(rng() * 35); // 12..46 cm
   const lightThresh = 150 + Math.floor(rng() * 500); // 150..650 lux
   const tempThresh = 24 + Math.floor(rng() * 16); // 24..39 C
+  const soilThresh = 25 + Math.floor(rng() * 25); // 25..49 %
+  const gasThresh = 250 + Math.floor(rng() * 350); // 250..599 ppm
+  const soundThresh = 55 + Math.floor(rng() * 25); // 55..79 dB
 
-  const sensors: SensorMission[] = shuffle([
+  const allSensorMissions: SensorMission[] = [
     {
-      id: `s-${week}-1`,
+      id: `s-${week}-dist`,
       week,
-      sensor: "distance" as SensorType,
+      sensor: "distance",
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.distance)}`,
-      goal: `Engeli ${distThresh} cm veya altına yaklaştırarak alarm LED'ini yak!`,
+      goal: tierForSensor >= 6
+        ? `Engeli ${distThresh}–${distThresh + 12} cm güvenlik aralığında tut!`
+        : `Engeli ${distThresh} cm veya altına yaklaştırarak alarm LED'ini yak!`,
       threshold: distThresh,
-      compare: "lte" as const,
-      initialVal: Math.min(95, distThresh + 32),
-      hint: `Kaydırıcıyı ${distThresh} cm veya daha küçük bir değere çek.`,
+      thresholdMax: tierForSensor >= 6 ? distThresh + 12 : undefined,
+      compare: tierForSensor >= 6 ? "band" : "lte",
+      initialVal: Math.min(95, distThresh + 30),
+      hint: tierForSensor >= 6
+        ? `Aralık görevi: ${distThresh} ≤ değer ≤ ${distThresh + 12} cm olmalı.`
+        : `Kaydırıcıyı ${distThresh} cm veya daha küçük bir değere çek.`,
     },
     {
-      id: `s-${week}-2`,
+      id: `s-${week}-light`,
       week,
-      sensor: "light" as SensorType,
+      sensor: "light",
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.light)}`,
-      goal: `Ortam ışığını ${lightThresh} lux altına düşürerek lambayı aç!`,
+      goal: tierForSensor >= 7
+        ? `Ortam ışığını ${lightThresh}–${lightThresh + 120} lux loş aralığa ayarla!`
+        : `Ortam ışığını ${lightThresh} lux altına düşürerek lambayı aç!`,
       threshold: lightThresh,
-      compare: "lte" as const,
-      initialVal: Math.min(950, lightThresh + 260),
-      hint: `LDR sensörü karanlıkta (${lightThresh} lux ve altı) ışığı yakar.`,
+      thresholdMax: tierForSensor >= 7 ? lightThresh + 120 : undefined,
+      compare: tierForSensor >= 7 ? "band" : "lte",
+      initialVal: Math.min(950, lightThresh + 250),
+      hint: tierForSensor >= 7
+        ? `Aralık: ${lightThresh} ≤ lux ≤ ${lightThresh + 120}.`
+        : `LDR sensörü karanlıkta (${lightThresh} lux ve altı) ışığı yakar.`,
     },
     {
-      id: `s-${week}-3`,
+      id: `s-${week}-temp`,
       week,
-      sensor: "temp" as SensorType,
+      sensor: "temp",
       title: `${week}. Hafta • ${pick(SENSOR_TITLES.temp)}`,
       goal: `Sıcaklığı ${tempThresh} °C üzerine çıkarıp soğutma fanını çalıştır!`,
       threshold: tempThresh,
-      compare: "gte" as const,
+      compare: "gte",
       initialVal: Math.max(12, tempThresh - 10),
       hint: `Sıcaklığı ${tempThresh} °C veya üstüne getirdiğinde fan hızla döner.`,
     },
-  ]);
+    {
+      id: `s-${week}-soil`,
+      week,
+      sensor: "soil",
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.soil)}`,
+      goal: `Toprak nemini %${soilThresh} altına düşürüp otomatik sulama pompasını başlat!`,
+      threshold: soilThresh,
+      compare: "lte",
+      initialVal: Math.min(90, soilThresh + 30),
+      hint: `Toprak kuruyunca (%${soilThresh} ve altı) su damlaları aktif olur.`,
+    },
+    {
+      id: `s-${week}-gas`,
+      week,
+      sensor: "gas",
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.gas)}`,
+      goal: `Gaz seviyesini ${gasThresh} ppm üzerine çıkarıp alarm sirenini test et!`,
+      threshold: gasThresh,
+      compare: "gte",
+      initialVal: Math.max(50, gasThresh - 150),
+      hint: `Gaz kaçağı simülasyonu için kaydırıcıyı ${gasThresh} ppm üstüne taşı.`,
+    },
+    {
+      id: `s-${week}-sound`,
+      week,
+      sensor: "sound",
+      title: `${week}. Hafta • ${pick(SENSOR_TITLES.sound)}`,
+      goal: `Ses şiddetini ${soundThresh} dB üzerine çıkarıp akıllı ışığı yak!`,
+      threshold: soundThresh,
+      compare: "gte",
+      initialVal: Math.max(20, soundThresh - 25),
+      hint: `Yüksek ses/alkış (${soundThresh} dB ve üstü) lambayı aktif eder.`,
+    },
+  ];
+
+  // Show 3 rotating sensors in weeks 1-12, 4 in 13-24, and all variety including new ones!
+  const sensors: SensorMission[] = shuffle(allSensorMissions).slice(0, 3);
 
   const gateSpecs: { gate: GateType; title: string; goal: string; hint: string }[] = [
     { gate: "AND", title: "İkili Güvenlik Kilidi", goal: "Sistem sadece A=1 VE B=1 iken aktif olsun.", hint: "Her iki girişin de 1 olmasını şart koşan kapı: AND." },

@@ -278,7 +278,12 @@ export function OrtaokulLabHub() {
   }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx, iotIdx]);
 
   const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
-  const sActive = sMission.compare === "lte" ? sensorVal <= sMission.threshold : sensorVal >= sMission.threshold;
+  const sActive =
+    sMission.compare === "band"
+      ? sensorVal >= sMission.threshold && sensorVal <= (sMission.thresholdMax ?? sMission.threshold)
+      : sMission.compare === "lte"
+        ? sensorVal <= sMission.threshold
+        : sensorVal >= sMission.threshold;
   const lMission = weekData.logics[logicIdx] || weekData.logics[0];
   const logicOut = evalGate(gate, inA, inB);
   const dTask = weekData.debugs[debugIdx] || weekData.debugs[0];
@@ -441,14 +446,44 @@ export function OrtaokulLabHub() {
     }
   };
 
-  const sensorUnit = sMission.sensor === "distance" ? "cm" : sMission.sensor === "light" ? "lux" : "°C";
+  const sensorUnit =
+    sMission.sensor === "distance"
+      ? "cm"
+      : sMission.sensor === "light"
+        ? "lux"
+        : sMission.sensor === "temp"
+          ? "°C"
+          : sMission.sensor === "soil"
+            ? "%"
+            : sMission.sensor === "gas"
+              ? "ppm"
+              : "dB";
   const sensorRange =
-    sMission.sensor === "distance" ? { min: 5, max: 100 } : sMission.sensor === "light" ? { min: 0, max: 1000 } : { min: 10, max: 50 };
+    sMission.sensor === "distance"
+      ? { min: 5, max: 100 }
+      : sMission.sensor === "light"
+        ? { min: 0, max: 1000 }
+        : sMission.sensor === "temp"
+          ? { min: 10, max: 50 }
+          : sMission.sensor === "soil"
+            ? { min: 0, max: 100 }
+            : sMission.sensor === "gas"
+              ? { min: 50, max: 800 }
+              : { min: 20, max: 110 };
+
+  const condCpp =
+    sMission.compare === "band"
+      ? `olcum >= ${sMission.threshold} && olcum <= ${sMission.thresholdMax}`
+      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`;
+  const condPy =
+    sMission.compare === "band"
+      ? `${sMission.threshold} <= olcum <= ${sMission.thresholdMax}`
+      : `olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}`;
 
   const codePreview =
     showCodeLang === "cpp"
-      ? `int olcum = ${sensorVal}; // ${sensorUnit}\nif (olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}) {\n  digitalWrite(CIKIS_PIN, HIGH);\n} else {\n  digitalWrite(CIKIS_PIN, LOW);\n}`
-      : `olcum = ${sensorVal}  # ${sensorUnit}\nif olcum ${sMission.compare === "lte" ? "<=" : ">="} ${sMission.threshold}:\n    cikis.on()\nelse:\n    cikis.off()`;
+      ? `int olcum = ${sensorVal}; // ${sensorUnit}\nif (${condCpp}) {\n  digitalWrite(CIKIS_PIN, HIGH);\n} else {\n  digitalWrite(CIKIS_PIN, LOW);\n}`
+      : `olcum = ${sensorVal}  # ${sensorUnit}\nif ${condPy}:\n    cikis.on()\nelse:\n    cikis.off()`;
 
   const weekDoneCount = doneIds.filter((id) => id.includes(`-${week}-`)).length;
 
@@ -676,6 +711,9 @@ export function OrtaokulLabHub() {
                     {sMission.sensor === "distance" && <Gauge className="h-5 w-5 text-cyan-600" />}
                     {sMission.sensor === "light" && <Sun className="h-5 w-5 text-amber-500" />}
                     {sMission.sensor === "temp" && <Thermometer className="h-5 w-5 text-rose-500" />}
+                    {sMission.sensor === "soil" && <span className="text-lg">🌱</span>}
+                    {sMission.sensor === "gas" && <span className="text-lg">🚨</span>}
+                    {sMission.sensor === "sound" && <span className="text-lg">🎤</span>}
                     {sMission.title}
                   </h2>
                   <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${sActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
@@ -751,6 +789,107 @@ export function OrtaokulLabHub() {
                       </text>
                       <text x="245" y="138" textAnchor="middle" fill={sActive ? "#34D399" : "#94A3B8"} fontSize="12" fontWeight="700">
                         {sActive ? "FAN: ÇALIŞIYOR" : "FAN: BEKLEMEDE"}
+                      </text>
+                    </svg>
+                  </div>
+                )}
+
+                {sMission.sensor === "soil" && (
+                  <div className="rounded-2xl border-2 border-slate-200 bg-slate-950 p-4">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
+                      {/* Plant & pot */}
+                      <rect x="132" y="88" width="96" height="46" rx="8" fill="#B45309" stroke="#F59E0B" strokeWidth="3" />
+                      <rect x="122" y="80" width="116" height="14" rx="6" fill="#D97706" />
+                      <line x1="180" y1="80" x2="180" y2="42" stroke="#22C55E" strokeWidth="6" strokeLinecap="round" />
+                      <ellipse cx="160" cy="54" rx="20" ry="10" transform="rotate(-24 160 54)" fill={sActive ? "#4ADE80" : "#16A34A"} />
+                      <ellipse cx="200" cy="48" rx="20" ry="10" transform="rotate(24 200 48)" fill={sActive ? "#4ADE80" : "#16A34A"} />
+                      {/* Water drops when pump active */}
+                      {sActive && (
+                        <g>
+                          <circle cx="96" cy="52" r="6" fill="#38BDF8" />
+                          <circle cx="116" cy="64" r="5" fill="#38BDF8" />
+                          <circle cx="136" cy="56" r="5" fill="#7DD3FC" />
+                          <circle cx="232" cy="54" r="6" fill="#38BDF8" />
+                          <circle cx="252" cy="68" r="5" fill="#38BDF8" />
+                        </g>
+                      )}
+                      {/* Moisture bar */}
+                      <rect x="34" y="34" width="24" height="96" rx="12" fill="#1E293B" stroke="#64748B" strokeWidth="2.5" />
+                      <rect
+                        x="38"
+                        y={38 + (1 - sensorVal / 100) * 88}
+                        width="16"
+                        height={Math.max(6, (sensorVal / 100) * 88)}
+                        rx="8"
+                        fill={sActive ? "#38BDF8" : "#22C55E"}
+                      />
+                      <text x="180" y="22" textAnchor="middle" fill={sActive ? "#7DD3FC" : "#86EFAC"} fontSize="15" fontWeight="800" fontFamily="monospace">
+                        Toprak Nemi: %{sensorVal} (Eşik: ≤ %{sMission.threshold})
+                      </text>
+                      <text x="180" y="146" textAnchor="middle" fill={sActive ? "#38BDF8" : "#94A3B8"} fontSize="11" fontWeight="700">
+                        {sActive ? "💧 SULAMA POMPASI: AÇIK" : "POMPA: KAPALI (Nem Yeterli)"}
+                      </text>
+                    </svg>
+                  </div>
+                )}
+
+                {sMission.sensor === "gas" && (
+                  <div className="rounded-2xl border-2 border-slate-200 bg-slate-950 p-4">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
+                      {/* Rising smoke puffs scaled by gas ppm */}
+                      {[0, 1, 2, 3].map((i) => (
+                        <circle
+                          key={i}
+                          cx={88 + i * 28}
+                          cy={98 - i * 12}
+                          r={10 + (sensorVal / 800) * 18}
+                          fill={sActive ? "#FB923C" : "#64748B"}
+                          opacity={0.22 + (sensorVal / 800) * 0.45}
+                        />
+                      ))}
+                      {/* Alarm siren */}
+                      <rect x="236" y="88" width="70" height="30" rx="8" fill="#1E293B" stroke="#94A3B8" strokeWidth="3" />
+                      <path d="M250 88 A21 21 0 0 1 292 88 Z" fill={sActive ? "#EF4444" : "#334155"} />
+                      {sActive && (
+                        <circle cx="271" cy="74" r="30" fill="#EF4444" opacity="0.28" />
+                      )}
+                      <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
+                        Gaz: {sensorVal} ppm (Eşik: ≥ {sMission.threshold} ppm)
+                      </text>
+                      <text x="271" y="136" textAnchor="middle" fill={sActive ? "#F87171" : "#94A3B8"} fontSize="11" fontWeight="700">
+                        {sActive ? "🚨 ALARM AKTİF!" : "HAVA TEMİZ"}
+                      </text>
+                    </svg>
+                  </div>
+                )}
+
+                {sMission.sensor === "sound" && (
+                  <div className="rounded-2xl border-2 border-slate-200 bg-slate-950 p-4">
+                    <svg viewBox="0 0 360 150" className="w-full h-48 sm:h-56">
+                      {/* Equalizer bars */}
+                      {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+                        const factor = Math.max(0.2, ((sensorVal - 20) / 90) * (0.55 + ((i * 3) % 5) * 0.14));
+                        const h = Math.min(82, Math.max(12, factor * 82));
+                        return (
+                          <rect
+                            key={i}
+                            x={42 + i * 28}
+                            y={114 - h}
+                            width="18"
+                            height={h}
+                            rx="6"
+                            fill={sActive ? "#FACC15" : "#38BDF8"}
+                          />
+                        );
+                      })}
+                      {/* Smart lamp */}
+                      <circle cx="290" cy="76" r={sActive ? 34 : 26} fill={sActive ? "#FACC15" : "#1E293B"} opacity={sActive ? 0.3 : 1} />
+                      <circle cx="290" cy="76" r="20" fill={sActive ? "#FACC15" : "#334155"} stroke={sActive ? "#FEF08A" : "#64748B"} strokeWidth="3" />
+                      <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FDE047" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
+                        Ses: {sensorVal} dB (Eşik: ≥ {sMission.threshold} dB)
+                      </text>
+                      <text x="290" y="130" textAnchor="middle" fill={sActive ? "#FDE047" : "#94A3B8"} fontSize="11" fontWeight="700">
+                        {sActive ? "💡 LAMBA AÇIK" : "SESSİZ"}
                       </text>
                     </svg>
                   </div>
