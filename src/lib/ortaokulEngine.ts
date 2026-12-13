@@ -490,7 +490,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Engeli ${distThresh} cm veya altına yaklaştır!`
           : stage === 2
             ? `Aşama 2 (Aralık): Engeli ${distThresh}–${distThresh + 10} cm güvenli bölgede tut!`
-            : `Aşama 3 (Çift Koşul): Engeli ${distThresh}–${distThresh + 10} cm'de tut VE 'Geri Vites' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu oku ve çıkışı (HIGH) aktif et!`,
       threshold: distThresh,
       thresholdMax: stage >= 2 ? distThresh + 10 : undefined,
       requireSwitch: stage === 3,
@@ -515,7 +515,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Işığı ${lightThresh} lux altına düşürüp lambayı yak!`
           : stage === 2
             ? `Aşama 2 (Aralık): Işığı ${lightThresh}–${lightThresh + 110} lux loş ortamda ayarla!`
-            : `Aşama 3 (Çift Koşul): Işığı ${lightThresh}–${lightThresh + 110} lux yap VE 'Gece Modu' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu incele ve lambayı aktif et!`,
       threshold: lightThresh,
       thresholdMax: stage >= 2 ? lightThresh + 110 : undefined,
       requireSwitch: stage === 3,
@@ -538,7 +538,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Sıcaklığı ${tempThresh} °C üzerine çıkarıp fanı çalıştır!`
           : stage === 2
             ? `Aşama 2 (Aralık): Sıcaklığı ${tempThresh}–${tempThresh + 6} °C kontrol aralığında tut!`
-            : `Aşama 3 (Çift Koşul): ${tempThresh}–${tempThresh + 6} °C VE 'Oto Fan' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu oku ve soğutma fanını çalıştır!`,
       threshold: tempThresh,
       thresholdMax: stage >= 2 ? tempThresh + 6 : undefined,
       requireSwitch: stage === 3,
@@ -558,7 +558,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Toprak nemini %${soilThresh} altına düşürüp sulamayı başlat!`
           : stage === 2
             ? `Aşama 2 (Aralık): Toprak nemini %${soilThresh}–%${soilThresh + 14} aralığında tut!`
-            : `Aşama 3 (Çift Koşul): Nem %${soilThresh}–%${soilThresh + 14} VE 'Su Deposu Dolu' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu oku ve sulama pompasını aç!`,
       threshold: soilThresh,
       thresholdMax: stage >= 2 ? soilThresh + 14 : undefined,
       requireSwitch: stage === 3,
@@ -578,7 +578,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Gaz seviyesini ${gasThresh} ppm üzerine çıkarıp alarmı test et!`
           : stage === 2
             ? `Aşama 2 (Aralık): Gazı ${gasThresh}–${gasThresh + 100} ppm uyarı bölgesinde tut!`
-            : `Aşama 3 (Çift Koşul): ${gasThresh}–${gasThresh + 100} ppm VE 'Güvenlik Alarmı' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu oku ve alarm sirenini aktif et!`,
       threshold: gasThresh,
       thresholdMax: stage >= 2 ? gasThresh + 100 : undefined,
       requireSwitch: stage === 3,
@@ -598,7 +598,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
           ? `Aşama 1: Ses şiddetini ${soundThresh} dB üzerine çıkarıp ışığı yak!`
           : stage === 2
             ? `Aşama 2 (Aralık): Sesi ${soundThresh}–${soundThresh + 14} dB aralığında tut!`
-            : `Aşama 3 (Çift Koşul): ${soundThresh}–${soundThresh + 14} dB VE 'Alkış Modu' anahtarını aç!`,
+            : `Aşama 3 (Kod Okuma): Aşağıdaki C++ / Python kodunu oku ve akıllı lambayı yak!`,
       threshold: soundThresh,
       thresholdMax: stage >= 2 ? soundThresh + 14 : undefined,
       requireSwitch: stage === 3,

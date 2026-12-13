@@ -449,6 +449,12 @@ export function OrtaokulLabHub() {
     }
   };
 
+  const svgLabel = (valText: string, singleOp: "≤" | "≥") => {
+    if (sMission.stage === 1) return `${valText} (Eşik: ${singleOp} ${sMission.threshold})`;
+    if (sMission.stage === 2) return `${valText} (${sMission.threshold}–${sMission.thresholdMax})`;
+    return `${valText} • Kodu oku & çöz!`;
+  };
+
   const sensorUnit =
     sMission.sensor === "distance"
       ? "cm"
@@ -753,8 +759,8 @@ export function OrtaokulLabHub() {
                         <rect x="4" y="38" width="18" height="10" fill="#FEF08A" />
                         <rect x="4" y="64" width="18" height="10" fill="#FEF08A" />
                       </g>
-                      <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="16" fontWeight="800" fontFamily="monospace">
-                        {sensorVal} cm (Eşik: ≤ {sMission.threshold} cm)
+                      <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
+                        {svgLabel(`${sensorVal} cm`, "≤")}
                       </text>
                     </svg>
                   </div>
@@ -770,8 +776,8 @@ export function OrtaokulLabHub() {
                       <rect x="232" y="38" width="36" height="8" rx="4" fill="#64748B" />
                       {sActive && <polygon points="246,48 186,120 306,120" fill="#FEF08A" opacity="0.28" />}
                       <circle cx="246" cy="48" r="10" fill={sActive ? "#FACC15" : "#334155"} />
-                      <text x="160" y="26" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="monospace">
-                        {sensorVal} lux (Eşik: ≤ {sMission.threshold} lux)
+                      <text x="180" y="26" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="monospace">
+                        {svgLabel(`${sensorVal} lux`, "≤")}
                       </text>
                     </svg>
                   </div>
@@ -794,8 +800,8 @@ export function OrtaokulLabHub() {
                         </g>
                         <circle cx="0" cy="0" r="7" fill="#0F172A" />
                       </g>
-                      <text x="165" y="34" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="16" fontWeight="800" fontFamily="monospace">
-                        {sensorVal} °C (Eşik: ≥ {sMission.threshold} °C)
+                      <text x="165" y="34" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
+                        {svgLabel(`${sensorVal} °C`, "≥")}
                       </text>
                       <text x="245" y="138" textAnchor="middle" fill={sActive ? "#34D399" : "#94A3B8"} fontSize="12" fontWeight="700">
                         {sActive ? "FAN: ÇALIŞIYOR" : "FAN: BEKLEMEDE"}
@@ -834,7 +840,7 @@ export function OrtaokulLabHub() {
                         fill={sActive ? "#38BDF8" : "#22C55E"}
                       />
                       <text x="180" y="22" textAnchor="middle" fill={sActive ? "#7DD3FC" : "#86EFAC"} fontSize="15" fontWeight="800" fontFamily="monospace">
-                        Toprak Nemi: %{sensorVal} (Eşik: ≤ %{sMission.threshold})
+                        {svgLabel(`Nem: %${sensorVal}`, "≤")}
                       </text>
                       <text x="180" y="146" textAnchor="middle" fill={sActive ? "#38BDF8" : "#94A3B8"} fontSize="11" fontWeight="700">
                         {sActive ? "💧 SULAMA POMPASI: AÇIK" : "POMPA: KAPALI (Nem Yeterli)"}
@@ -864,7 +870,7 @@ export function OrtaokulLabHub() {
                         <circle cx="271" cy="74" r="30" fill="#EF4444" opacity="0.28" />
                       )}
                       <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FCA5A5" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
-                        Gaz: {sensorVal} ppm (Eşik: ≥ {sMission.threshold} ppm)
+                        {svgLabel(`Gaz: ${sensorVal} ppm`, "≥")}
                       </text>
                       <text x="271" y="136" textAnchor="middle" fill={sActive ? "#F87171" : "#94A3B8"} fontSize="11" fontWeight="700">
                         {sActive ? "🚨 ALARM AKTİF!" : "HAVA TEMİZ"}
@@ -896,7 +902,7 @@ export function OrtaokulLabHub() {
                       <circle cx="290" cy="76" r={sActive ? 34 : 26} fill={sActive ? "#FACC15" : "#1E293B"} opacity={sActive ? 0.3 : 1} />
                       <circle cx="290" cy="76" r="20" fill={sActive ? "#FACC15" : "#334155"} stroke={sActive ? "#FEF08A" : "#64748B"} strokeWidth="3" />
                       <text x="180" y="24" textAnchor="middle" fill={sActive ? "#FDE047" : "#7DD3FC"} fontSize="15" fontWeight="800" fontFamily="monospace">
-                        Ses: {sensorVal} dB (Eşik: ≥ {sMission.threshold} dB)
+                        {svgLabel(`Ses: ${sensorVal} dB`, "≥")}
                       </text>
                       <text x="290" y="130" textAnchor="middle" fill={sActive ? "#FDE047" : "#94A3B8"} fontSize="11" fontWeight="700">
                         {sActive ? "💡 LAMBA AÇIK" : "SESSİZ"}
