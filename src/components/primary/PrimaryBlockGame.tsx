@@ -5,7 +5,8 @@ import { CheckCircle2, Play, Repeat, RotateCcw, Trash2 } from "lucide-react";
 
 type Cmd = "FWD" | "LEFT" | "RIGHT";
 type Heading = 0 | 1 | 2 | 3; // 0: right, 1: down, 2: left, 3: up
-type BlockItem = { id: string; cmd: Cmd; repeat: 1 | 2 | 3 };
+type RepeatCount = 1 | 2 | 3 | 4 | 5 | 6;
+type BlockItem = { id: string; cmd: Cmd; repeat: RepeatCount };
 
 interface BlockLevel {
   id: number;
@@ -69,7 +70,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   const [idx, setIdx] = useState(0);
   const level = LEVELS[idx];
   const [blocks, setBlocks] = useState<BlockItem[]>([]);
-  const [repeat, setRepeat] = useState<1 | 2 | 3>(1);
+  const [repeat, setRepeat] = useState<RepeatCount>(1);
   const [pos, setPos] = useState({ x: level.start.x, y: level.start.y, h: level.start.h });
   const [collected, setCollected] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
@@ -232,7 +233,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
               <div className="flex items-center gap-2">
                 <Repeat className="h-4 w-4 text-amber-600" />
                 <span className="text-xs font-bold text-slate-700">Döngü seç:</span>
-                {([1, 2, 3] as const).map((n) => (
+                {([1, 2, 3, 4, 5, 6] as const).map((n) => (
                   <button
                     key={n}
                     onClick={() => setRepeat(n)}

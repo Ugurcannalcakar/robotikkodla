@@ -54,13 +54,46 @@ export interface RobotMission {
 export interface ElectronicsMission {
   id: string;
   week: number;
+  kind: "ohm" | "quiz";
   title: string;
-  voltage: number; // 3.3, 5, or 9
-  ledForwardV: number; // e.g. 2.0
+  voltage: number;
+  ledForwardV: number;
   minMa: number;
   maxMa: number;
   goal: string;
   hint: string;
+  options?: string[];
+  answer?: string;
+  formula?: string;
+}
+
+export interface BinaryMission {
+  id: string;
+  week: number;
+  title: string;
+  bits: number[];
+  target: number;
+  hint: string;
+}
+
+export interface ServoMission {
+  id: string;
+  week: number;
+  title: string;
+  targetAngle: number;
+  tolerance: number;
+  goal: string;
+  hint: string;
+}
+
+export interface IotMission {
+  id: string;
+  week: number;
+  title: string;
+  prompt: string;
+  options: string[];
+  answer: string;
+  explain: string;
 }
 
 export interface AlgoMission {
@@ -391,6 +424,23 @@ const SENSOR_TITLES: Record<SensorType, string[]> = {
   temp: ["Akıllı Sera Fanı", "Kuluçka Alarmı", "İşlemci Soğutucu", "Sıcaklık Uyarı Sistemi", "Klima Otomasyonu"],
 };
 
+const ELEC_QUIZ_BANK: { title: string; goal: string; formula: string; options: string[]; answer: string; hint: string }[] = [
+  { title: "Seri Bağlı Direnç", goal: "100Ω ve 220Ω seri bağlanırsa toplam direnç (R_eş) kaç Ω olur?", formula: "Seri: R_eş = R1 + R2", options: ["100 Ω", "220 Ω", "320 Ω", "69 Ω"], answer: "320 Ω", hint: "Seri dirençler doğrudan toplanır." },
+  { title: "Paralel Eşit Direnç", goal: "İki adet 200Ω direnç paralel bağlanırsa R_eş kaç Ω olur?", formula: "Paralel (eşit): R_eş = R / 2", options: ["50 Ω", "100 Ω", "200 Ω", "400 Ω"], answer: "100 Ω", hint: "Aynı iki direnç paralel bağlanınca yarıya düşer." },
+  { title: "Elektriksel Güç (Watt)", goal: "5V ve 0.2A çeken bir sensör modülü kaç Watt güç harcar?", formula: "P = V × I", options: ["0.5 W", "1 W", "2.5 W", "10 W"], answer: "1 W", hint: "Voltaj ile akımı (Amper) çarp." },
+  { title: "Pil Ömrü Hesabı", goal: "2000 mAh pil, 200 mA çeken robotu kaç saat çalıştırır?", formula: "Süre = Kapasite / Akım", options: ["5 saat", "10 saat", "20 saat", "100 saat"], answer: "10 saat", hint: "2000'i 200'e böl." },
+  { title: "Diyotun Görevi", goal: "Elektronik devrede diyot akımı nasıl geçirir?", formula: "Anot (+) → Katot (-)", options: ["Tek yönde", "Çift yönde", "Hiç geçirmez", "Sadece AC"], answer: "Tek yönde", hint: "LED de bir ışık yayan diyottur." },
+];
+
+const IOT_BANK: Omit<IotMission, "id" | "week">[] = [
+  { title: "Wi-Fi vs Bluetooth", prompt: "Oda içindeki akıllı saati telefona bağlamak için hangisi daha az enerji harcar?", options: ["Bluetooth Low Energy", "Uydu İnternet", "HDMI Kablo", "Ethernet"], answer: "Bluetooth Low Energy", explain: "BLE (Bluetooth Low Energy) kısa mesafede çok düşük güç tüketir." },
+  { title: "Güçlü Şifre", prompt: "Akıllı ev kamerası için hangisi en güvenli şifredir?", options: ["123456", "admin", "evkamera2026", "Rk!9#mQ2$pL"], answer: "Rk!9#mQ2$pL", explain: "Büyük/küçük harf, rakam ve sembol içeren uzun şifreler güvenlidir." },
+  { title: "IP Adresi", prompt: "Ağdaki her cihazı birbirinden ayıran sayısal kimlik nedir?", options: ["IP Adresi", "Ekran Çözünürlüğü", "USB Hızı", "RAM Boyutu"], answer: "IP Adresi", explain: "IP adresi ağdaki her cihazın benzersiz adresidir." },
+  { title: "HTTPS Güvenliği", prompt: "Tarayıcıdaki `https://` öneki neyi ifade eder?", options: ["Veriler şifreli iletilir", "Site reklamsızdır", "İnternet hızlanır", "Dosyalar silinir"], answer: "Veriler şifreli iletilir", explain: "HTTPS (SSL/TLS) verileri şifreleyerek dinlenmesini önler." },
+  { title: "MQTT Protokolü", prompt: "IoT sensörlerinin küçük paketlerle hızlı haberleştiği popüler protokol?", options: ["MQTT", "MP3", "JPEG", "PDF"], answer: "MQTT", explain: "MQTT hafif yapısı sayesinde IoT cihazlarında çok sık kullanılır." },
+  { title: "Phishing (Oltalama)", prompt: "Bilinmeyen e-postadaki 'Şifrenizi hemen girin' linkine ne yapılmalı?", options: ["Tıklamadan sil/bildir", "Hemen şifreyi yaz", "Arkadaşına gönder", "İndir"], answer: "Tıklamadan sil/bildir", explain: "Şüpheli linkler kimlik avı (phishing) saldırısı olabilir." },
+];
+
 export function generateOrtaokulWeek(week: number, seedOffset = 0): {
   sensors: SensorMission[];
   logics: LogicMission[];
@@ -398,6 +448,9 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
   robots: RobotMission[];
   electronics: ElectronicsMission[];
   algos: AlgoMission[];
+  binaries: BinaryMission[];
+  servos: ServoMission[];
+  iots: IotMission[];
 } {
   const rng = createRng(55000 + week * 211 + seedOffset * 997);
   const pick = <T,>(arr: T[]) => arr[Math.floor(rng() * arr.length)];
@@ -478,24 +531,72 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     .map((b, i) => ({ ...b, id: `r-${week}-${i}`, week, title: `${week}. Hafta • ${b.title}` }));
 
   const voltages = shuffle([3.3, 5, 9]);
-  const electronics: ElectronicsMission[] = [0, 1].map((i) => {
-    const v = voltages[i];
-    return {
-      id: `e-${week}-${i}`,
+  const elecQuiz = pick(ELEC_QUIZ_BANK);
+  const electronics: ElectronicsMission[] = shuffle([
+    {
+      id: `e-${week}-0`,
       week,
-      title: `${week}. Hafta • ${v}V LED Koruma`,
-      voltage: v,
+      kind: "ohm" as const,
+      title: `${week}. Hafta • ${voltages[0]}V LED Koruma`,
+      voltage: voltages[0],
       ledForwardV: 2.0,
       minMa: 5,
       maxMa: 25,
-      goal: `${v}V kaynakta LED akımını güvenli aralıkta (5–25 mA) tutacak direnci seç!`,
+      goal: `${voltages[0]}V kaynakta LED akımını güvenli aralıkta (5–25 mA) tutacak direnci seç!`,
       hint: "Ohm Kanunu: I = (V - 2V) / R. Akım 25 mA üstüne çıkarsa LED yanar!",
-    };
-  });
+    },
+    {
+      id: `e-${week}-1`,
+      week,
+      kind: "quiz" as const,
+      title: `${week}. Hafta • ${elecQuiz.title}`,
+      voltage: 5,
+      ledForwardV: 2.0,
+      minMa: 5,
+      maxMa: 25,
+      goal: elecQuiz.goal,
+      hint: elecQuiz.hint,
+      formula: elecQuiz.formula,
+      options: shuffle(elecQuiz.options),
+      answer: elecQuiz.answer,
+    },
+  ]);
 
   const algos: AlgoMission[] = shuffle(ALGO_BANK)
     .slice(0, 2)
     .map((a, i) => ({ ...a, options: shuffle(a.options), id: `a-${week}-${i}`, week }));
 
-  return { sensors, logics, debugs, robots, electronics, algos };
+  const tier = getOrtaokulTier(week).tier;
+  const bits = tier <= 4 ? [8, 4, 2, 1] : tier <= 8 ? [16, 8, 4, 2, 1] : [32, 16, 8, 4, 2, 1];
+  const maxBin = bits.reduce((s, b) => s + b, 0);
+  const binTarget = Math.max(3, Math.min(maxBin - 1, Math.floor(rng() * maxBin)));
+  const binaries: BinaryMission[] = [
+    {
+      id: `b-${week}-0`,
+      week,
+      title: `${week}. Hafta • İkili (Binary) Dönüşüm`,
+      bits,
+      target: binTarget,
+      hint: "Soldaki en büyük bit değerinden başlayarak hedef sayıyı kur.",
+    },
+  ];
+
+  const servoTargets = shuffle([30, 45, 60, 90, 120, 135, 150, 180]);
+  const servos: ServoMission[] = [
+    {
+      id: `sv-${week}-0`,
+      week,
+      title: `${week}. Hafta • Bariyer Kolu (${servoTargets[0]}°)`,
+      targetAngle: servoTargets[0],
+      tolerance: 5,
+      goal: `Servo motor kolunu tam ${servoTargets[0]}° açısına getir!`,
+      hint: "Kaydırıcıyı oynatarak `servo.write(açı)` komutunun kolu nasıl döndürdüğünü izle.",
+    },
+  ];
+
+  const iots: IotMission[] = shuffle(IOT_BANK)
+    .slice(0, 2)
+    .map((q, i) => ({ ...q, options: shuffle(q.options), id: `iot-${week}-${i}`, week }));
+
+  return { sensors, logics, debugs, robots, electronics, algos, binaries, servos, iots };
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Binary,
   BookOpen,
   Bot,
   Bug,
@@ -16,6 +17,8 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Shield,
+  Sliders,
   Sparkles,
   Sun,
   Terminal,
@@ -39,20 +42,33 @@ import {
   getOrtaokulTier,
 } from "@/lib/ortaokulEngine";
 
-type LabModule = "sensor" | "logic" | "debug" | "robot" | "electronics" | "algo";
+type LabModule = "sensor" | "logic" | "debug" | "robot" | "electronics" | "algo" | "binary" | "servo" | "iot";
 type Cmd = "F" | "L" | "R";
 
 const MODULE_ORDER: { id: LabModule; title: string; sub: string; color: string; icon: typeof Gauge }[] = [
   { id: "sensor", title: "Sensör Akademisi", sub: "3 Canlı Deney", color: "from-cyan-500 to-sky-600", icon: Gauge },
   { id: "logic", title: "Mantık Devreleri", sub: "3 Devre Görevi", color: "from-indigo-500 to-violet-600", icon: Zap },
   { id: "debug", title: "Hata Avcısı", sub: "3 Kod/Devre Hatası", color: "from-rose-500 to-orange-500", icon: Bug },
-  { id: "robot", title: "Robotik Simülatör", sub: "2 Rota Görevi", color: "from-emerald-500 to-teal-600", icon: Bot },
-  { id: "electronics", title: "Elektronik Lab", sub: "2 Ohm & LED Deneyi", color: "from-amber-500 to-orange-600", icon: Cpu },
+  { id: "robot", title: "Robotik Simülatör", sub: "2 Adım Adım Rota", color: "from-emerald-500 to-teal-600", icon: Bot },
+  { id: "electronics", title: "Elektronik Lab", sub: "Ohm • Güç • Seri/Par.", color: "from-amber-500 to-orange-600", icon: Cpu },
   { id: "algo", title: "Algoritma Arenası", sub: "2 Çıktı Bulmacası", color: "from-purple-500 to-fuchsia-600", icon: Terminal },
+  { id: "binary", title: "İkili Kod (0/1)", sub: "Bit Dönüşümü", color: "from-blue-500 to-cyan-600", icon: Binary },
+  { id: "servo", title: "Servo & PWM Lab", sub: "Canlı Açı Kontrolü", color: "from-teal-500 to-emerald-600", icon: Sliders },
+  { id: "iot", title: "Ağ & IoT Güvenlik", sub: "2 Siber Görev", color: "from-slate-600 to-indigo-700", icon: Shield },
 ];
 
-const TOTAL_WEEK_TASKS = 15; // 3+3+3+2+2+2
+const TOTAL_WEEK_TASKS = 19; // 3+3+3+2+2+2+1+1+2
 const RESISTORS = [47, 100, 220, 330, 470, 1000, 4700];
+
+const GATE_TURKISH: Record<GateType, { label: string; analogy: string }> = {
+  AND: { label: "AND (VE)", analogy: "İkisi de AÇIK olmalı: Hem şifre hem kart doğruysa kapı açılır." },
+  OR: { label: "OR (VEYA)", analogy: "En az biri AÇIK olsa yeter: İki zilden birine basılınca çalar." },
+  XOR: { label: "XOR (Farklı)", analogy: "Girişler birbirinden FARKLIYSA lamba yanar (A ≠ B)." },
+  NAND: { label: "NAND (VE Değil)", analogy: "AND'in tam tersi: Sadece ikisi de 1 olursa DURUR (0)." },
+  NOR: { label: "NOR (VEYA Değil)", analogy: "OR'un tam tersi: Sadece ikisi de 0 olursa ÇALIŞIR (1)." },
+};
+
+const DIR_ARROW: Record<number, string> = { 0: "➡️", 1: "⬇️", 2: "⬅️", 3: "⬆️" };
 
 const ORTAOKUL_LESSONS: Record<
   LabModule,
@@ -122,6 +138,27 @@ const ORTAOKUL_LESSONS: Record<
       "`%` (mod) operatörü bölme işleminden kalanı verir.",
     ],
     tip: "Her döngü turunda değişkenin yeni değerini aklında tut.",
+  },
+  binary: {
+    title: "İkili (Binary) Sayı Sistemi",
+    visual: "32 • 16 • 8 • 4 • 2 • 1",
+    summary: "Bilgisayarlar tüm sayıları 1 (açık) ve 0 (kapalı) sinyalleriyle saklar. Her basamak sağdakinin 2 katıdır.",
+    bullets: ["En büyük sayıdan başla.", "Hedefi aşmıyorsa biti 1 yap ve kalanı hesapla."],
+    tip: "Örnek: 13 = 8 + 4 + 1 → 1101.",
+  },
+  servo: {
+    title: "Servo Motor & PWM Açı Kontrolü",
+    visual: "servo.write(0° – 180°)",
+    summary: "Standart SG90 servo motorlar verilen açı komutuna göre 0° ile 180° arasında hassas konum alır.",
+    bullets: ["Bariyer kolları, robot kıskaçları ve kamera yönlendirmede kullanılır.", "PWM (~) pinleri üzerinden sürülür."],
+    tip: "Kaydırıcıyı hedef açıya getirip 'Doğrula' butonuna bas.",
+  },
+  iot: {
+    title: "Ağ Teknolojileri & Siber Güvenlik",
+    visual: "🌐 IP • HTTPS • MQTT",
+    summary: "Akıllı cihazların internette güvenli haberleşmesi için doğru protokol ve güçlü şifreler kullanılır.",
+    bullets: ["HTTPS verileri şifreler.", "Uzun ve karmaşık şifreler güvenlidir.", "Şüpheli linklere tıklanmaz."],
+    tip: "Günlük hayattaki akıllı ev örneklerini düşün.",
   },
 };
 
@@ -208,19 +245,29 @@ export function OrtaokulLabHub() {
   const [cmds, setCmds] = useState<Cmd[]>([]);
   const [robotFeedback, setRobotFeedback] = useState<string | null>(null);
   const [robotPos, setRobotPos] = useState<{ x: number; y: number; dir: number } | null>(null);
+  const [robotRunning, setRobotRunning] = useState(false);
+  const [activeCmdIdx, setActiveCmdIdx] = useState<number | null>(null);
 
-  // Electronics Ohm Lab state
+  // Electronics Lab state
   const [elecIdx, setElecIdx] = useState(0);
   const [resistor, setResistor] = useState(47);
+  const [elecQuizPick, setElecQuizPick] = useState<string | null>(null);
   const [elecFeedback, setElecFeedback] = useState<string | null>(null);
 
   // Algo arena state
   const [algoIdx, setAlgoIdx] = useState(0);
   const [algoPick, setAlgoPick] = useState<string | null>(null);
 
+  // New modules state (Binary, Servo, IoT)
+  const [binState, setBinState] = useState<boolean[]>([]);
+  const [servoAngle, setServoAngle] = useState(0);
+  const [servoFeedback, setServoFeedback] = useState<string | null>(null);
+  const [iotIdx, setIotIdx] = useState(0);
+  const [iotPick, setIotPick] = useState<string | null>(null);
+
   useEffect(() => {
     taskStartRef.current = Date.now();
-  }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx]);
+  }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx, iotIdx]);
 
   const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
   const sActive = sMission.compare === "lte" ? sensorVal <= sMission.threshold : sensorVal >= sMission.threshold;
@@ -230,6 +277,12 @@ export function OrtaokulLabHub() {
   const rTask = weekData.robots[robotIdx] || weekData.robots[0];
   const eTask = weekData.electronics[elecIdx] || weekData.electronics[0];
   const aTask = weekData.algos[algoIdx] || weekData.algos[0];
+  const bTask = weekData.binaries[0];
+  const svTask = weekData.servos[0];
+  const iTask = weekData.iots[iotIdx] || weekData.iots[0];
+
+  const binSum = bTask.bits.reduce((acc, b, idx) => acc + (binState[idx] ? b : 0), 0);
+  const servoOk = Math.abs(servoAngle - svTask.targetAngle) <= svTask.tolerance;
 
   const currentMa = Number((((eTask.voltage - eTask.ledForwardV) / resistor) * 1000).toFixed(1));
   const ledStatus =
@@ -254,9 +307,17 @@ export function OrtaokulLabHub() {
     setRobotFeedback(null);
     setElecIdx(0);
     setResistor(47);
+    setElecQuizPick(null);
     setElecFeedback(null);
     setAlgoIdx(0);
     setAlgoPick(null);
+    setBinState([]);
+    setServoAngle(0);
+    setServoFeedback(null);
+    setIotIdx(0);
+    setIotPick(null);
+    setRobotRunning(false);
+    setActiveCmdIdx(null);
   };
 
   const completeMission = (key: string) => {
@@ -305,13 +366,21 @@ export function OrtaokulLabHub() {
     }
   };
 
-  const runRobot = () => {
+  const runRobot = async () => {
+    if (robotRunning || cmds.length === 0) return;
+    setRobotRunning(true);
+    setRobotFeedback(null);
     let x = rTask.start.x;
     let y = rTask.start.y;
     let dir = 0; // right
     const dx = [1, 0, -1, 0];
     const dy = [0, 1, 0, -1];
-    for (const c of cmds) {
+    setRobotPos({ x, y, dir });
+
+    for (let i = 0; i < cmds.length; i++) {
+      setActiveCmdIdx(i);
+      await new Promise((res) => setTimeout(res, 420));
+      const c = cmds[i];
       if (c === "L") dir = (dir + 3) % 4;
       else if (c === "R") dir = (dir + 1) % 4;
       else {
@@ -319,24 +388,31 @@ export function OrtaokulLabHub() {
         const ny = y + dy[dir];
         if (nx < 0 || ny < 0 || nx >= rTask.gridSize || ny >= rTask.gridSize) {
           setRobotPos({ x, y, dir });
-          setRobotFeedback("✗ Robot saha dışına çıktı! Komutları düzeltip tekrar dene.");
+          setRobotFeedback(`✗ ${i + 1}. komutta saha dışına çıktı! Yön okunu kontrol edip düzelt.`);
+          setActiveCmdIdx(null);
+          setRobotRunning(false);
           return;
         }
         if (rTask.obstacles.some((o) => o.x === nx && o.y === ny)) {
           setRobotPos({ x: nx, y: ny, dir });
-          setRobotFeedback("✗ Engele çarptın! Başka bir dönüş dene.");
+          setRobotFeedback(`✗ ${i + 1}. komutta engele çarptı! Önce yönünü değiştir.`);
+          setActiveCmdIdx(null);
+          setRobotRunning(false);
           return;
         }
         x = nx;
         y = ny;
       }
+      setRobotPos({ x, y, dir });
     }
-    setRobotPos({ x, y, dir });
+
+    setActiveCmdIdx(null);
+    setRobotRunning(false);
     if (x === rTask.goal.x && y === rTask.goal.y) {
       completeMission(rTask.id);
-      setRobotFeedback("✓ Tebrikler! Robot hedefe ulaştı.");
+      setRobotFeedback("✓ Tebrikler! Robot adım adım hedefe ulaştı.");
     } else {
-      setRobotFeedback("Henüz hedef yıldıza ulaşmadı. Eksik komut ekle!");
+      setRobotFeedback("Henüz hedef yıldıza ulaşmadı. Eksik komut ekle veya yönü kontrol et!");
     }
   };
 
@@ -688,8 +764,13 @@ export function OrtaokulLabHub() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(["AND", "OR", "XOR", "NAND", "NOR"] as GateType[]).map((g) => (
-                    <button key={g} onClick={() => { setGate(g); setLogicFeedback(null); }} className={`rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${gate === g ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300"}`}>{g}</button>
+                    <button key={g} onClick={() => { setGate(g); setLogicFeedback(null); }} className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition ${gate === g ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300"}`}>
+                      {GATE_TURKISH[g].label}
+                    </button>
                   ))}
+                </div>
+                <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-indigo-900">
+                  <strong>Günlük Hayat Örneği:</strong> {GATE_TURKISH[gate].analogy}
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-950 p-4 sm:p-6 text-white">
                   <div className="space-y-3 shrink-0">
@@ -780,21 +861,28 @@ export function OrtaokulLabHub() {
                     const cur = robotPos || { x: rTask.start.x, y: rTask.start.y, dir: 0 };
                     const isBot = cur.x === x && cur.y === y;
                     return (
-                      <div key={`${x}-${y}`} className={`flex aspect-square items-center justify-center rounded-xl text-2xl font-extrabold ${isObs ? "bg-rose-900/80" : isGoal ? "bg-amber-400/30 border-2 border-amber-400" : "bg-slate-800"}`}>
-                        {isBot ? "🤖" : isGoal ? "⭐" : isObs ? "🧱" : ""}
+                      <div key={`${x}-${y}`} className={`relative flex aspect-square items-center justify-center rounded-xl text-2xl font-extrabold ${isObs ? "bg-rose-900/80" : isGoal ? "bg-amber-400/30 border-2 border-amber-400" : "bg-slate-800"}`}>
+                        {isBot ? (
+                          <div className="flex flex-col items-center leading-none">
+                            <span>🤖</span>
+                            <span className="mt-0.5 rounded bg-emerald-500 px-1 text-[10px] font-bold text-white">
+                              {DIR_ARROW[cur.dir]}
+                            </span>
+                          </div>
+                        ) : isGoal ? "⭐" : isObs ? "🧱" : ""}
                       </div>
                     );
                   })}
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
-                  <button onClick={() => setCmds((c) => [...c, "F"])} className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white">+ İleri Git</button>
-                  <button onClick={() => setCmds((c) => [...c, "L"])} className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white">↺ Sola Dön</button>
-                  <button onClick={() => setCmds((c) => [...c, "R"])} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white">↻ Sağa Dön</button>
-                  <button onClick={() => { setCmds([]); setRobotPos(null); setRobotFeedback(null); }} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600"><RotateCcw className="h-4 w-4" /></button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "F"])} className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">+ İleri Git</button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "L"])} className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">↺ Sola Dön</button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "R"])} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">↻ Sağa Dön</button>
+                  <button disabled={robotRunning} onClick={() => { setCmds([]); setRobotPos(null); setActiveCmdIdx(null); setRobotFeedback(null); }} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-50"><RotateCcw className="h-4 w-4" /></button>
                 </div>
                 <div className="min-h-[44px] flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5">
-                  {cmds.length === 0 ? <span className="text-xs text-slate-400">Komut ekle...</span> : cmds.map((c, i) => (
-                    <span key={`${c}-${i}`} className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white">{c === "F" ? "İleri" : c === "L" ? "Sol" : "Sağ"}</span>
+                  {cmds.length === 0 ? <span className="text-xs text-slate-400">Komut ekle... (Başlangıç yönü: Sağa ➡️)</span> : cmds.map((c, i) => (
+                    <span key={`${c}-${i}`} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${activeCmdIdx === i ? "bg-emerald-500 text-white scale-110 shadow" : "bg-slate-900 text-white"}`}>{i + 1}. {c === "F" ? "İleri" : c === "L" ? "Sol" : "Sağ"}</span>
                   ))}
                 </div>
                 {robotFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{robotFeedback}</p>}
@@ -807,72 +895,95 @@ export function OrtaokulLabHub() {
             </>
           )}
 
-          {/* 5. ELECTRONICS OHM LAB */}
+          {/* 5. ELECTRONICS LAB (Ohm Circuit + Seri/Paralel/Güç/Pil Ömrü Quiz) */}
           {mod === "electronics" && (
             <>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-extrabold text-slate-900">{eTask.title}</h2>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">{eTask.voltage}V Kaynak</span>
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                    {eTask.kind === "ohm" ? `${eTask.voltage}V Kaynak` : "Devre Hesabı"}
+                  </span>
                 </div>
-                <div className="rounded-2xl bg-slate-950 p-4 sm:p-5 text-white space-y-2">
-                  <svg viewBox="0 0 360 120" className="w-full h-32 sm:h-36">
-                    {/* Wires */}
-                    <path d="M 48 92 V 28 H 130" fill="none" stroke="#EF4444" strokeWidth="4" />
-                    <path d="M 210 28 H 284 V 44" fill="none" stroke={ledStatus === "safe" ? "#34D399" : ledStatus === "burned" ? "#F87171" : "#64748B"} strokeWidth="4" />
-                    <path d="M 284 82 V 92 H 48" fill="none" stroke="#38BDF8" strokeWidth="4" />
-                    {/* Battery */}
-                    <rect x="24" y="42" width="48" height="50" rx="8" fill="#1E293B" stroke="#94A3B8" strokeWidth="3" />
-                    <text x="48" y="68" textAnchor="middle" fill="#FACC15" fontSize="13" fontWeight="800" fontFamily="monospace">{eTask.voltage}V</text>
-                    <text x="48" y="84" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="700">PIL</text>
-                    {/* Resistor body */}
-                    <rect x="130" y="14" width="80" height="28" rx="6" fill="#D97706" stroke="#FDE68A" strokeWidth="2.5" />
-                    <rect x="144" y="14" width="7" height="28" fill="#7C2D12" />
-                    <rect x="160" y="14" width="7" height="28" fill="#EF4444" />
-                    <rect x="176" y="14" width="7" height="28" fill="#FACC15" />
-                    <text x="170" y="58" textAnchor="middle" fill="#FDE68A" fontSize="12" fontWeight="800" fontFamily="monospace">
-                      {resistor >= 1000 ? `${resistor / 1000}kΩ` : `${resistor}Ω`}
-                    </text>
-                    {/* LED */}
-                    <circle
-                      cx="284"
-                      cy="62"
-                      r="24"
-                      fill={ledStatus === "burned" ? "#7F1D1D" : ledStatus === "safe" ? "#34D399" : "#1E293B"}
-                      opacity={ledStatus === "safe" ? 0.35 : 0.9}
-                    />
-                    <circle
-                      cx="284"
-                      cy="62"
-                      r="16"
-                      fill={ledStatus === "burned" ? "#EF4444" : ledStatus === "safe" ? "#10B981" : "#334155"}
-                      stroke={ledStatus === "safe" ? "#A7F3D0" : "#64748B"}
-                      strokeWidth="3"
-                    />
-                    <text x="284" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
-                      {ledStatus === "burned" ? "!" : "LED"}
-                    </text>
-                  </svg>
-                  <div className="text-center">
-                    <p className="font-mono text-2xl font-extrabold text-cyan-300">{currentMa} mA</p>
-                    <p className={`text-xs font-bold ${ledStatus === "burned" ? "text-rose-400" : ledStatus === "safe" ? "text-emerald-400" : "text-slate-400"}`}>
-                      {ledStatus === "burned" ? "ÇOK YÜKSEK AKIM — LED YANDI!" : ledStatus === "safe" ? "MÜKEMMEL — GÜVENLİ PARLAKLIK" : "ÇOK DÜŞÜK AKIM — LED SÖNÜK"}
-                    </p>
+
+                {eTask.kind === "ohm" ? (
+                  <>
+                    <div className="rounded-2xl bg-slate-950 p-4 sm:p-5 text-white space-y-2">
+                      <svg viewBox="0 0 360 120" className="w-full h-32 sm:h-36">
+                        <path d="M 48 92 V 28 H 130" fill="none" stroke="#EF4444" strokeWidth="4" />
+                        <path d="M 210 28 H 284 V 44" fill="none" stroke={ledStatus === "safe" ? "#34D399" : ledStatus === "burned" ? "#F87171" : "#64748B"} strokeWidth="4" />
+                        <path d="M 284 82 V 92 H 48" fill="none" stroke="#38BDF8" strokeWidth="4" />
+                        <rect x="24" y="42" width="48" height="50" rx="8" fill="#1E293B" stroke="#94A3B8" strokeWidth="3" />
+                        <text x="48" y="68" textAnchor="middle" fill="#FACC15" fontSize="13" fontWeight="800" fontFamily="monospace">{eTask.voltage}V</text>
+                        <text x="48" y="84" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="700">PIL</text>
+                        <rect x="130" y="14" width="80" height="28" rx="6" fill="#D97706" stroke="#FDE68A" strokeWidth="2.5" />
+                        <rect x="144" y="14" width="7" height="28" fill="#7C2D12" />
+                        <rect x="160" y="14" width="7" height="28" fill="#EF4444" />
+                        <rect x="176" y="14" width="7" height="28" fill="#FACC15" />
+                        <text x="170" y="58" textAnchor="middle" fill="#FDE68A" fontSize="12" fontWeight="800" fontFamily="monospace">
+                          {resistor >= 1000 ? `${resistor / 1000}kΩ` : `${resistor}Ω`}
+                        </text>
+                        <circle cx="284" cy="62" r="24" fill={ledStatus === "burned" ? "#7F1D1D" : ledStatus === "safe" ? "#34D399" : "#1E293B"} opacity={ledStatus === "safe" ? 0.35 : 0.9} />
+                        <circle cx="284" cy="62" r="16" fill={ledStatus === "burned" ? "#EF4444" : ledStatus === "safe" ? "#10B981" : "#334155"} stroke={ledStatus === "safe" ? "#A7F3D0" : "#64748B"} strokeWidth="3" />
+                        <text x="284" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">{ledStatus === "burned" ? "!" : "LED"}</text>
+                      </svg>
+                      <div className="text-center">
+                        <p className="font-mono text-2xl font-extrabold text-cyan-300">{currentMa} mA</p>
+                        <p className={`text-xs font-bold ${ledStatus === "burned" ? "text-rose-400" : ledStatus === "safe" ? "text-emerald-400" : "text-slate-400"}`}>
+                          {ledStatus === "burned" ? "ÇOK YÜKSEK AKIM — LED YANDI!" : ledStatus === "safe" ? "MÜKEMMEL — GÜVENLİ PARLAKLIK" : "ÇOK DÜŞÜK AKIM — LED SÖNÜK"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {RESISTORS.map((r) => (
+                        <button key={r} onClick={() => { setResistor(r); setElecFeedback(null); }} className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition ${resistor === r ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"}`}>
+                          {r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl bg-slate-950 p-5 text-center space-y-2">
+                      <span className="inline-block rounded-full bg-amber-400/20 px-3 py-1 text-xs font-mono font-bold text-amber-300">{eTask.formula}</span>
+                      <p className="text-base font-bold text-white">{eTask.goal}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {(eTask.options || []).map((opt) => (
+                        <button
+                          key={opt}
+                          onClick={() => {
+                            setElecQuizPick(opt);
+                            if (opt === eTask.answer) {
+                              completeMission(eTask.id);
+                              setElecFeedback(`✓ Doğru! (${eTask.answer})`);
+                            } else {
+                              setElecFeedback("✗ Tekrar hesapla!");
+                            }
+                          }}
+                          className={`rounded-2xl border-2 py-3.5 text-sm font-extrabold transition ${
+                            elecQuizPick === opt
+                              ? opt === eTask.answer
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : "border-rose-600 bg-rose-600 text-white"
+                              : "border-slate-200 bg-white text-slate-900 hover:border-amber-400"
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {RESISTORS.map((r) => (
-                    <button key={r} onClick={() => { setResistor(r); setElecFeedback(null); }} className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition ${resistor === r ? "border-amber-500 bg-amber-500 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"}`}>
-                      {r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`}
-                    </button>
-                  ))}
-                </div>
+                )}
+
                 {elecFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{elecFeedback}</p>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
-                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, doneIds.includes(eTask.id), () => { setElecIdx((i) => i + 1); setResistor(47); setElecFeedback(null); })}
+                <button onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecQuizPick(null); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                {eTask.kind === "ohm" && (
+                  <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
+                )}
+                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, doneIds.includes(eTask.id), () => { setElecIdx((i) => i + 1); setResistor(47); setElecQuizPick(null); setElecFeedback(null); })}
               </div>
             </>
           )}
@@ -900,6 +1011,113 @@ export function OrtaokulLabHub() {
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                 <button onClick={() => { setAlgoIdx((i) => Math.max(0, i - 1)); setAlgoPick(null); }} disabled={algoIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 {renderNextButton("algo", algoIdx === weekData.algos.length - 1, doneIds.includes(aTask.id), () => { setAlgoIdx((i) => i + 1); setAlgoPick(null); })}
+              </div>
+            </>
+          )}
+          {/* 7. BINARY (0/1) CONVERTER */}
+          {mod === "binary" && (
+            <>
+              <div className="space-y-5">
+                <h2 className="text-lg font-extrabold text-slate-900">{bTask.title}</h2>
+                <p className="text-sm font-bold text-slate-700">
+                  Bit anahtarlarını açıp kapatarak toplamda <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-blue-800">{bTask.target}</span> sayısını oluştur!
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-slate-950 p-5">
+                  {bTask.bits.map((val, i) => {
+                    const on = Boolean(binState[i]);
+                    return (
+                      <button
+                        key={val}
+                        onClick={() => {
+                          const next = [...binState];
+                          next[i] = !next[i];
+                          setBinState(next);
+                          const sum = bTask.bits.reduce((a, b, idx) => a + (next[idx] ? b : 0), 0);
+                          if (sum === bTask.target) completeMission(bTask.id);
+                        }}
+                        className={`flex h-24 w-14 sm:w-16 flex-col items-center justify-center rounded-2xl border-2 font-mono font-extrabold transition ${
+                          on
+                            ? "border-amber-300 bg-amber-400 text-slate-900 shadow-[0_0_24px_rgba(251,191,36,0.6)]"
+                            : "border-slate-700 bg-slate-800 text-slate-400"
+                        }`}
+                      >
+                        <span className="text-2xl">{on ? "1" : "0"}</span>
+                        <span className="text-xs">{val}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-center text-sm font-bold text-slate-700">
+                  Toplam: <span className={`font-mono text-lg ${binSum === bTask.target ? "text-emerald-600" : "text-slate-900"}`}>{binSum}</span> / Hedef: <span className="font-mono text-lg text-indigo-600">{bTask.target}</span>
+                </p>
+              </div>
+              <div className="flex justify-end pt-2 border-t border-slate-100">
+                {renderNextButton("binary", true, doneIds.includes(bTask.id), () => {})}
+              </div>
+            </>
+          )}
+
+          {/* 8. SERVO & PWM ANGLE LAB */}
+          {mod === "servo" && (
+            <>
+              <div className="space-y-4">
+                <h2 className="text-lg font-extrabold text-slate-900">{svTask.title}</h2>
+                <div className="rounded-2xl bg-slate-950 p-4">
+                  <svg viewBox="0 0 320 175" className="w-full h-44 sm:h-52">
+                    {/* Protractor arc */}
+                    <path d="M 60 135 A 100 100 0 0 1 260 135" fill="none" stroke="#334155" strokeWidth="6" strokeDasharray="6 6" />
+                    {/* Target marker */}
+                    <line
+                      x1="160"
+                      y1="135"
+                      x2={160 - 96 * Math.cos((svTask.targetAngle * Math.PI) / 180)}
+                      y2={135 - 96 * Math.sin((svTask.targetAngle * Math.PI) / 180)}
+                      stroke="#FACC15"
+                      strokeWidth="3"
+                      strokeDasharray="6 5"
+                    />
+                    {/* Servo arm */}
+                    <g transform={`translate(160,135) rotate(${svTask.targetAngle !== undefined ? servoAngle - 180 : 0})`}>
+                      <rect x="0" y="-9" width="94" height="18" rx="9" fill={servoOk ? "#10B981" : "#38BDF8"} />
+                    </g>
+                    <circle cx="160" cy="135" r="18" fill="#1E293B" stroke="#94A3B8" strokeWidth="4" />
+                    <text x="160" y="166" textAnchor="middle" fill={servoOk ? "#34D399" : "#7DD3FC"} fontSize="14" fontWeight="800" fontFamily="monospace">
+                      motor.write({servoAngle});  (Hedef: {svTask.targetAngle}°)
+                    </text>
+                  </svg>
+                </div>
+                <input type="range" min={0} max={180} value={servoAngle} onChange={(e) => { setServoAngle(Number(e.target.value)); setServoFeedback(null); }} className="w-full accent-teal-600" />
+                {servoFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{servoFeedback}</p>}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button onClick={() => { if (servoOk) { completeMission(svTask.id); setServoFeedback(`✓ Mükemmel! Servo kolu ${servoAngle}° konumunda.`); } else { setServoFeedback(`Henüz ${svTask.targetAngle}° değil (±5° tolerans).`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Açıyı Doğrula</button>
+                {renderNextButton("servo", true, doneIds.includes(svTask.id), () => {})}
+              </div>
+            </>
+          )}
+
+          {/* 9. NETWORK & IOT SECURITY */}
+          {mod === "iot" && (
+            <>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-slate-900">{iTask.title}</h2>
+                  <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-700">{iotIdx + 1}/{weekData.iots.length}</span>
+                </div>
+                <p className="text-sm font-bold text-slate-800">{iTask.prompt}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {iTask.options.map((opt) => (
+                    <button key={opt} onClick={() => { setIotPick(opt); if (opt === iTask.answer) completeMission(iTask.id); }} className={`rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${iotPick === opt ? (opt === iTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-indigo-400"}`}>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+                {iotPick === iTask.answer && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">✓ Doğru! {iTask.explain}</div>}
+                {iotPick !== null && iotPick !== iTask.answer && <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800">✗ Tekrar düşün!</div>}
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <button onClick={() => { setIotIdx((i) => Math.max(0, i - 1)); setIotPick(null); }} disabled={iotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                {renderNextButton("iot", iotIdx === weekData.iots.length - 1, doneIds.includes(iTask.id), () => { setIotIdx((i) => i + 1); setIotPick(null); })}
               </div>
             </>
           )}
@@ -932,14 +1150,14 @@ export function OrtaokulLabHub() {
               </div>
             )}
             <h3 className="text-base font-extrabold text-slate-900">
-              {mod === "sensor" ? sMission.title : mod === "logic" ? lMission.title : mod === "debug" ? dTask.title : mod === "robot" ? rTask.title : mod === "electronics" ? eTask.title : aTask.title}
+              {mod === "sensor" ? sMission.title : mod === "logic" ? lMission.title : mod === "debug" ? dTask.title : mod === "robot" ? rTask.title : mod === "electronics" ? eTask.title : mod === "algo" ? aTask.title : mod === "binary" ? bTask.title : mod === "servo" ? svTask.title : iTask.title}
             </h3>
             <p className="text-sm text-slate-600">
-              {mod === "sensor" ? sMission.goal : mod === "logic" ? lMission.goal : mod === "debug" ? dTask.prompt : mod === "robot" ? "Komutları sırayla ekleyip robotu yıldıza ulaştır!" : mod === "electronics" ? eTask.goal : aTask.prompt}
+              {mod === "sensor" ? sMission.goal : mod === "logic" ? lMission.goal : mod === "debug" ? dTask.prompt : mod === "robot" ? "Komutları sırayla ekleyip robotu yıldıza ulaştır!" : mod === "electronics" ? eTask.goal : mod === "algo" ? aTask.prompt : mod === "binary" ? `${bTask.target} sayısını ikili kodla oluştur!` : mod === "servo" ? svTask.goal : iTask.prompt}
             </p>
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
               <strong>İpucu:</strong>{" "}
-              {mod === "sensor" ? sMission.hint : mod === "logic" ? lMission.hint : mod === "debug" ? "Operatör, noktalı virgül veya pin moduna dikkat et." : mod === "robot" ? rTask.hint : mod === "electronics" ? eTask.hint : "Satırları tek tek takip et."}
+              {mod === "sensor" ? sMission.hint : mod === "logic" ? lMission.hint : mod === "debug" ? "Operatör, noktalı virgül veya pin moduna dikkat et." : mod === "robot" ? rTask.hint : mod === "electronics" ? eTask.hint : mod === "algo" ? "Satırları tek tek takip et." : mod === "binary" ? bTask.hint : mod === "servo" ? svTask.hint : "Güvenli ve verimli seçeneği bul."}
             </div>
             {mod === "sensor" && sensorFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{sensorFeedback}</p>}
             {mod === "logic" && logicFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{logicFeedback}</p>}
