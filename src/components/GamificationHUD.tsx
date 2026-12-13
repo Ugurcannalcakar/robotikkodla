@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Flame, Sparkles, X, Zap } from "lucide-react";
+import { Award, Flame, Palette, Sparkles, X, Zap } from "lucide-react";
+import { RobotAvatar } from "@/components/RobotAvatar";
 import {
   BADGES,
   BadgeDef,
   GamificationState,
+  SHOP_ITEMS,
   getLevelInfo,
   loadGamification,
+  playSuccessChime,
+  purchaseOrEquipItem,
 } from "@/lib/gamification";
 
 interface GamificationHUDProps {
@@ -18,6 +22,8 @@ interface GamificationHUDProps {
 export function GamificationHUD({ refreshKey = 0, celebration = null }: GamificationHUDProps) {
   const [state, setState] = useState<GamificationState | null>(null);
   const [open, setOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  const [shopMsg, setShopMsg] = useState<string | null>(null);
   const [showBurst, setShowBurst] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -45,11 +51,14 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
       {/* Compact HUD Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-white px-4 py-2.5 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
-          <div
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg text-white shadow-sm ${info.current.color}`}
+          <button
+            type="button"
+            onClick={() => { setShopOpen(true); setShopMsg(null); }}
+            title="Robotunu özelleştir!"
+            className="rounded-xl border-2 border-indigo-200 bg-indigo-50 p-0.5 hover:scale-105 transition"
           >
-            {info.current.icon}
-          </div>
+            <RobotAvatar config={state.avatar} size="sm" />
+          </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs sm:text-sm font-extrabold text-slate-900">
@@ -74,6 +83,14 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
             <Flame className="h-3.5 w-3.5 text-orange-500" />
             {state.dailyStreak} Gün
           </span>
+          <button
+            type="button"
+            onClick={() => { setShopOpen(true); setShopMsg(null); }}
+            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 transition"
+          >
+            <Palette className="h-3.5 w-3.5" />
+            Robotum
+          </button>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -110,6 +127,85 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
       )}
 
       {/* Badges & Level Modal */}
+      {shopOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          onClick={() => setShopOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                  <Palette className="h-5 w-5 text-indigo-600" /> Robot Atölyem
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Kazandığın XP ile robotuna yeni görünüm aç! (Mevcut: <strong>{state.xp} XP</strong>)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShopOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-amber-50 p-4">
+              <RobotAvatar config={state.avatar} size="lg" />
+              {shopMsg && (
+                <p className="mt-2 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-indigo-700 shadow-sm">
+                  {shopMsg}
+                </p>
+              )}
+            </div>
+
+            {(["color", "hat", "glasses"] as const).map((slot) => (
+              <div key={slot} className="space-y-2">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  {slot === "color" ? "Renk" : slot === "hat" ? "Anten / Şapka" : "Gözlük"}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {SHOP_ITEMS.filter((it) => it.slot === slot).map((item) => {
+                    const owned = state.unlockedItems.includes(item.id) || item.cost === 0;
+                    const equipped = state.avatar[slot] === item.value;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          const res = purchaseOrEquipItem(item);
+                          setState(res.state);
+                          setShopMsg(res.message);
+                          if (res.ok) playSuccessChime();
+                        }}
+                        className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition ${
+                          equipped
+                            ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                            : owned
+                              ? "border-slate-200 bg-white text-slate-800 hover:border-indigo-400"
+                              : state.xp >= item.cost
+                                ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                                : "border-slate-200 bg-slate-50 text-slate-400"
+                        }`}
+                      >
+                        {item.label}
+                        <span className="block text-[10px] font-bold">
+                          {equipped ? "✓ Takılı" : owned ? "Tak" : `${item.cost} XP`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"

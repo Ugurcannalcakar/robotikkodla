@@ -210,3 +210,54 @@ export function playLevelUpFanfare() {
 export function playWrongSoft() {
   playTone([260, 220], 0.12, "sine");
 }
+
+export interface ShopItem {
+  id: string;
+  slot: "color" | "hat" | "glasses";
+  value: string;
+  label: string;
+  cost: number;
+}
+
+export const SHOP_ITEMS: ShopItem[] = [
+  // Colors
+  { id: "color:sky", slot: "color", value: "sky", label: "Mavi", cost: 0 },
+  { id: "color:emerald", slot: "color", value: "emerald", label: "Yeşil", cost: 100 },
+  { id: "color:amber", slot: "color", value: "amber", label: "Altın", cost: 200 },
+  { id: "color:violet", slot: "color", value: "violet", label: "Mor", cost: 350 },
+  { id: "color:rose", slot: "color", value: "rose", label: "Mercan", cost: 500 },
+  { id: "color:slate", slot: "color", value: "slate", label: "Siber Gece", cost: 800 },
+  // Hats / Antennas
+  { id: "hat:star", slot: "hat", value: "star", label: "Yıldız", cost: 0 },
+  { id: "hat:bolt", slot: "hat", value: "bolt", label: "Şimşek", cost: 150 },
+  { id: "hat:cap", slot: "hat", value: "cap", label: "Kep", cost: 250 },
+  { id: "hat:crown", slot: "hat", value: "crown", label: "Altın Taç", cost: 400 },
+  // Glasses
+  { id: "glasses:none", slot: "glasses", value: "none", label: "Yok", cost: 0 },
+  { id: "glasses:cool", slot: "glasses", value: "cool", label: "Güneş", cost: 150 },
+  { id: "glasses:visor", slot: "glasses", value: "visor", label: "Siber Vizör", cost: 300 },
+  { id: "glasses:vr", slot: "glasses", value: "vr", label: "VR Gözlük", cost: 600 },
+];
+
+export function purchaseOrEquipItem(item: ShopItem): {
+  ok: boolean;
+  state: GamificationState;
+  message: string;
+} {
+  const prev = loadGamification();
+  const owned = prev.unlockedItems.includes(item.id) || item.cost === 0;
+  if (!owned && prev.xp < item.cost) {
+    return { ok: false, state: prev, message: `${item.cost - prev.xp} XP daha gerekiyor!` };
+  }
+  const next: GamificationState = {
+    ...prev,
+    unlockedItems: owned ? prev.unlockedItems : [...prev.unlockedItems, item.id],
+    avatar: { ...prev.avatar, [item.slot]: item.value },
+  };
+  saveGamification(next);
+  return {
+    ok: true,
+    state: next,
+    message: owned ? `${item.label} takıldı!` : `🎉 ${item.label} açıldı ve takıldı!`,
+  };
+}
