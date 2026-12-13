@@ -822,21 +822,98 @@ export function AiVisionStudio() {
                             group.setter(opt.id);
                             setRaceReport(null);
                           }}
-                          className={`w-full text-left rounded-lg border p-2 transition ${
+                          className={`w-full flex items-center gap-2.5 text-left rounded-xl border p-2 transition ${
                             active
                               ? "border-amber-400/70 bg-amber-500/10"
                               : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1 text-xs font-bold text-white">
-                            <span>{opt.name}</span>
-                            <span className="text-[10px] text-amber-300">
-                              {opt.costTl} TL • {opt.weightG}g
-                            </span>
+                          {/* Hardware SVG Illustration */}
+                          <svg viewBox="0 0 56 40" className="h-9 w-12 shrink-0">
+                            {opt.id.startsWith("cpu-") && (
+                              <>
+                                <rect
+                                  x="4"
+                                  y="6"
+                                  width="48"
+                                  height="28"
+                                  rx="4"
+                                  fill={
+                                    opt.id === "cpu-jetson"
+                                      ? "#15803d"
+                                      : opt.id === "cpu-esp32"
+                                      ? "#1e293b"
+                                      : "#0284c7"
+                                  }
+                                  stroke="#cbd5e1"
+                                  strokeWidth="1.2"
+                                />
+                                <rect
+                                  x="16"
+                                  y="12"
+                                  width="20"
+                                  height="16"
+                                  rx="2"
+                                  fill="#0f172a"
+                                  stroke="#94a3b8"
+                                />
+                                {opt.id === "cpu-esp32" && (
+                                  <circle cx="43" cy="20" r="5" fill="#38bdf8" stroke="#0f172a" strokeWidth="1.5" />
+                                )}
+                              </>
+                            )}
+                            {opt.id === "sen-cam" && (
+                              <>
+                                <rect x="8" y="8" width="40" height="24" rx="4" fill="#334155" stroke="#94a3b8" strokeWidth="1.2" />
+                                <circle cx="28" cy="20" r="8" fill="#0f172a" stroke="#38bdf8" strokeWidth="2" />
+                                <circle cx="28" cy="20" r="3" fill="#7dd3fc" />
+                              </>
+                            )}
+                            {opt.id === "sen-ultra" && (
+                              <>
+                                <rect x="4" y="8" width="48" height="24" rx="4" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.2" />
+                                <circle cx="18" cy="20" r="7" fill="#cbd5e1" stroke="#475569" strokeWidth="1.5" />
+                                <circle cx="38" cy="20" r="7" fill="#cbd5e1" stroke="#475569" strokeWidth="1.5" />
+                              </>
+                            )}
+                            {opt.id === "sen-lidar" && (
+                              <>
+                                <circle cx="28" cy="20" r="15" fill="#0f172a" stroke="#a855f7" strokeWidth="2" />
+                                <circle cx="28" cy="20" r="8" fill="#3b0764" stroke="#c084fc" strokeWidth="1.5" />
+                                <line x1="28" y1="20" x2="42" y2="12" stroke="#f43f5e" strokeWidth="2" />
+                              </>
+                            )}
+                            {opt.id.startsWith("pwr-") && (
+                              <>
+                                <rect
+                                  x="6"
+                                  y="10"
+                                  width="40"
+                                  height="20"
+                                  rx="4"
+                                  fill={opt.id === "pwr-pro" ? "#ea580c" : "#0ea5e9"}
+                                  stroke="#fde047"
+                                  strokeWidth="1.2"
+                                />
+                                <rect x="46" y="15" width="5" height="10" rx="1" fill="#f8fafc" />
+                                <text x="26" y="23" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="bold">
+                                  LiPo
+                                </text>
+                              </>
+                            )}
+                          </svg>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1 text-xs font-bold text-white">
+                              <span className="truncate">{opt.name}</span>
+                              <span className="text-[10px] text-amber-300 shrink-0">
+                                {opt.costTl} TL • {opt.weightG}g
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                              {opt.note}
+                            </p>
                           </div>
-                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                            {opt.note}
-                          </p>
                         </button>
                       );
                     }
@@ -1679,8 +1756,41 @@ export function AiVisionStudio() {
                       ? "#10b981"
                       : "#f43f5e";
 
+                    const signBadges = ["DUR (X)", "SAĞ →", "← SOL", "SAĞ →", "FREN"];
+                    const signColors = ["#ef4444", "#3b82f6", "#f59e0b", "#3b82f6", "#ef4444"];
+
                     return (
                       <g key={stepNum}>
+                        {/* Physical Road Sign Post above station */}
+                        <line
+                          x1={pt.x}
+                          y1={pt.y - 20}
+                          x2={pt.x}
+                          y2={pt.y - 36}
+                          stroke="#94a3b8"
+                          strokeWidth="2"
+                        />
+                        <rect
+                          x={pt.x - 24}
+                          y={pt.y - 52}
+                          width="48"
+                          height="16"
+                          rx="4"
+                          fill="#0f172a"
+                          stroke={signColors[idx]}
+                          strokeWidth="1.5"
+                        />
+                        <text
+                          x={pt.x}
+                          y={pt.y - 41}
+                          textAnchor="middle"
+                          fill="#f8fafc"
+                          fontSize="8.5"
+                          fontWeight="bold"
+                        >
+                          {signBadges[idx]}
+                        </text>
+
                         <circle
                           cx={pt.x}
                           cy={pt.y}

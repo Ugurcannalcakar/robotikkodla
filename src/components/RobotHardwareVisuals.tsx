@@ -356,6 +356,7 @@ export function AnimatedRobotArena({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef(0);
+  const startTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -366,18 +367,26 @@ export function AnimatedRobotArena({
     let animId = 0;
     if (isRunning) {
       progressRef.current = 0;
+      startTimeRef.current = performance.now();
+    } else {
+      startTimeRef.current = null;
     }
 
-    const drawFrame = () => {
+    const drawFrame = (now: number) => {
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      if (isRunning) {
-        progressRef.current = Math.min(
-          1,
-          progressRef.current + 0.012 * Math.max(0.7, speedMs * 0.6)
-        );
+      const targetEnd = passed === false ? 0.56 : 1.0;
+
+      if (isRunning && startTimeRef.current !== null) {
+        const elapsed = now - startTimeRef.current;
+        const duration = 2100; // smooth 2.1s run
+        const rawT = Math.min(1, elapsed / duration);
+        // Smooth ease-in-out
+        const eased =
+          rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+        progressRef.current = eased * targetEnd;
       } else if (passed === true) {
         progressRef.current = 1;
       } else if (passed === false) {
@@ -612,12 +621,12 @@ export function AnimatedRobotArena({
         ctx.fill();
       }
 
-      if (isRunning && progressRef.current < 1) {
+      if (isRunning && startTimeRef.current !== null && now - startTimeRef.current < 2150) {
         animId = requestAnimationFrame(drawFrame);
       }
     };
 
-    drawFrame();
+    animId = requestAnimationFrame(drawFrame);
     return () => cancelAnimationFrame(animId);
   }, [category, passed, isRunning, speedMs, violations.length]);
 

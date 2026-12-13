@@ -58,6 +58,9 @@ export function GameBotModule() {
   const [pipeX, setPipeX] = useState(320);
   const [gapY, setGapY] = useState(110);
   const [aiDecision, setAiDecision] = useState<"ZIPLA" | "BEKLE">("BEKLE");
+  const [aiConfidence, setAiConfidence] = useState(50);
+  const [speedLvl, setSpeedLvl] = useState<"normal" | "fast" | "pro">("normal");
+  const [liveTelemetry, setLiveTelemetry] = useState({ dy: 0, dist: 1, vy: 0 });
 
   const stateRef = useRef({
     y: 110,
@@ -81,12 +84,25 @@ export function GameBotModule() {
   };
 
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Space" && mode === "human") {
+        e.preventDefault();
+        handleJump();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode]);
+
+  useEffect(() => {
     if (mode === "idle") return;
+    const speedStep =
+      speedLvl === "pro" ? 6.0 : speedLvl === "fast" ? 5.0 : 4.1;
     const interval = setInterval(() => {
       const s = stateRef.current;
       s.vy += 0.38;
       s.y += s.vy;
-      s.pipeX -= 4.2;
+      s.pipeX -= speedStep;
 
       if (s.pipeX < -30) {
         s.pipeX = 340;
@@ -101,17 +117,23 @@ export function GameBotModule() {
       const dy = (s.y - s.gapY) / 110;
       const dist = Math.max(0, Math.min(1, s.pipeX / 340));
       const vyNorm = Math.max(-1, Math.min(1, s.vy / 8));
+      setLiveTelemetry({
+        dy: Number(dy.toFixed(2)),
+        dist: Number(dist.toFixed(2)),
+        vy: Number(vyNorm.toFixed(2)),
+      });
 
       if (mode === "human") {
         if (Math.random() < 0.22) {
           setSamples((prev) => [
-            ...prev.slice(-60),
+            ...prev.slice(-80),
             { dy, dist, vy: vyNorm, action: 0 },
           ]);
         }
       } else if (mode === "ai") {
         const pred = predictGameBotAction({ dy, dist, vy: vyNorm }, samples);
         setAiDecision(pred.action === 1 ? "ZIPLA" : "BEKLE");
+        setAiConfidence(pred.confidence);
         if (pred.action === 1) {
           s.vy = -5.0;
         }
@@ -215,6 +237,21 @@ export function GameBotModule() {
               <Bot className="h-4 w-4 text-white" />
             </div>
 
+            {/* AI Sensor Sightline SVG */}
+            <svg className="pointer-events-none absolute inset-0 h-full w-full">
+              <line
+                x1="84"
+                y1={droneY}
+                x2={Math.max(84, pipeX + 16)}
+                y2={gapY}
+                stroke={aiDecision === "ZIPLA" ? "#f472b6" : "#38bdf8"}
+                strokeWidth="2"
+                strokeDasharray="4 4"
+                opacity="0.75"
+              />
+              <circle cx={Math.max(84, pipeX + 16)} cy={gapY} r="4" fill="#fbbf24" />
+            </svg>
+
             {mode === "idle" && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 text-xs font-bold text-slate-300">
                 Başlamak için sağdan &ldquo;Kendin Oyna&rdquo; veya &ldquo;Örnek Veri Yükle&rdquo;ye bas!
@@ -224,15 +261,52 @@ export function GameBotModule() {
         </div>
 
         <div className="lg:col-span-5 space-y-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs space-y-1.5">
+          {/* Speed Selector */}
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-2 text-[11px] font-bold">
+            <span className="text-slate-400 pl-1">Oyun Hızı:</span>
+            <div className="flex gap-1">
+              {(
+                [
+                  { id: "normal", label: "Normal" },
+                  { id: "fast", label: "Hızlı" },
+                  { id: "pro", label: "Pro" },
+                ] as const
+              ).map((sp) => (
+                <button
+                  key={sp.id}
+                  onClick={() => setSpeedLvl(sp.id)}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    speedLvl === sp.id
+                      ? "bg-fuchsia-600 text-white"
+                      : "bg-slate-900 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {sp.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs space-y-2">
             <div className="flex justify-between">
               <span className="text-slate-400">Toplanan Uçuş Verisi:</span>
               <span className="font-extrabold text-white">
-                {samples.length} kare (frame)
+                {samples.length} kare • Güven: %{aiConfidence}
               </span>
             </div>
+            <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+              <div className="rounded bg-slate-900 px-2 py-1 text-sky-300">
+                Y-Fark: {liveTelemetry.dy}
+              </div>
+              <div className="rounded bg-slate-900 px-2 py-1 text-emerald-300">
+                Mesafe: {liveTelemetry.dist}
+              </div>
+              <div className="rounded bg-slate-900 px-2 py-1 text-amber-300">
+                Hız: {liveTelemetry.vy}
+              </div>
+            </div>
             <p className="text-[11px] text-slate-400">
-              Oyun oynarken sistem her zıplama anındaki mesafe/hız verisini kaydeder ve k-NN ile botu eğitir.
+              Sarı hedef noktasına giden kesikli çizgi AI&apos;ın sensör görüşüdür. (Space tuşuyla da zıplayabilirsin!)
             </p>
           </div>
 
@@ -483,6 +557,11 @@ export function PhishingModule() {
 
 /* ===================== 3. TURKISH SENTIMENT MODULE ===================== */
 export function SentimentModule() {
+  const [pool, setPool] = useState<TextSample[]>(SENTIMENT_TRAIN_POOL);
+  const [newTrainText, setNewTrainText] = useState("");
+  const [newTrainLabel, setNewTrainLabel] = useState<
+    "Pozitif" | "Negatif" | "Acil Şikâyet"
+  >("Pozitif");
   const [model, setModel] = useState<TrainedTextModel | null>(null);
   const [sentence, setSentence] = useState(
     "Kargo çok hızlı geldi, ürün kalitesi mükemmel!"
@@ -491,8 +570,8 @@ export function SentimentModule() {
     null
   );
 
-  const trainAndTest = (textToRun = sentence) => {
-    const trained = trainTextClassifier(SENTIMENT_TRAIN_POOL, [
+  const trainAndTest = (textToRun = sentence, activePool = pool) => {
+    const trained = trainTextClassifier(activePool, [
       "Pozitif",
       "Negatif",
       "Acil Şikâyet",
@@ -500,6 +579,33 @@ export function SentimentModule() {
     setModel(trained);
     setPreds(predictText(textToRun, trained));
   };
+
+  const handleAddCustomSample = () => {
+    if (newTrainText.trim().length < 4) return;
+    const nextPool = [
+      ...pool,
+      {
+        id: `custom-${Date.now()}`,
+        text: newTrainText.trim(),
+        label: newTrainLabel,
+      },
+    ];
+    setPool(nextPool);
+    setNewTrainText("");
+    trainAndTest(sentence, nextPool);
+  };
+
+  const streamStats = model
+    ? SENTIMENT_LIVE_STREAM.map((item) => ({
+        ...item,
+        top: predictText(item.text, model)[0],
+      }))
+    : [];
+  const posCount = streamStats.filter((s) => s.top?.label === "Pozitif").length;
+  const satisfactionPct =
+    streamStats.length > 0
+      ? Math.round((posCount / streamStats.length) * 100)
+      : 0;
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 sm:p-6 space-y-5">
@@ -513,7 +619,7 @@ export function SentimentModule() {
               Türkçe Duygu Analizi (E-Ticaret &amp; Sosyal Medya AI)
             </h2>
             <p className="text-xs text-slate-400">
-              Müşteri yorumlarını okuyup Pozitif / Negatif / Acil Şikâyet olarak ayıran Türkçe NLP modeli kur.
+              Kendi Türkçe cümlelerinle modeli eğit, anahtar kelimeleri gör ve mağaza memnuniyet skorunu ölç!
             </p>
           </div>
         </div>
@@ -522,7 +628,35 @@ export function SentimentModule() {
           className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-500 transition"
         >
           <Sparkles className="h-4 w-4" />
-          NLP Modelini Eğit &amp; Çalıştır
+          NLP Modelini Eğit ({pool.length} cümle)
+        </button>
+      </div>
+
+      {/* Add Custom Training Sample */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 flex flex-wrap items-center gap-2 text-xs">
+        <input
+          type="text"
+          value={newTrainText}
+          onChange={(e) => setNewTrainText(e.target.value)}
+          placeholder="Modele yeni eğitim cümlesi ekle (ör. 'Ürün bozuk çıktı, iade istiyorum')..."
+          className="flex-1 min-w-[200px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+        />
+        <select
+          value={newTrainLabel}
+          onChange={(e) =>
+            setNewTrainLabel(e.target.value as typeof newTrainLabel)
+          }
+          className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white"
+        >
+          <option value="Pozitif">Pozitif</option>
+          <option value="Negatif">Negatif</option>
+          <option value="Acil Şikâyet">Acil Şikâyet</option>
+        </select>
+        <button
+          onClick={handleAddCustomSample}
+          className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
+        >
+          + Modele Öğret
         </button>
       </div>
 
@@ -560,13 +694,26 @@ export function SentimentModule() {
                   </div>
                 </div>
               ))}
+              {preds[0]?.matchedTokens.length > 0 && (
+                <div className="text-[11px] text-slate-400 pt-1">
+                  Karar Kelimeleri:{" "}
+                  <span className="font-mono text-amber-300">
+                    {preds[0].matchedTokens.join(", ")}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         <div className="lg:col-span-6 space-y-2.5">
-          <div className="text-xs font-bold text-slate-300">
-            Canlı Mağaza Yorum Akışı
+          <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+            <span>Canlı Mağaza Yorum Akışı</span>
+            {model && (
+              <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] text-emerald-300">
+                Memnuniyet Skoru: %{satisfactionPct}
+              </span>
+            )}
           </div>
           {SENTIMENT_LIVE_STREAM.map((item, idx) => {
             const top = model ? predictText(item.text, model)[0] : null;
@@ -630,6 +777,9 @@ export function MebRobotTwinModule() {
   });
 
   const [simResult, setSimResult] = useState<RobotSimResult | null>(null);
+  const [pendingResult, setPendingResult] = useState<RobotSimResult | null>(
+    null
+  );
   const [isRunning, setIsRunning] = useState(false);
 
   const activeRulebook =
@@ -642,11 +792,14 @@ export function MebRobotTwinModule() {
   );
 
   const runSimulation = () => {
+    const computed = simulateRobotTwin(cfg);
+    setSimResult(null);
+    setPendingResult(computed);
     setIsRunning(true);
     setTimeout(() => {
-      setSimResult(simulateRobotTwin(cfg));
+      setSimResult(computed);
       setIsRunning(false);
-    }, 1150);
+    }, 2150);
   };
 
   return (
@@ -1039,9 +1192,15 @@ export function MebRobotTwinModule() {
       {/* Live 60fps Rulebook Track Arena */}
       <AnimatedRobotArena
         category={cfg.category}
-        passed={simResult ? simResult.passedTrack : null}
+        passed={
+          isRunning
+            ? pendingResult?.passedTrack ?? true
+            : simResult
+            ? simResult.passedTrack
+            : null
+        }
         isRunning={isRunning}
-        speedMs={simResult?.linearSpeedMs ?? 1.0}
+        speedMs={pendingResult?.linearSpeedMs ?? simResult?.linearSpeedMs ?? 1.0}
         violations={violations}
       />
 
