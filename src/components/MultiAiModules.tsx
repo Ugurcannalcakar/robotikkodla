@@ -30,17 +30,19 @@ import {
   trainTextClassifier,
 } from "@/lib/aiMultiModules";
 import {
+  BOARD_PRESETS,
+  CATEGORY_RULEBOOKS,
   MOTOR_PRESETS,
-  ROBOT_CATEGORIES,
-  RobotCategory,
   RobotSimResult,
   RobotTwinConfig,
   SENSOR_PRESETS,
   WHEEL_PRESETS,
+  checkRulebookCompliance,
   simulateRobotTwin,
 } from "@/lib/mebRobotSim";
 import {
   AnimatedRobotArena,
+  BoardIllustration,
   MotorIllustration,
   SensorIllustration,
   WheelIllustration,
@@ -614,10 +616,13 @@ export function SentimentModule() {
 export function MebRobotTwinModule() {
   const [cfg, setCfg] = useState<RobotTwinConfig>({
     category: "line_basic",
-    motorId: "m-n20-600",
+    boardId: "b-arduino",
+    motorId: "m-tt",
     wheelId: "w-42",
-    weightG: 460,
-    batteryCells: 3,
+    lengthMm: 210,
+    widthMm: 150,
+    weightG: 440,
+    batteryCells: 2,
     sensorId: "qtr8",
     usePid: true,
     kp: 1.8,
@@ -626,6 +631,11 @@ export function MebRobotTwinModule() {
 
   const [simResult, setSimResult] = useState<RobotSimResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+
+  const activeRulebook =
+    CATEGORY_RULEBOOKS.find((r) => r.id === cfg.category) ??
+    CATEGORY_RULEBOOKS[0];
+  const violations = checkRulebookCompliance(cfg);
 
   const availableSensors = SENSOR_PRESETS.filter((s) =>
     s.categories.includes(cfg.category)
@@ -636,7 +646,7 @@ export function MebRobotTwinModule() {
     setTimeout(() => {
       setSimResult(simulateRobotTwin(cfg));
       setIsRunning(false);
-    }, 550);
+    }, 1150);
   };
 
   return (
@@ -648,18 +658,18 @@ export function MebRobotTwinModule() {
           </div>
           <div>
             <h2 className="text-base font-extrabold text-white">
-              MEB Robot Yarışmaları &amp; Kodelig Dijital İkiz Simülatörü
+              MEB Robot Yarışmaları &amp; Kodelig Şartname Simülatörü
             </h2>
             <p className="text-xs text-slate-400">
-              Gerçek motorunu, tekerleğini, sensörünü ve pilini görselleriyle seç; robotunun pistteki performansını canlı test et!
+              Resmi şartnamelere göre kontrol kartı, motor, tekerlek ve boyut seç — hakem kontrolünü geçip canlı pistte yarış!
             </p>
           </div>
         </div>
       </div>
 
-      {/* 5 Categories */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        {ROBOT_CATEGORIES.map((cat) => {
+      {/* 4 Official Categories */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {CATEGORY_RULEBOOKS.map((cat) => {
           const active = cfg.category === cat.id;
           return (
             <button
@@ -668,14 +678,28 @@ export function MebRobotTwinModule() {
                 const firstSensor =
                   SENSOR_PRESETS.find((s) => s.categories.includes(cat.id))
                     ?.id ?? "qtr8";
+                const defaultMotor =
+                  cat.id === "line_basic"
+                    ? "m-tt"
+                    : cat.id === "sumo"
+                    ? "m-25d-sumo"
+                    : "m-n20-600";
+                const defaultDims =
+                  cat.id === "sumo"
+                    ? { lengthMm: 98, widthMm: 98, weightG: 490 }
+                    : cat.id === "maze"
+                    ? { lengthMm: 140, widthMm: 140, weightG: 460 }
+                    : { lengthMm: 210, widthMm: 150, weightG: 440 };
                 setCfg((prev) => ({
                   ...prev,
                   category: cat.id,
                   sensorId: firstSensor,
+                  motorId: defaultMotor,
+                  ...defaultDims,
                 }));
                 setSimResult(null);
               }}
-              className={`rounded-xl border p-2.5 text-left transition ${
+              className={`rounded-xl border p-3 text-left transition ${
                 active
                   ? "border-amber-400 bg-amber-500/15 shadow"
                   : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
@@ -690,6 +714,78 @@ export function MebRobotTwinModule() {
             </button>
           );
         })}
+      </div>
+
+      {/* Official Rulebook Summary & Live Compliance Check */}
+      <div
+        className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+          violations.length === 0
+            ? "border-emerald-500/35 bg-emerald-950/20"
+            : "border-rose-500/40 bg-rose-950/25"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-extrabold text-white">
+            Şartname Özeti ({activeRulebook.name}):
+          </span>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+              violations.length === 0
+                ? "bg-emerald-500/20 text-emerald-300"
+                : "bg-rose-500/20 text-rose-300"
+            }`}
+          >
+            {violations.length === 0
+              ? "✓ Hakem Şartnamesine Uygun"
+              : `✗ ${violations.length} Şartname İhlali (Diskalifiye Riski)`}
+          </span>
+        </div>
+        <p className="text-[11px] text-slate-300">
+          {activeRulebook.trackSummary}
+        </p>
+        {violations.length > 0 && (
+          <ul className="list-disc list-inside text-[11px] text-rose-300 font-bold pt-1">
+            {violations.map((v, i) => (
+              <li key={i}>{v}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Controller Board Selector */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+        <div className="text-xs font-extrabold text-slate-200">
+          0. Kontrol Kartı Seçimi (Wi-Fi/BT Kuralı Geçerlidir)
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {BOARD_PRESETS.map((b) => {
+            const active = cfg.boardId === b.id;
+            return (
+              <button
+                key={b.id}
+                onClick={() => {
+                  setCfg({ ...cfg, boardId: b.id });
+                  setSimResult(null);
+                }}
+                className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                  active
+                    ? "border-amber-400 bg-amber-500/15"
+                    : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                }`}
+              >
+                <BoardIllustration board={b} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-extrabold text-white truncate">
+                    {b.name}
+                  </div>
+                  <p className="text-[10px] text-slate-400 line-clamp-2">
+                    {b.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Visual Hardware Pickers: Motors, Wheels, Sensors */}
@@ -788,6 +884,43 @@ export function MebRobotTwinModule() {
                 }
                 className="w-full accent-amber-500"
               />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="flex justify-between font-bold mb-1">
+                  <span className="text-slate-400">Boy (mm)</span>
+                  <span className="text-sky-300">{cfg.lengthMm}</span>
+                </div>
+                <input
+                  type="range"
+                  min={80}
+                  max={300}
+                  step={10}
+                  value={cfg.lengthMm}
+                  onChange={(e) =>
+                    setCfg({ ...cfg, lengthMm: Number(e.target.value) })
+                  }
+                  className="w-full accent-sky-500"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between font-bold mb-1">
+                  <span className="text-slate-400">En (mm)</span>
+                  <span className="text-sky-300">{cfg.widthMm}</span>
+                </div>
+                <input
+                  type="range"
+                  min={80}
+                  max={240}
+                  step={10}
+                  value={cfg.widthMm}
+                  onChange={(e) =>
+                    setCfg({ ...cfg, widthMm: Number(e.target.value) })
+                  }
+                  className="w-full accent-sky-500"
+                />
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {([2, 3, 4] as const).map((cells) => (
@@ -903,12 +1036,13 @@ export function MebRobotTwinModule() {
         </div>
       </div>
 
-      {/* Live Animated SVG Arena */}
+      {/* Live 60fps Rulebook Track Arena */}
       <AnimatedRobotArena
         category={cfg.category}
         passed={simResult ? simResult.passedTrack : null}
         isRunning={isRunning}
         speedMs={simResult?.linearSpeedMs ?? 1.0}
+        violations={violations}
       />
 
       {simResult && (
