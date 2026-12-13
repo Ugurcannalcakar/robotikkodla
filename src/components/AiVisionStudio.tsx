@@ -65,9 +65,8 @@ import {
   TRACK_MODES,
   TrackMode,
   TrackRaceReport,
-  buildArduinoInferenceCode,
+  buildHardwareAwareCode,
   buildModelJsonExport,
-  buildPythonInferenceCode,
   computeVehicleStats,
   runCompetitionTrack,
 } from "@/lib/autonomousComp";
@@ -288,6 +287,11 @@ export function AiVisionStudio() {
   const [isRacing, setIsRacing] = useState<boolean>(false);
   const [raceStep, setRaceStep] = useState<number>(0);
   const [raceReport, setRaceReport] = useState<TrackRaceReport | null>(null);
+  const [speedPwm, setSpeedPwm] = useState<number>(190);
+  const [safeDistanceCm, setSafeDistanceCm] = useState<number>(35);
+  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(65);
+  const [showCodeEditor, setShowCodeEditor] = useState<boolean>(true);
+  const [copiedCode, setCopiedCode] = useState<boolean>(false);
 
   const downloadTextFile = (filename: string, content: string, mime = "text/plain") => {
     const blob = new Blob([content], { type: `${mime};charset=utf-8` });
@@ -1944,60 +1948,142 @@ export function AiVisionStudio() {
             </div>
           )}
 
-          {/* Export / Download Trained Model Bar */}
-          {model && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
-              <div>
-                <div className="text-xs font-extrabold text-white">
-                  Eğittiğin Yapay Zekâ Modelini İndir &amp; Gerçek Robotunda Kullan
+          {/* Export / Live Hardware Code Editor & Fine-Tuning */}
+          {model &&
+            (() => {
+              const generated = buildHardwareAwareCode(
+                model,
+                classes,
+                cpuId,
+                sensorId,
+                powerId,
+                {
+                  speedPwm,
+                  safeDistanceCm,
+                  confidenceThreshold,
+                }
+              );
+              return (
+                <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/90 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Code2 className="h-4 w-4 text-emerald-400" />
+                        <span className="text-xs font-extrabold text-white">
+                          Seçtiğin Donanıma Özel Kod ({generated.filename})
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Aşağıdaki sürgülerle kod içindeki hız, fren mesafesi ve AI güven eşiğini ince ayarla; kodu sitede incele, kopyala veya indirip kartına yükle!
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setShowCodeEditor((v) => !v)}
+                        className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+                      >
+                        {showCodeEditor ? "Kodu Gizle" : "Kodu Göster"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard?.writeText(generated.code);
+                          setCopiedCode(true);
+                          setTimeout(() => setCopiedCode(false), 1800);
+                        }}
+                        className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition"
+                      >
+                        {copiedCode ? "✓ Kopyalandı" : "Kodu Kopyala"}
+                      </button>
+                      <button
+                        onClick={() =>
+                          downloadTextFile(
+                            generated.filename,
+                            generated.code,
+                            "text/plain"
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        İndir ({generated.filename})
+                      </button>
+                      <button
+                        onClick={() =>
+                          downloadTextFile(
+                            "robotikkodla-ai-model.json",
+                            buildModelJsonExport(model, classes, scenarioId),
+                            "application/json"
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+                      >
+                        <FileJson className="h-3.5 w-3.5 text-amber-400" />
+                        JSON
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Fine-Tuning Sliders */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs">
+                    <div>
+                      <div className="flex justify-between font-bold mb-1">
+                        <span className="text-slate-300">Motor Hızı (SPEED_PWM)</span>
+                        <span className="font-mono text-amber-300">{speedPwm}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={100}
+                        max={255}
+                        step={5}
+                        value={speedPwm}
+                        onChange={(e) => setSpeedPwm(Number(e.target.value))}
+                        className="w-full accent-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex justify-between font-bold mb-1">
+                        <span className="text-slate-300">Fren Mesafesi (cm)</span>
+                        <span className="font-mono text-sky-300">{safeDistanceCm} cm</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={15}
+                        max={120}
+                        step={5}
+                        value={safeDistanceCm}
+                        onChange={(e) => setSafeDistanceCm(Number(e.target.value))}
+                        className="w-full accent-sky-500"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex justify-between font-bold mb-1">
+                        <span className="text-slate-300">AI Güven Eşiği</span>
+                        <span className="font-mono text-emerald-300">%{confidenceThreshold}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={40}
+                        max={95}
+                        step={5}
+                        value={confidenceThreshold}
+                        onChange={(e) =>
+                          setConfidenceThreshold(Number(e.target.value))
+                        }
+                        className="w-full accent-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live On-Site Code Viewer */}
+                  {showCodeEditor && (
+                    <pre className="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-slate-900/95 p-3.5 text-[11px] font-mono leading-relaxed text-emerald-200">
+                      <code>{generated.code}</code>
+                    </pre>
+                  )}
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Öğrenilen 16×16 piksel ağırlıklarını JSON, Python veya ESP32/Arduino C++ kodu olarak dışa aktar.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() =>
-                    downloadTextFile(
-                      "robotikkodla-ai-model.json",
-                      buildModelJsonExport(model, classes, scenarioId),
-                      "application/json"
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700 transition"
-                >
-                  <FileJson className="h-3.5 w-3.5 text-amber-400" />
-                  model.json
-                </button>
-                <button
-                  onClick={() =>
-                    downloadTextFile(
-                      "otonom_ai_tahmin.py",
-                      buildPythonInferenceCode(model, classes),
-                      "text/x-python"
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition"
-                >
-                  <Download className="h-3.5 w-3.5 text-sky-400" />
-                  Python (.py)
-                </button>
-                <button
-                  onClick={() =>
-                    downloadTextFile(
-                      "esp32_otonom_ai.ino",
-                      buildArduinoInferenceCode(model, classes),
-                      "text/plain"
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition"
-                >
-                  <Code2 className="h-3.5 w-3.5 text-emerald-400" />
-                  ESP32 / Arduino (.ino)
-                </button>
-              </div>
-            </div>
-          )}
+              );
+            })()}
         </div>
 
         {/* X-RAY EDUCATIONAL SECTION */}

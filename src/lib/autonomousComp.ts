@@ -519,3 +519,210 @@ int predictClass(const float* input256) {
 }
 `;
 }
+
+export interface HardwareCodeTuning {
+  speedPwm: number; // 100..255
+  safeDistanceCm: number; // 15..120
+  confidenceThreshold: number; // 40..95
+}
+
+export function buildHardwareAwareCode(
+  model: TrainedAiModel,
+  classes: AiClassDef[],
+  cpuId: string,
+  sensorId: string,
+  powerId: string,
+  tuning: HardwareCodeTuning
+): { filename: string; language: "cpp" | "python"; code: string } {
+  const cpuName =
+    HARDWARE_OPTIONS.find((o) => o.id === cpuId)?.name ?? "ESP32-S3 AI Cam";
+  const sensorName =
+    HARDWARE_OPTIONS.find((o) => o.id === sensorId)?.name ?? "Kamera";
+  const powerName =
+    HARDWARE_OPTIONS.find((o) => o.id === powerId)?.name ?? "Standart DC";
+
+  if (cpuId === "cpu-jetson") {
+    const dictEntries = classes
+      .map((c) => {
+        const vec = (model.centroids[c.id] ?? [])
+          .map((v) => v.toFixed(3))
+          .join(", ");
+        return `    "${c.name}": [${vec}]`;
+      })
+      .join(",\n");
+
+    const code = `# ==========================================================
+# robotikkodla.com — Otonom Arac Tam Surus Kodu (Python)
+# Donanim: ${cpuName} | Sensor: ${sensorName}
+# Guc/Motor: ${powerName}
+# ==========================================================
+import math, time
+
+SPEED_PWM = ${tuning.speedPwm}            # Motor hizi (0-255)
+SAFE_DISTANCE_CM = ${tuning.safeDistanceCm}    # Acil fren mesafesi (cm)
+CONFIDENCE_MIN = ${(tuning.confidenceThreshold / 100).toFixed(2)}      # Minimum AI guven esigi
+
+CENTROIDS = {
+${dictEntries}
+}
+
+def cosine_similarity(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    mag_a = math.sqrt(sum(x * x for x in a))
+    mag_b = math.sqrt(sum(y * y for y in b))
+    return dot / (mag_a * mag_b) if mag_a and mag_b else 0.0
+
+def predict_sign(frame_16x16):
+    best_lbl, best_score = "BILINMIYOR", -1.0
+    for lbl, vec in CENTROIDS.items():
+        s = cosine_similarity(frame_16x16, vec)
+        if s > best_score:
+            best_lbl, best_score = lbl, s
+    return best_lbl, best_score
+
+def drive_motors(command):
+    if "Dur" in command or "Fren" in command:
+        print("[MOTOR] ACIL FREN -> PWM: 0")
+    elif "Sağa" in command:
+        print(f"[MOTOR] SAGA DON -> Sol:{SPEED_PWM}, Sag:{int(SPEED_PWM * 0.35)}")
+    elif "Sola" in command:
+        print(f"[MOTOR] SOLA DON -> Sol:{int(SPEED_PWM * 0.35)}, Sag:{SPEED_PWM}")
+    else:
+        print(f"[MOTOR] ILERI -> PWM:{SPEED_PWM}")
+
+def main_loop(camera_frame_256, distance_cm=100):
+    ${
+      sensorId === "sen-cam"
+        ? "# Sadece kamera aktif (mesafe sensoru yok)"
+        : `if distance_cm < SAFE_DISTANCE_CM:\n        print(f"[SENSOR] Engel {distance_cm}cm! Acil fren!")\n        drive_motors("Dur")\n        return`
+    }
+    label, score = predict_sign(camera_frame_256)
+    if score >= CONFIDENCE_MIN:
+        drive_motors(label)
+    else:
+        print(f"[AI] Dusuk guven ({score:.2f}), guvenli yavaslama")
+`;
+    return {
+      filename: "jetson_otonom_surus.py",
+      language: "python",
+      code,
+    };
+  }
+
+  // Arduino Uno or ESP32-S3 C++ Sketch
+  const isEsp = cpuId === "cpu-esp32";
+  const arrays = classes
+    .map((c, idx) => {
+      const vec = (model.centroids[c.id] ?? [])
+        .map((v) => v.toFixed(3))
+        .join(", ");
+      return `// Sinif ${idx + 1}: ${c.name}\nconst float CENTROID_${idx}[256] = {${vec}};`;
+    })
+    .join("\n\n");
+
+  const namesList = classes.map((c) => `"${c.name}"`).join(", ");
+  const leftPin = isEsp ? 12 : 5;
+  const rightPin = isEsp ? 13 : 6;
+  const trigPin = isEsp ? 14 : 9;
+  const echoPin = isEsp ? 27 : 10;
+
+  const code = `// ==========================================================
+// robotikkodla.com — Otonom Arac Karta Yuklenebilir Kod (.ino)
+// Kart: ${cpuName} | Sensor: ${sensorName}
+// Motor/Pil: ${powerName}
+// ==========================================================
+#include <math.h>
+
+// --- INCE AYAR PARAMETRELERI (Buradan Degistirebilirsin) ---
+const int SPEED_PWM = ${tuning.speedPwm};          // Motor hizi (100 - 255)
+const int SAFE_DISTANCE_CM = ${tuning.safeDistanceCm};   // Engel fren mesafesi (cm)
+const float CONFIDENCE_MIN = ${(tuning.confidenceThreshold / 100).toFixed(2)}; // AI guven esigi
+
+// --- DONANIM PIN BAGLANTILARI ---
+const int MOTOR_SOL_PWM = ${leftPin};
+const int MOTOR_SAG_PWM = ${rightPin};
+${
+  sensorId !== "sen-cam"
+    ? `const int TRIG_PIN = ${trigPin};\nconst int ECHO_PIN = ${echoPin};`
+    : "// Mesafe sensoru secilmedi"
+}
+
+const int NUM_CLASSES = ${classes.length};
+const char* CLASS_NAMES[${classes.length}] = {${namesList}};
+
+${arrays}
+
+const float* ALL_CENTROIDS[${classes.length}] = {${classes
+    .map((_, idx) => `CENTROID_${idx}`)
+    .join(", ")}};
+
+void setup() {
+  Serial.begin(${isEsp ? "115200" : "9600"});
+  pinMode(MOTOR_SOL_PWM, OUTPUT);
+  pinMode(MOTOR_SAG_PWM, OUTPUT);
+  ${
+    sensorId !== "sen-cam"
+      ? "pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);"
+      : ""
+  }
+  Serial.println("Otonom Arac Hazir!");
+}
+
+float cosineSimilarity(const float* a, const float* b) {
+  float dot = 0, magA = 0, magB = 0;
+  for (int i = 0; i < 256; i++) {
+    dot += a[i] * b[i];
+    magA += a[i] * a[i];
+    magB += b[i] * b[i];
+  }
+  if (magA == 0 || magB == 0) return 0;
+  return dot / (sqrt(magA) * sqrt(magB));
+}
+
+${
+  sensorId !== "sen-cam"
+    ? `long mesafeOlcCm() {
+  digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  long sure = pulseIn(ECHO_PIN, HIGH, 20000);
+  return sure == 0 ? 999 : (sure * 0.034) / 2;
+}`
+    : ""
+}
+
+void motorSur(int solHiz, int sagHiz) {
+  analogWrite(MOTOR_SOL_PWM, solHiz);
+  analogWrite(MOTOR_SAG_PWM, sagHiz);
+}
+
+void loop() {
+  ${
+    sensorId !== "sen-cam"
+      ? `if (mesafeOlcCm() < SAFE_DISTANCE_CM) {\n    motorSur(0, 0); // Acil Fren!\n    return;\n  }`
+      : ""
+  }
+  // Kamera matrisini (input256) modele ver:
+  float input256[256] = {0}; // Kamera modulunden gelen 16x16 veri
+  int bestIdx = 0;
+  float bestScore = -1.0;
+  for (int c = 0; c < NUM_CLASSES; c++) {
+    float s = cosineSimilarity(input256, ALL_CENTROIDS[c]);
+    if (s > bestScore) { bestScore = s; bestIdx = c; }
+  }
+
+  if (bestScore >= CONFIDENCE_MIN) {
+    if (bestIdx == 0) motorSur(0, 0);                  // Dur / Fren
+    else if (bestIdx == 1) motorSur(SPEED_PWM, 70);    // Saga Don
+    else motorSur(70, SPEED_PWM);                      // Sola Don
+  }
+  delay(40);
+}
+`;
+
+  return {
+    filename: isEsp ? "esp32_otonom_arac.ino" : "arduino_otonom_arac.ino",
+    language: "cpp",
+    code,
+  };
+}

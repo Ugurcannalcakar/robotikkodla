@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   Bot,
   CheckCircle2,
+  Code2,
+  Download,
   Gamepad2,
   MailWarning,
   MessageSquare,
@@ -68,6 +70,7 @@ export function GameBotModule() {
     pipeX: 320,
     gapY: 110,
     score: 0,
+    cooldown: 0,
   });
 
   const handleJump = () => {
@@ -77,10 +80,11 @@ export function GameBotModule() {
     const dist = Math.max(0, Math.min(1, s.pipeX / 340));
     const vyNorm = Math.max(-1, Math.min(1, s.vy / 8));
     setSamples((prev) => [
-      ...prev.slice(-60),
+      ...prev.slice(-80),
       { dy, dist, vy: vyNorm, action: 1 },
     ]);
-    s.vy = -5.2;
+    s.vy = -5.0;
+    s.cooldown = 6;
   };
 
   useEffect(() => {
@@ -123,8 +127,10 @@ export function GameBotModule() {
         vy: Number(vyNorm.toFixed(2)),
       });
 
+      if (s.cooldown > 0) s.cooldown -= 1;
+
       if (mode === "human") {
-        if (Math.random() < 0.22) {
+        if (s.cooldown === 0 && Math.random() < 0.14) {
           setSamples((prev) => [
             ...prev.slice(-80),
             { dy, dist, vy: vyNorm, action: 0 },
@@ -132,10 +138,13 @@ export function GameBotModule() {
         }
       } else if (mode === "ai") {
         const pred = predictGameBotAction({ dy, dist, vy: vyNorm }, samples);
-        setAiDecision(pred.action === 1 ? "ZIPLA" : "BEKLE");
+        const shouldJump =
+          pred.action === 1 && s.cooldown === 0 && s.vy > -1.0;
+        setAiDecision(shouldJump ? "ZIPLA" : "BEKLE");
         setAiConfidence(pred.confidence);
-        if (pred.action === 1) {
-          s.vy = -5.0;
+        if (shouldJump) {
+          s.vy = -4.9;
+          s.cooldown = 6;
         }
       }
 
@@ -151,6 +160,7 @@ export function GameBotModule() {
         s.pipeX = 320;
         s.gapY = 110;
         s.score = 0;
+        s.cooldown = 0;
         setScore(0);
       }
 
@@ -163,7 +173,7 @@ export function GameBotModule() {
   }, [mode, samples]);
 
   const startMode = (next: "human" | "ai") => {
-    stateRef.current = { y: 110, vy: 0, pipeX: 320, gapY: 110, score: 0 };
+    stateRef.current = { y: 110, vy: 0, pipeX: 320, gapY: 110, score: 0, cooldown: 0 };
     setScore(0);
     setMode(next);
   };
@@ -551,6 +561,72 @@ export function PhishingModule() {
           )}
         </div>
       </div>
+
+      {/* Export & Real-World Usage for Phishing Filter */}
+      {model &&
+        (() => {
+          const spamTokens = Object.entries(
+            model.tokenCounts["Oltalama"] ?? {}
+          )
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 15)
+            .map(([k]) => `"${k}"`);
+
+          const jsFilterCode = `// robotikkodla.com — Egitilmis Siber Phishing Filtresi (JavaScript / Chrome Eklentisi)
+const PHISHING_KEYWORDS = [${spamTokens.join(", ")}];
+
+function checkMessageSecurity(messageText) {
+  const lower = messageText.toLowerCase();
+  const hits = PHISHING_KEYWORDS.filter((w) => lower.includes(w));
+  const riskScore = Math.min(100, hits.length * 35);
+  return {
+    isPhishing: riskScore >= 35,
+    riskScore,
+    matchedKeywords: hits,
+  };
+}
+// Kullanim: console.log(checkMessageSecurity("Kargonuz bekliyor hemen tiklayin"));`;
+
+          const downloadJs = () => {
+            const blob = new Blob([jsFilterCode], {
+              type: "text/javascript;charset=utf-8",
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "phishing_filter.js";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          };
+
+          return (
+            <div className="rounded-xl border border-rose-500/30 bg-slate-950/90 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-white">
+                    <Code2 className="h-4 w-4 text-rose-400" />
+                    Filtreni Gerçek Web Sitesinde / Chrome Eklentisinde Kullan
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Eğittiğin modelin yakaladığı en kritik kelimelerden oluşan hazır JavaScript güvenlik fonksiyonu:
+                  </p>
+                </div>
+                <button
+                  onClick={downloadJs}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-500 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  phishing_filter.js İndir
+                </button>
+              </div>
+              <pre className="max-h-44 overflow-auto rounded-lg border border-slate-800 bg-slate-900 p-3 text-[11px] font-mono text-rose-200">
+                <code>{jsFilterCode}</code>
+              </pre>
+            </div>
+          );
+        })()}
     </div>
   );
 }
