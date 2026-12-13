@@ -40,7 +40,6 @@ import {
 } from "lucide-react";
 import {
   GameBotModule,
-  HealthSignalModule,
   MebRobotTwinModule,
   PhishingModule,
   SentimentModule,
@@ -278,7 +277,7 @@ export function AiVisionStudio() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showGuide, setShowGuide] = useState<boolean>(true);
   const [hubTab, setHubTab] = useState<
-    "vision" | "game" | "phishing" | "sentiment" | "health" | "meb"
+    "vision" | "game" | "phishing" | "sentiment" | "meb"
   >("vision");
 
   // Competition Garage & Track Race
@@ -591,7 +590,6 @@ export function AiVisionStudio() {
             { id: "game", label: "Oyun Botu Eğit", icon: Gamepad2, badge: "Oyun AI" },
             { id: "phishing", label: "Siber Phishing AI", icon: ShieldAlert, badge: "Siber" },
             { id: "sentiment", label: "Türkçe Duygu AI", icon: MessageSquare, badge: "NLP" },
-            { id: "health", label: "Akıllı Sağlık AI", icon: HeartPulse, badge: "Sensör" },
             { id: "meb", label: "MEB / Kodelig Robot İkizi", icon: Trophy, badge: "Yarışma" },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -625,7 +623,6 @@ export function AiVisionStudio() {
         {hubTab === "game" && <GameBotModule />}
         {hubTab === "phishing" && <PhishingModule />}
         {hubTab === "sentiment" && <SentimentModule />}
-        {hubTab === "health" && <HealthSignalModule />}
         {hubTab === "meb" && <MebRobotTwinModule />}
 
         {hubTab === "vision" && (

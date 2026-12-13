@@ -1,20 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
   Bot,
   CheckCircle2,
   Gamepad2,
-  HeartPulse,
+  MailWarning,
   MessageSquare,
   Play,
-  Plus,
-  RotateCcw,
   ShieldAlert,
-  ShieldCheck,
+  Smartphone,
   Sparkles,
+  Star,
   Trophy,
   Wand2,
   XCircle,
@@ -22,26 +19,32 @@ import {
 import {
   DEMO_GAME_SAMPLES,
   GameStateSample,
-  HealthClass,
-  HealthSignalSample,
   PHISHING_LIVE_STREAM,
   PHISHING_TRAIN_POOL,
   SENTIMENT_LIVE_STREAM,
   SENTIMENT_TRAIN_POOL,
   TextSample,
   TrainedTextModel,
-  generateHealthWave,
   predictGameBotAction,
-  predictHealthWave,
   predictText,
   trainTextClassifier,
 } from "@/lib/aiMultiModules";
 import {
+  MOTOR_PRESETS,
+  ROBOT_CATEGORIES,
   RobotCategory,
   RobotSimResult,
   RobotTwinConfig,
+  SENSOR_PRESETS,
+  WHEEL_PRESETS,
   simulateRobotTwin,
 } from "@/lib/mebRobotSim";
+import {
+  AnimatedRobotArena,
+  MotorIllustration,
+  SensorIllustration,
+  WheelIllustration,
+} from "@/components/RobotHardwareVisuals";
 
 /* ===================== 1. GAME BOT MODULE ===================== */
 export function GameBotModule() {
@@ -112,7 +115,6 @@ export function GameBotModule() {
         }
       }
 
-      // Collision check
       const hitPipe =
         s.pipeX < 84 &&
         s.pipeX > 36 &&
@@ -154,7 +156,7 @@ export function GameBotModule() {
               Oyun Botu Stüdyosu (Taklit Öğrenmesi / Imitation Learning)
             </h2>
             <p className="text-xs text-slate-400">
-              Önce birkaç saniye kendin zıplayarak veri topla, sonra eğittiğin AI botunun oyunu otomatik oynamasını izle!
+              Önce birkaç saniye kendin zıplayarak veri topla, sonra eğittiğin AI botunun engellerden kaçmasını izle!
             </p>
           </div>
         </div>
@@ -172,13 +174,11 @@ export function GameBotModule() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        {/* Mini Game Canvas */}
         <div className="lg:col-span-7">
           <div
             onClick={handleJump}
             className="relative h-56 w-full overflow-hidden rounded-2xl border-2 border-slate-700 bg-gradient-to-b from-slate-950 via-indigo-950/40 to-slate-950 cursor-pointer select-none"
           >
-            {/* Score HUD */}
             <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
               <span className="rounded-lg bg-slate-900/90 border border-slate-700 px-2.5 py-1 text-xs font-extrabold text-white">
                 Skor: {score}
@@ -194,7 +194,6 @@ export function GameBotModule() {
               AI Rekoru: {bestAiScore}
             </div>
 
-            {/* Pipe Obstacle */}
             <div
               className="absolute top-0 w-10 bg-emerald-500/80 border-x border-emerald-300/50 rounded-b-lg"
               style={{ left: `${pipeX}px`, height: `${Math.max(10, gapY - 38)}px` }}
@@ -207,7 +206,6 @@ export function GameBotModule() {
               }}
             />
 
-            {/* Drone */}
             <div
               className="absolute left-12 h-7 w-9 rounded-lg border-2 border-sky-300 bg-sky-500 shadow-lg shadow-sky-500/40 flex items-center justify-center transition-transform"
               style={{ top: `${droneY - 14}px` }}
@@ -223,7 +221,6 @@ export function GameBotModule() {
           </div>
         </div>
 
-        {/* Controls */}
         <div className="lg:col-span-5 space-y-3">
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs space-y-1.5">
             <div className="flex justify-between">
@@ -233,7 +230,7 @@ export function GameBotModule() {
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Oyun oynarken sistem her zıplama anındaki (Yükseklik Farkı, Engel Mesafesi, Hız) verisini kaydeder ve k-NN ile botu eğitir.
+              Oyun oynarken sistem her zıplama anındaki mesafe/hız verisini kaydeder ve k-NN ile botu eğitir.
             </p>
           </div>
 
@@ -306,35 +303,32 @@ export function PhishingModule() {
               Siber Dedektif: Oltalama (Phishing) Avcısı AI
             </h2>
             <p className="text-xs text-slate-400">
-              Türkçe SMS ve e-posta örnekleriyle kendi siber güvenlik filtreni eğit, şüpheli kelimeleri yakala!
+              Telefonuna gelen sahte SMS ve e-postaları yakalayan kendi siber güvenlik filtreni eğit!
             </p>
           </div>
         </div>
 
-        <div className="flex gap-2">
-          <button
-            onClick={() => {
-              setSamples(PHISHING_TRAIN_POOL);
-              const trained = trainTextClassifier(PHISHING_TRAIN_POOL, [
-                "Oltalama",
-                "Güvenli",
-              ]);
-              setModel(trained);
-              setCustomResult(predictText(customText, trained));
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-600/20 px-3.5 py-2 text-xs font-extrabold text-rose-200 hover:bg-rose-600/30 transition"
-          >
-            <Wand2 className="h-4 w-4" />
-            Tüm Veri Setini Yükle &amp; Eğit
-          </button>
-        </div>
+        <button
+          onClick={() => {
+            setSamples(PHISHING_TRAIN_POOL);
+            const trained = trainTextClassifier(PHISHING_TRAIN_POOL, [
+              "Oltalama",
+              "Güvenli",
+            ]);
+            setModel(trained);
+            setCustomResult(predictText(customText, trained));
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-600/20 px-3.5 py-2 text-xs font-extrabold text-rose-200 hover:bg-rose-600/30 transition"
+        >
+          <Wand2 className="h-4 w-4" />
+          Tüm SMS Verisini Yükle &amp; Eğit
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Training Pool */}
         <div className="lg:col-span-6 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-            <span>Eğitim Mesajları ({samples.length} örnek)</span>
+            <span>Eğitim SMS/E-Posta Kartları ({samples.length} adet)</span>
             <button
               onClick={handleTrainAll}
               className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-500 transition"
@@ -342,9 +336,10 @@ export function PhishingModule() {
               Filtreyi Eğit
             </button>
           </div>
-          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
             {PHISHING_TRAIN_POOL.map((item) => {
               const included = samples.some((s) => s.id === item.id);
+              const isSpam = item.label === "Oltalama";
               return (
                 <div
                   key={item.id}
@@ -356,43 +351,63 @@ export function PhishingModule() {
                     );
                     setModel(null);
                   }}
-                  className={`cursor-pointer rounded-xl border p-2.5 text-xs transition ${
+                  className={`cursor-pointer rounded-2xl border p-3 text-xs transition flex items-start gap-3 ${
                     included
-                      ? "border-slate-700 bg-slate-950/80"
-                      : "border-slate-800/50 bg-slate-950/30 opacity-50"
+                      ? "border-slate-700 bg-slate-950/90"
+                      : "border-slate-800/50 bg-slate-950/30 opacity-45"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-extrabold ${
-                        item.label === "Oltalama"
-                          ? "bg-rose-500/20 text-rose-300"
-                          : "bg-emerald-500/20 text-emerald-300"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {included ? "✓ Eğitimde" : "+ Ekle"}
-                    </span>
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                      isSpam
+                        ? "bg-rose-500/20 text-rose-400"
+                        : "bg-emerald-500/20 text-emerald-400"
+                    }`}
+                  >
+                    {isSpam ? (
+                      <MailWarning className="h-4 w-4" />
+                    ) : (
+                      <Smartphone className="h-4 w-4" />
+                    )}
                   </div>
-                  <p className="text-slate-200">{item.text}</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          isSpam
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-emerald-500/20 text-emerald-300"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {included ? "✓ Eğitimde" : "+ Ekle"}
+                      </span>
+                    </div>
+                    <p className="text-slate-200 leading-snug">{item.text}</p>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Live Inbox Tester */}
-        <div className="lg:col-span-6 space-y-3">
-          <div className="text-xs font-bold text-slate-300">
-            Kendi Mesajını Test Et (Yapay Zekâ Yakalayabilecek mi?)
+        {/* Phone Mockup Live Tester */}
+        <div className="lg:col-span-6 rounded-2xl border-2 border-slate-700 bg-slate-950 p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-xs">
+            <span className="font-extrabold text-white flex items-center gap-1.5">
+              <Smartphone className="h-4 w-4 text-sky-400" />
+              Canlı SMS Güvenlik Ekranı
+            </span>
+            <span className="text-[10px] text-slate-400">Test Modu</span>
           </div>
+
           <textarea
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
             rows={2}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-white focus:outline-none focus:border-rose-500"
+            className="w-full rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-white focus:outline-none focus:border-rose-500"
           />
           <button
             onClick={() => {
@@ -401,13 +416,19 @@ export function PhishingModule() {
             }}
             className="w-full rounded-xl bg-indigo-600 py-2 text-xs font-extrabold text-white hover:bg-indigo-500 transition"
           >
-            Mesajı Analiz Et
+            Mesajı Tara &amp; Kontrol Et
           </button>
 
           {customResult && (
-            <div className="rounded-xl border border-slate-700 bg-slate-950/90 p-3 space-y-2">
+            <div
+              className={`rounded-xl border p-3 space-y-1.5 ${
+                customResult[0]?.label === "Oltalama"
+                  ? "border-rose-500/40 bg-rose-950/30"
+                  : "border-emerald-500/40 bg-emerald-950/30"
+              }`}
+            >
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">AI Kararı:</span>
+                <span className="text-slate-300">Güvenlik Kararı:</span>
                 <span
                   className={`font-extrabold ${
                     customResult[0]?.label === "Oltalama"
@@ -419,8 +440,8 @@ export function PhishingModule() {
                 </span>
               </div>
               {customResult[0]?.matchedTokens.length > 0 && (
-                <div className="text-[11px] text-slate-400">
-                  Yakalanan ipucu kelimeler:{" "}
+                <div className="text-[11px] text-slate-300">
+                  Şüpheli Kelimeler:{" "}
                   <span className="font-mono text-amber-300">
                     {customResult[0].matchedTokens.join(", ")}
                   </span>
@@ -431,16 +452,13 @@ export function PhishingModule() {
 
           {model && (
             <div className="space-y-1.5 pt-1">
-              <div className="text-[11px] font-bold text-slate-400">
-                Canlı Gelen Kutusu Taraması:
-              </div>
               {PHISHING_LIVE_STREAM.map((msg, idx) => {
                 const pred = predictText(msg.text, model)[0];
                 const ok = pred?.label === msg.expected;
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-[11px]"
                   >
                     <span className="truncate text-slate-300">{msg.text}</span>
                     <span
@@ -490,10 +508,10 @@ export function SentimentModule() {
           </div>
           <div>
             <h2 className="text-base font-extrabold text-white">
-              Türkçe Duygu Analizi (Sosyal Medya &amp; Müşteri Yorumu AI)
+              Türkçe Duygu Analizi (E-Ticaret &amp; Sosyal Medya AI)
             </h2>
             <p className="text-xs text-slate-400">
-              Cümlelerin tonunu (Pozitif / Negatif / Acil Şikâyet) anlayan doğal dil işleme modeli kur.
+              Müşteri yorumlarını okuyup Pozitif / Negatif / Acil Şikâyet olarak ayıran Türkçe NLP modeli kur.
             </p>
           </div>
         </div>
@@ -507,9 +525,9 @@ export function SentimentModule() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 space-y-2">
+        <div className="lg:col-span-6 space-y-2.5">
           <div className="text-xs font-bold text-slate-300">
-            Cümle Yaz &amp; Canlı Duygu Analizi Yap
+            Yorum Yaz &amp; Duyguyu Ölç
           </div>
           <textarea
             value={sentence}
@@ -544,32 +562,45 @@ export function SentimentModule() {
           )}
         </div>
 
-        <div className="lg:col-span-6 space-y-2">
+        <div className="lg:col-span-6 space-y-2.5">
           <div className="text-xs font-bold text-slate-300">
-            Canlı E-Ticaret Yorum Akışı
+            Canlı Mağaza Yorum Akışı
           </div>
           {SENTIMENT_LIVE_STREAM.map((item, idx) => {
             const top = model ? predictText(item.text, model)[0] : null;
+            const stars =
+              item.expected === "Pozitif" ? 5 : item.expected === "Negatif" ? 2 : 1;
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1.5 text-xs"
+                className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-2 text-xs"
               >
-                <p className="text-slate-200">&ldquo;{item.text}&rdquo;</p>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-500">Hedef: {item.expected}</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-0.5 text-amber-400">
+                    {Array.from({ length: 5 }).map((_, s) => (
+                      <Star
+                        key={s}
+                        className={`h-3.5 w-3.5 ${
+                          s < stars ? "fill-amber-400" : "text-slate-700"
+                        }`}
+                      />
+                    ))}
+                  </div>
                   {top && (
                     <span
-                      className={`font-extrabold ${
-                        top.label === item.expected
-                          ? "text-emerald-400"
-                          : "text-amber-400"
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        top.label === "Pozitif"
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : top.label === "Negatif"
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-rose-500/20 text-rose-300"
                       }`}
                     >
                       AI: {top.label} (%{top.probability})
                     </span>
                   )}
                 </div>
+                <p className="text-slate-200">&ldquo;{item.text}&rdquo;</p>
               </div>
             );
           })}
@@ -579,143 +610,15 @@ export function SentimentModule() {
   );
 }
 
-/* ===================== 4. SMART HEALTH / MOTION SIGNAL MODULE ===================== */
-export function HealthSignalModule() {
-  const [samples, setSamples] = useState<HealthSignalSample[]>([]);
-  const [testWave, setTestWave] = useState<number[] | null>(null);
-  const [testPreds, setTestPreds] = useState<
-    ReturnType<typeof predictHealthWave> | null
-  >(null);
-
-  const loadDemo = () => {
-    const list: HealthSignalSample[] = [];
-    const types: HealthClass[] = ["normal", "run", "fall"];
-    types.forEach((t) => {
-      for (let i = 0; i < 3; i++) {
-        list.push({
-          id: `${t}-${i}-${Date.now()}`,
-          label: t,
-          wave: generateHealthWave(t),
-        });
-      }
-    });
-    setSamples(list);
-  };
-
-  const simulateIncoming = (kind: HealthClass) => {
-    const w = generateHealthWave(kind);
-    setTestWave(w);
-    if (samples.length >= 3) {
-      setTestPreds(predictHealthWave(w, samples));
-    }
-  };
-
-  const labelMap: Record<HealthClass, { text: string; color: string }> = {
-    normal: { text: "Normal Nabız", color: "#10b981" },
-    run: { text: "Koşu / Yüksek Efor", color: "#38bdf8" },
-    fall: { text: "Düşme / Acil Alarm!", color: "#f43f5e" },
-  };
-
-  return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 sm:p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600/20 border border-emerald-500/40">
-            <HeartPulse className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div>
-            <h2 className="text-base font-extrabold text-white">
-              Akıllı Sağlık &amp; Spor Asistanı (Sensör Sinyali AI)
-            </h2>
-            <p className="text-xs text-slate-400">
-              Nabız ve ivmeölçer dalgalarını öğreterek düşme anında acil durum alarmı veren akıllı saat yapay zekâsı geliştir.
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={loadDemo}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
-        >
-          <Wand2 className="h-4 w-4" />
-          Sensör Veri Setini Yükle ({samples.length} sinyal)
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
-          <div className="text-xs font-bold text-slate-300">
-            Akıllı Saate Canlı Sinyal Gönder (Test Et)
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(["normal", "run", "fall"] as HealthClass[]).map((k) => (
-              <button
-                key={k}
-                onClick={() => simulateIncoming(k)}
-                disabled={samples.length < 3}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-2 py-2.5 text-[11px] font-bold text-white hover:border-slate-500 disabled:opacity-40 transition"
-              >
-                {labelMap[k].text}
-              </button>
-            ))}
-          </div>
-
-          {testWave && (
-            <svg
-              viewBox="0 0 320 90"
-              className="w-full h-24 rounded-xl border border-slate-800 bg-slate-950 p-2"
-            >
-              <polyline
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={testWave
-                  .map((v, idx) => `${idx * 20 + 10},${85 - v * 75}`)
-                  .join(" ")}
-              />
-            </svg>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col justify-center space-y-2">
-          {testPreds ? (
-            <>
-              <div className="text-xs text-slate-400">Akıllı Saat AI Kararı:</div>
-              <div
-                className="text-lg font-extrabold flex items-center gap-2"
-                style={{ color: labelMap[testPreds[0].label].color }}
-              >
-                <Activity className="h-5 w-5" />
-                {labelMap[testPreds[0].label].text} (%{testPreds[0].probability})
-              </div>
-              {testPreds[0].label === "fall" && (
-                <div className="flex items-center gap-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-200">
-                  <AlertTriangle className="h-4 w-4 text-rose-400" />
-                  Acil Durum Protokolü Tetiklendi: 112 / Veliye Konum Gönderildi!
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="text-center text-xs text-slate-500">
-              Önce &ldquo;Sensör Veri Setini Yükle&rdquo;ye bas, ardından soldan bir sinyal gönder!
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ===================== 5. MEB / KODELİG ROBOT DIGITAL TWIN SIMULATOR ===================== */
+/* ===================== 4. MEB / KODELİG ROBOT DIGITAL TWIN SIMULATOR ===================== */
 export function MebRobotTwinModule() {
   const [cfg, setCfg] = useState<RobotTwinConfig>({
-    category: "line",
-    motorRpm: 1000,
-    wheelDiameterMm: 42,
-    weightG: 480,
+    category: "line_basic",
+    motorId: "m-n20-600",
+    wheelId: "w-42",
+    weightG: 460,
     batteryCells: 3,
-    sensorType: "qtr8",
+    sensorId: "qtr8",
     usePid: true,
     kp: 1.8,
     kd: 2.0,
@@ -724,12 +627,16 @@ export function MebRobotTwinModule() {
   const [simResult, setSimResult] = useState<RobotSimResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
 
+  const availableSensors = SENSOR_PRESETS.filter((s) =>
+    s.categories.includes(cfg.category)
+  );
+
   const runSimulation = () => {
     setIsRunning(true);
     setTimeout(() => {
       setSimResult(simulateRobotTwin(cfg));
       setIsRunning(false);
-    }, 450);
+    }, 550);
   };
 
   return (
@@ -744,170 +651,204 @@ export function MebRobotTwinModule() {
               MEB Robot Yarışmaları &amp; Kodelig Dijital İkiz Simülatörü
             </h2>
             <p className="text-xs text-slate-400">
-              Elindeki gerçek robotun motor RPM, tekerlek çapı, ağırlık, pil ve PID değerlerini gir — yarışma pistinde ne yapacağını gör!
+              Gerçek motorunu, tekerleğini, sensörünü ve pilini görselleriyle seç; robotunun pistteki performansını canlı test et!
             </p>
           </div>
         </div>
+      </div>
 
-        {/* Category Switch */}
-        <div className="flex rounded-xl border border-slate-700 bg-slate-950 p-1 text-xs font-bold">
-          {(
-            [
-              { id: "line", label: "Çizgi İzleyen (18.5m)" },
-              { id: "sumo", label: "Mini Sumo (500g)" },
-            ] as { id: RobotCategory; label: string }[]
-          ).map((tab) => (
+      {/* 5 Categories */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        {ROBOT_CATEGORIES.map((cat) => {
+          const active = cfg.category === cat.id;
+          return (
             <button
-              key={tab.id}
+              key={cat.id}
               onClick={() => {
+                const firstSensor =
+                  SENSOR_PRESETS.find((s) => s.categories.includes(cat.id))
+                    ?.id ?? "qtr8";
                 setCfg((prev) => ({
                   ...prev,
-                  category: tab.id,
-                  sensorType: tab.id === "line" ? "qtr8" : "vl53",
+                  category: cat.id,
+                  sensorId: firstSensor,
                 }));
                 setSimResult(null);
               }}
-              className={`rounded-lg px-3 py-1.5 transition ${
-                cfg.category === tab.id
-                  ? "bg-amber-500 text-slate-950 font-extrabold"
-                  : "text-slate-400 hover:text-white"
+              className={`rounded-xl border p-2.5 text-left transition ${
+                active
+                  ? "border-amber-400 bg-amber-500/15 shadow"
+                  : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
               }`}
             >
-              {tab.label}
+              <div className="text-[10px] font-bold text-amber-300">
+                {cat.badge}
+              </div>
+              <div className="text-xs font-extrabold text-white mt-0.5">
+                {cat.name}
+              </div>
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      {/* Physical Parameters Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3 text-xs">
-          <div>
-            <div className="flex justify-between font-bold mb-1">
-              <span className="text-slate-300">Motor Hızı (RPM)</span>
-              <span className="text-amber-300">{cfg.motorRpm} RPM</span>
-            </div>
-            <input
-              type="range"
-              min={300}
-              max={2500}
-              step={100}
-              value={cfg.motorRpm}
-              onChange={(e) =>
-                setCfg({ ...cfg, motorRpm: Number(e.target.value) })
-              }
-              className="w-full accent-amber-500"
-            />
+      {/* Visual Hardware Pickers: Motors, Wheels, Sensors */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* 1. Motors with SVG */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2.5">
+          <div className="text-xs font-extrabold text-slate-200">
+            1. Motor Seçimi (RPM &amp; Tork)
           </div>
-
-          <div>
-            <div className="flex justify-between font-bold mb-1">
-              <span className="text-slate-300">Tekerlek Çapı (mm)</span>
-              <span className="text-amber-300">{cfg.wheelDiameterMm} mm</span>
-            </div>
-            <input
-              type="range"
-              min={30}
-              max={65}
-              step={2}
-              value={cfg.wheelDiameterMm}
-              onChange={(e) =>
-                setCfg({ ...cfg, wheelDiameterMm: Number(e.target.value) })
-              }
-              className="w-full accent-amber-500"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between font-bold mb-1">
-              <span className="text-slate-300">Robot Ağırlığı (gram)</span>
-              <span
-                className={
-                  cfg.category === "sumo" && cfg.weightG > 500
-                    ? "text-rose-400 font-extrabold"
-                    : "text-amber-300"
-                }
-              >
-                {cfg.weightG} g
-              </span>
-            </div>
-            <input
-              type="range"
-              min={200}
-              max={1000}
-              step={20}
-              value={cfg.weightG}
-              onChange={(e) =>
-                setCfg({ ...cfg, weightG: Number(e.target.value) })
-              }
-              className="w-full accent-amber-500"
-            />
+          <div className="space-y-2">
+            {MOTOR_PRESETS.map((m) => {
+              const active = cfg.motorId === m.id;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setCfg({ ...cfg, motorId: m.id });
+                    setSimResult(null);
+                  }}
+                  className={`w-full flex items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                    active
+                      ? "border-amber-400 bg-amber-500/15"
+                      : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                  }`}
+                >
+                  <MotorIllustration motor={m} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-white truncate">
+                      {m.name}
+                    </div>
+                    <div className="text-[10px] text-amber-300 font-bold">
+                      {m.rpm} RPM • {m.voltage} • Tork: {m.torqueLevel}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3 text-xs">
-          <div>
-            <div className="font-bold text-slate-300 mb-1.5">Pil Voltajı</div>
+        {/* 2. Wheels with Diameter-Scaled SVG + Weight & Battery */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-3">
+          <div className="text-xs font-extrabold text-slate-200">
+            2. Tekerlek Çapı &amp; Şasi Ayarları
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {WHEEL_PRESETS.map((w) => {
+              const active = cfg.wheelId === w.id;
+              return (
+                <button
+                  key={w.id}
+                  onClick={() => {
+                    setCfg({ ...cfg, wheelId: w.id });
+                    setSimResult(null);
+                  }}
+                  className={`flex flex-col items-center rounded-xl border p-2 text-center transition ${
+                    active
+                      ? "border-amber-400 bg-amber-500/15"
+                      : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                  }`}
+                >
+                  <WheelIllustration wheel={w} />
+                  <div className="text-[11px] font-extrabold text-white mt-1">
+                    {w.name}
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    Tutuş: {w.grip}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2 pt-1 text-xs">
+            <div>
+              <div className="flex justify-between font-bold mb-1">
+                <span className="text-slate-300">Robot Ağırlığı</span>
+                <span
+                  className={
+                    cfg.category === "sumo" && cfg.weightG > 500
+                      ? "text-rose-400 font-extrabold"
+                      : "text-amber-300"
+                  }
+                >
+                  {cfg.weightG} g
+                </span>
+              </div>
+              <input
+                type="range"
+                min={200}
+                max={900}
+                step={20}
+                value={cfg.weightG}
+                onChange={(e) =>
+                  setCfg({ ...cfg, weightG: Number(e.target.value) })
+                }
+                className="w-full accent-amber-500"
+              />
+            </div>
             <div className="grid grid-cols-3 gap-1.5">
               {([2, 3, 4] as const).map((cells) => (
                 <button
                   key={cells}
                   onClick={() => setCfg({ ...cfg, batteryCells: cells })}
-                  className={`rounded-lg border py-1.5 font-bold ${
+                  className={`rounded-lg border py-1.5 text-[11px] font-bold ${
                     cfg.batteryCells === cells
                       ? "border-amber-400 bg-amber-500/20 text-amber-200"
                       : "border-slate-800 bg-slate-900 text-slate-400"
                   }`}
                 >
-                  {cells}S ({(cells * 3.7).toFixed(1)}V)
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="font-bold text-slate-300 mb-1.5">Sensör Tipi</div>
-            <div className="grid grid-cols-1 gap-1.5">
-              {(cfg.category === "line"
-                ? [
-                    { id: "qtr3", name: "QTR-3 (3'lü Temel Sensör)" },
-                    { id: "qtr8", name: "QTR-8A (8'li Çizgi Sensörü)" },
-                    { id: "qtr16", name: "QTR-16A (16'lı Pro Dizi)" },
-                  ]
-                : [
-                    { id: "mz80", name: "MZ80 Kızılötesi Sensör" },
-                    { id: "vl53", name: "VL53L0X Lazer Mesafe (ToF)" },
-                  ]
-              ).map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() =>
-                    setCfg({
-                      ...cfg,
-                      sensorType: s.id as RobotTwinConfig["sensorType"],
-                    })
-                  }
-                  className={`rounded-lg border px-2.5 py-1.5 text-left font-bold ${
-                    cfg.sensorType === s.id
-                      ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                      : "border-slate-800 bg-slate-900 text-slate-400"
-                  }`}
-                >
-                  {s.name}
+                  {cells}S LiPo ({(cells * 3.7).toFixed(1)}V)
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 flex flex-col justify-between space-y-3 text-xs">
-          {cfg.category === "line" ? (
-            <div className="space-y-3">
+        {/* 3. Sensors with SVG + PID + Run */}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 flex flex-col justify-between space-y-3">
+          <div className="space-y-2">
+            <div className="text-xs font-extrabold text-slate-200">
+              3. Sensör &amp; Kontrol Yazılımı
+            </div>
+            {availableSensors.map((s) => {
+              const active = cfg.sensorId === s.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => {
+                    setCfg({ ...cfg, sensorId: s.id });
+                    setSimResult(null);
+                  }}
+                  className={`w-full flex items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                    active
+                      ? "border-amber-400 bg-amber-500/15"
+                      : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                  }`}
+                >
+                  <SensorIllustration sensor={s} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-white truncate">
+                      {s.name}
+                    </div>
+                    <p className="text-[10px] text-slate-400 line-clamp-2">
+                      {s.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {(cfg.category === "line_basic" || cfg.category === "line_pro") && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2.5 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-300">PID Kontrol</span>
                 <button
                   onClick={() => setCfg({ ...cfg, usePid: !cfg.usePid })}
-                  className={`rounded-lg px-2.5 py-1 font-extrabold ${
+                  className={`rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
                     cfg.usePid
                       ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
                       : "bg-slate-800 text-slate-400"
@@ -917,18 +858,13 @@ export function MebRobotTwinModule() {
                 </button>
               </div>
               {cfg.usePid && (
-                <>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-slate-400">Kp (Tepki)</span>
-                      <span className="text-sky-300 font-bold">
-                        {cfg.kp.toFixed(1)}
-                      </span>
-                    </div>
+                    <span className="text-slate-400">Kp: {cfg.kp.toFixed(1)}</span>
                     <input
                       type="range"
-                      min={0.2}
-                      max={4.5}
+                      min={0.4}
+                      max={4.0}
                       step={0.2}
                       value={cfg.kp}
                       onChange={(e) =>
@@ -938,12 +874,7 @@ export function MebRobotTwinModule() {
                     />
                   </div>
                   <div>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-slate-400">Kd (Viraj Freni)</span>
-                      <span className="text-sky-300 font-bold">
-                        {cfg.kd.toFixed(1)}
-                      </span>
-                    </div>
+                    <span className="text-slate-400">Kd: {cfg.kd.toFixed(1)}</span>
                     <input
                       type="range"
                       min={0.0}
@@ -956,14 +887,8 @@ export function MebRobotTwinModule() {
                       className="w-full accent-sky-500"
                     />
                   </div>
-                </>
+                </div>
               )}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-[11px] text-slate-300">
-              <strong>MEB Mini Sumo Kuralı:</strong> Robotun ağırlığı{" "}
-              <span className="text-amber-300 font-bold">500 gramı</span>{" "}
-              geçmemelidir! Yüksek itme kuvveti için orta RPM + tam 490–500g ağırlık avantaj sağlar.
             </div>
           )}
 
@@ -978,10 +903,17 @@ export function MebRobotTwinModule() {
         </div>
       </div>
 
-      {/* Simulation Output */}
+      {/* Live Animated SVG Arena */}
+      <AnimatedRobotArena
+        category={cfg.category}
+        passed={simResult ? simResult.passedTrack : null}
+        isRunning={isRunning}
+        speedMs={simResult?.linearSpeedMs ?? 1.0}
+      />
+
       {simResult && (
         <div
-          className={`rounded-2xl border p-4 space-y-3 ${
+          className={`rounded-2xl border p-4 space-y-2.5 ${
             simResult.passedTrack
               ? "border-emerald-500/40 bg-emerald-950/25"
               : "border-rose-500/40 bg-rose-950/25"
@@ -1005,18 +937,17 @@ export function MebRobotTwinModule() {
               <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-sky-300 border border-slate-700">
                 Hız: {simResult.linearSpeedMs} m/s
               </span>
-              {cfg.category === "line" ? (
-                <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-amber-300 border border-slate-700">
-                  Tur Süresi: {simResult.lapTimeSec} sn
-                </span>
-              ) : (
+              {cfg.category === "sumo" ? (
                 <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-amber-300 border border-slate-700">
                   İtme Kuvveti: {simResult.pushForceN} N
                 </span>
+              ) : (
+                <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-amber-300 border border-slate-700">
+                  Tur Süresi: {simResult.lapTimeSec} sn
+                </span>
               )}
               <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-emerald-300 border border-slate-700">
-                {cfg.category === "line" ? "Kararlılık" : "Kazanma Şansı"}: %
-                {simResult.stabilityPct}
+                Kararlılık: %{simResult.stabilityPct}
               </span>
             </div>
           </div>

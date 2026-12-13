@@ -1,30 +1,238 @@
 /**
  * MEB Robot Yarışmaları & Kodelig Dijital İkiz Fizik Simülatörü
- * Öğrencinin kendi gerçek robotunun fiziksel değerlerini (RPM, teker çapı, ağırlık,
- * pil voltajı, sensör ve PID katsayıları) girerek yarışma pistindeki performansını
- * test etmesini sağlar.
+ * Gerçek motor, tekerlek, pil ve sensör profilleriyle 5 farklı yarışma kategorisi.
  */
 
-export type RobotCategory = "line" | "sumo";
+export type RobotCategory =
+  | "line_basic"
+  | "line_pro"
+  | "sumo"
+  | "maze"
+  | "obstacle";
+
+export interface MotorPreset {
+  id: string;
+  name: string;
+  rpm: number;
+  voltage: string;
+  torqueLevel: "Düşük" | "Orta" | "Yüksek" | "Çok Yüksek";
+  visualType: "tt" | "n20" | "25d" | "coreless";
+  color: string;
+  desc: string;
+}
+
+export interface WheelPreset {
+  id: string;
+  name: string;
+  diameterMm: number;
+  grip: "Orta" | "Yüksek" | "Maksimum";
+  visualType: "tt" | "silicone" | "foam" | "sumo";
+  color: string;
+}
+
+export interface SensorPreset {
+  id: string;
+  name: string;
+  categories: RobotCategory[];
+  resolutionScore: number;
+  visualType: "qtr3" | "qtr8" | "qtr16" | "mz80" | "vl53" | "hcsr04";
+  desc: string;
+}
+
+export const ROBOT_CATEGORIES: {
+  id: RobotCategory;
+  name: string;
+  badge: string;
+  desc: string;
+}[] = [
+  {
+    id: "line_basic",
+    name: "Temel Çizgi İzleyen",
+    badge: "MEB / Kodelig",
+    desc: "Siyah zemin/beyaz çizgi veya klasik pistte dengeli sürüş.",
+  },
+  {
+    id: "line_pro",
+    name: "Hızlı Çizgi İzleyen",
+    badge: "İleri Seviye",
+    desc: "Yüksek RPM + QTR-8A/16A + PID ile 18.5m pistte süre rekoru.",
+  },
+  {
+    id: "sumo",
+    name: "Mini Sumo (500g)",
+    badge: "Klasik",
+    desc: "Maksimum 500g ağırlık kuralı! Yüksek torklu itme ve rakip algılama.",
+  },
+  {
+    id: "maze",
+    name: "Labirent Çözen",
+    badge: "Micromouse",
+    desc: "Duvar mesafesi ölçerek en kısa yoldan çıkışa ulaşma.",
+  },
+  {
+    id: "obstacle",
+    name: "Engelden Kaçan",
+    badge: "Otonom",
+    desc: "Pistteki dinamik engellere çarpmadan manevra yapma.",
+  },
+];
+
+export const MOTOR_PRESETS: MotorPreset[] = [
+  {
+    id: "m-tt",
+    name: "Sarı TT Plastik Motor",
+    rpm: 200,
+    voltage: "6V",
+    torqueLevel: "Orta",
+    visualType: "tt",
+    color: "#eab308",
+    desc: "Başlangıç & Temel Çizgi İzleyen için ekonomik motor.",
+  },
+  {
+    id: "m-n20-600",
+    name: "N20 Metal Redüktörlü",
+    rpm: 600,
+    voltage: "6–12V",
+    torqueLevel: "Yüksek",
+    visualType: "n20",
+    color: "#94a3b8",
+    desc: "Labirent ve Temel Çizgi İzleyen'de en çok tercih edilen dengeli motor.",
+  },
+  {
+    id: "m-n20-1500",
+    name: "N20 Hızlı Yarış Motoru",
+    rpm: 1500,
+    voltage: "12V",
+    torqueLevel: "Orta",
+    visualType: "n20",
+    color: "#38bdf8",
+    desc: "Hızlı Çizgi İzleyen için yüksek devir; iyi PID gerektirir.",
+  },
+  {
+    id: "m-25d-sumo",
+    name: "JSumo / Pololu 25D",
+    rpm: 500,
+    voltage: "12V",
+    torqueLevel: "Çok Yüksek",
+    visualType: "25d",
+    color: "#f97316",
+    desc: "Mini Sumo'da rakibi dohyodan itmek için dev tork!",
+  },
+  {
+    id: "m-coreless",
+    name: "Pro Coreless 2400 RPM",
+    rpm: 2400,
+    voltage: "11.1V",
+    torqueLevel: "Düşük",
+    visualType: "coreless",
+    color: "#a855f7",
+    desc: "Şampiyonluk hızı; mutlaka QTR-16A ve ince PID ayarı ister.",
+  },
+];
+
+export const WHEEL_PRESETS: WheelPreset[] = [
+  {
+    id: "w-32",
+    name: "32mm Silikon Yarış",
+    diameterMm: 32,
+    grip: "Yüksek",
+    visualType: "silicone",
+    color: "#38bdf8",
+  },
+  {
+    id: "w-42",
+    name: "42mm Sünger Çizgi Tekeri",
+    diameterMm: 42,
+    grip: "Yüksek",
+    visualType: "foam",
+    color: "#cbd5e1",
+  },
+  {
+    id: "w-52",
+    name: "52mm Sumo Kauçuk Teker",
+    diameterMm: 52,
+    grip: "Maksimum",
+    visualType: "sumo",
+    color: "#f97316",
+  },
+  {
+    id: "w-65",
+    name: "65mm Klasik TT Teker",
+    diameterMm: 65,
+    grip: "Orta",
+    visualType: "tt",
+    color: "#eab308",
+  },
+];
+
+export const SENSOR_PRESETS: SensorPreset[] = [
+  {
+    id: "qtr3",
+    name: "QTR-3 (3'lü Sensör)",
+    categories: ["line_basic", "line_pro"],
+    resolutionScore: 60,
+    visualType: "qtr3",
+    desc: "Temel çizgi takibi için 3 kızılötesi göz.",
+  },
+  {
+    id: "qtr8",
+    name: "QTR-8A (8'li Dizi)",
+    categories: ["line_basic", "line_pro"],
+    resolutionScore: 88,
+    visualType: "qtr8",
+    desc: "MEB ve Kodelig'de standart yüksek hassasiyetli 8 göz.",
+  },
+  {
+    id: "qtr16",
+    name: "QTR-16A (16'lı Pro)",
+    categories: ["line_basic", "line_pro"],
+    resolutionScore: 98,
+    visualType: "qtr16",
+    desc: "Yüksek hızda bile çizgiyi kaçırmayan 16 gözlü profesyonel bar.",
+  },
+  {
+    id: "mz80",
+    name: "MZ80 Kızılötesi",
+    categories: ["sumo", "obstacle", "maze"],
+    resolutionScore: 78,
+    visualType: "mz80",
+    desc: "80 cm menzilli klasik siyah/turuncu yarışma sensörü.",
+  },
+  {
+    id: "hcsr04",
+    name: "HC-SR04 Ultrasonik",
+    categories: ["maze", "obstacle"],
+    resolutionScore: 84,
+    visualType: "hcsr04",
+    desc: "Ses dalgasıyla cm hassasiyetinde duvar/engel ölçümü.",
+  },
+  {
+    id: "vl53",
+    name: "VL53L0X ToF Lazer",
+    categories: ["sumo", "maze", "obstacle"],
+    resolutionScore: 96,
+    visualType: "vl53",
+    desc: "2 metreye kadar milisaniye tepkili lazer mesafe sensörü.",
+  },
+];
 
 export interface RobotTwinConfig {
   category: RobotCategory;
-  motorRpm: number; // 300..2500
-  wheelDiameterMm: number; // 30..65
-  weightG: number; // 200..1200
-  batteryCells: 2 | 3 | 4; // 7.4V, 11.1V, 14.8V
-  sensorType: "qtr3" | "qtr8" | "qtr16" | "mz80" | "vl53";
+  motorId: string;
+  wheelId: string;
+  weightG: number;
+  batteryCells: 2 | 3 | 4;
+  sensorId: string;
   usePid: boolean;
-  kp: number; // 0.1..5.0
-  kd: number; // 0.0..5.0
+  kp: number;
+  kd: number;
 }
 
 export interface RobotSimResult {
   linearSpeedMs: number;
   pushForceN: number;
-  stabilityPct: number; // 0..100
+  stabilityPct: number;
   lapTimeSec: number;
-  sumoWinProb: number; // 0..100
   passedTrack: boolean;
   failurePoint: string | null;
   diagnosis: string;
@@ -32,91 +240,89 @@ export interface RobotSimResult {
 }
 
 export function simulateRobotTwin(cfg: RobotTwinConfig): RobotSimResult {
-  // Effective RPM scales slightly with battery voltage (baseline 2S = 1.0x, 3S = 1.25x, 4S = 1.45x)
-  const voltMultiplier =
+  const motor =
+    MOTOR_PRESETS.find((m) => m.id === cfg.motorId) ?? MOTOR_PRESETS[1];
+  const wheel =
+    WHEEL_PRESETS.find((w) => w.id === cfg.wheelId) ?? WHEEL_PRESETS[1];
+  const sensor =
+    SENSOR_PRESETS.find((s) => s.id === cfg.sensorId) ?? SENSOR_PRESETS[1];
+
+  const voltMult =
     cfg.batteryCells === 2 ? 1.0 : cfg.batteryCells === 3 ? 1.25 : 1.45;
-  const effectiveRpm = cfg.motorRpm * voltMultiplier;
-
-  // Linear speed: v = pi * D(m) * RPM / 60
-  const wheelMeters = cfg.wheelDiameterMm / 1000;
+  const effectiveRpm = motor.rpm * voltMult;
   const linearSpeedMs = Number(
-    ((Math.PI * wheelMeters * effectiveRpm) / 60).toFixed(2)
+    ((Math.PI * (wheel.diameterMm / 1000) * effectiveRpm) / 60).toFixed(2)
   );
 
-  // Sumo push force estimate (heavier + lower/medium gear + higher voltage = stronger grip/torque)
-  const torqueFactor = Math.max(0.4, 1.8 - effectiveRpm / 2400);
+  const gripBonus =
+    wheel.grip === "Maksimum" ? 1.2 : wheel.grip === "Yüksek" ? 1.05 : 0.88;
+  const torqueFactor =
+    motor.torqueLevel === "Çok Yüksek"
+      ? 1.55
+      : motor.torqueLevel === "Yüksek"
+      ? 1.2
+      : motor.torqueLevel === "Orta"
+      ? 0.9
+      : 0.6;
   const pushForceN = Number(
-    (((cfg.weightG / 1000) * 9.81 * 0.85) * torqueFactor).toFixed(1)
+    ((cfg.weightG / 1000) * 9.81 * gripBonus * torqueFactor).toFixed(1)
   );
 
-  if (cfg.category === "line") {
-    // Line Follower Stability & Lap Time
-    const sensorScore =
-      cfg.sensorType === "qtr16" ? 96 : cfg.sensorType === "qtr8" ? 86 : 62;
-
-    // Speed penalty if too fast without enough Kd or sensor resolution
-    const speedStress = Math.max(0, (linearSpeedMs - 1.4) * 26);
-    const pidQuality = cfg.usePid
+  if (cfg.category === "line_basic" || cfg.category === "line_pro") {
+    const reqSpeed = cfg.category === "line_pro" ? 1.4 : 0.5;
+    const speedStress = Math.max(0, (linearSpeedMs - 1.5) * 24);
+    const pidScore = cfg.usePid
       ? Math.max(
           0,
           100 -
-            Math.abs(cfg.kp - 1.8) * 14 -
-            Math.abs(cfg.kd - Math.max(1.2, linearSpeedMs * 1.1)) * 16
+            Math.abs(cfg.kp - 1.8) * 13 -
+            Math.abs(cfg.kd - Math.max(1.2, linearSpeedMs * 1.1)) * 15
         )
-      : 48;
+      : 45;
 
     const stabilityPct = Math.max(
-      12,
+      14,
       Math.min(
         99,
-        Math.round(sensorScore * 0.45 + pidQuality * 0.55 - speedStress * 0.65)
+        Math.round(
+          sensor.resolutionScore * 0.45 + pidScore * 0.55 - speedStress * 0.6
+        )
       )
     );
 
-    const passedTrack = stabilityPct >= 68;
-    const trackLengthM = 18.5; // Typical MEB / Kodelig 18.5m track
-    const cornerPenalty = (100 - stabilityPct) * 0.08;
+    const tooSlowForPro =
+      cfg.category === "line_pro" && linearSpeedMs < reqSpeed;
+    const passedTrack = stabilityPct >= 68 && !tooSlowForPro;
+    const trackLen = cfg.category === "line_pro" ? 18.5 : 12.0;
     const lapTimeSec = Number(
-      (trackLengthM / Math.max(0.4, linearSpeedMs * 0.82) + cornerPenalty).toFixed(
-        2
-      )
+      (
+        trackLen / Math.max(0.35, linearSpeedMs * 0.82) +
+        (100 - stabilityPct) * 0.07
+      ).toFixed(2)
     );
 
     const tips: string[] = [];
     let failurePoint: string | null = null;
-    let diagnosis = `Robotun ${linearSpeedMs} m/s hızla 18.5 metrelik pisti ${lapTimeSec} saniyede, %${stabilityPct} kararlılıkla tamamladı!`;
+    let diagnosis = `Robotun ${linearSpeedMs} m/s hızla ${trackLen}m pisti ${lapTimeSec} saniyede, %${stabilityPct} kararlılıkla bitirdi!`;
 
-    if (!passedTrack) {
-      if (linearSpeedMs > 2.2 && cfg.sensorType === "qtr3") {
-        failurePoint = "90° Keskin Viraj (Çizgi Kaçırma)";
-        diagnosis = `Hız (${linearSpeedMs} m/s) QTR-3 sensörü için çok yüksek — robot çizgiyi göremeden pistten çıktı!`;
-        tips.push("Sensörü QTR-8A veya QTR-16A seviyesine yükselt.");
-      } else if (!cfg.usePid) {
-        failurePoint = "S-Viraj Salınımı (Yalpalama)";
-        diagnosis =
-          "Aç-Kapa (Bang-Bang) kontrol nedeniyle robot düz yolda bile zikzak çizerek savruldu.";
-        tips.push("PID Kontrolü aktif et ve Kd türev katsayısını artır.");
-      } else {
-        failurePoint = "Yüksek Hız Savrulması";
-        diagnosis = `Kp=${cfg.kp.toFixed(1)} / Kd=${cfg.kd.toFixed(
-          1
-        )} ayarları ${linearSpeedMs} m/s hızdaki merkezkaç kuvvetini toparlayamadı.`;
-        tips.push(
-          cfg.kd < linearSpeedMs
-            ? "Viraj savrulmasını frenlemek için Kd değerini yükselt."
-            : "Motor RPM veya pil voltajını bir kademe düşürerek kontrolü artır."
-        );
-      }
+    if (tooSlowForPro) {
+      failurePoint = "Süre Barajı (Çok Yavaş!)";
+      diagnosis = `Hızlı Çizgi İzleyen etabı için ${linearSpeedMs} m/s hız yetersiz (hedef ≥ 1.4 m/s).`;
+      tips.push("1500+ RPM motor veya 3S/4S LiPo batarya seç.");
+    } else if (!passedTrack) {
+      failurePoint = !cfg.usePid
+        ? "S-Viraj Salınımı"
+        : "90° Viraj Savrulması";
+      diagnosis = !cfg.usePid
+        ? "PID kapalı olduğu için robot çizgide zikzak çizip pistten çıktı."
+        : `${linearSpeedMs} m/s hızda sensör/Kd dengesi yetmedi ve robot virajdan savruldu!`;
+      tips.push(
+        sensor.resolutionScore < 80
+          ? "QTR-8A veya QTR-16A sensöre geç."
+          : "Kd (Viraj Freni) değerini artır veya motor RPM'ini bir kademe düşür."
+      );
     } else {
-      if (cfg.weightG > 750) {
-        tips.push(
-          "Ağırlığı 500g altına indirirsen ivmelenme ve tur süren 0.5 sn daha iyileşir."
-        );
-      } else {
-        tips.push(
-          "Ayarlar yarışma için çok dengeli! İstersen Kp/Kd ince ayarıyla süreyi daha da düşür."
-        );
-      }
+      tips.push("Harika denge! Yarışma günü pistte çok iddialı bir kurulum.");
     }
 
     return {
@@ -124,64 +330,75 @@ export function simulateRobotTwin(cfg: RobotTwinConfig): RobotSimResult {
       pushForceN,
       stabilityPct,
       lapTimeSec,
-      sumoWinProb: 0,
       passedTrack,
       failurePoint,
       diagnosis,
       tuningTips: tips,
     };
-  } else {
-    // Mini Sumo (MEB standard: max 500g!)
-    const overWeightSumo = cfg.weightG > 500;
-    const sensorScore = cfg.sensorType === "vl53" ? 94 : 78;
-    const weightScore = overWeightSumo
-      ? 0
-      : Math.min(100, (cfg.weightG / 500) * 100);
-    const sumoWinProb = overWeightSumo
+  }
+
+  if (cfg.category === "sumo") {
+    const overWeight = cfg.weightG > 500;
+    const weightScore = overWeight ? 0 : Math.min(100, (cfg.weightG / 500) * 100);
+    const stabilityPct = overWeight
       ? 0
       : Math.max(
           15,
           Math.min(
             98,
             Math.round(
-              weightScore * 0.45 +
-                Math.min(100, pushForceN * 14) * 0.35 +
-                sensorScore * 0.2
+              weightScore * 0.4 +
+                Math.min(100, pushForceN * 12) * 0.4 +
+                sensor.resolutionScore * 0.2
             )
           )
         );
-
-    const tips: string[] = [];
-    let failurePoint: string | null = null;
-    let diagnosis = `Mini Sumo robotun ${pushForceN} N itme kuvveti ve %${sumoWinProb} dohyo kazanma ihtimaliyle hazır!`;
-
-    if (overWeightSumo) {
-      failurePoint = "Tartı Kontrolü (Diskalifiye!)";
-      diagnosis = `MEB Mini Sumo kuralı gereği ağırlık en fazla 500g olmalıdır! Senin robotun ${cfg.weightG}g.`;
-      tips.push("Şasi veya bataryayı hafifleterek ağırlığı 490–500g arasına çek.");
-    } else {
-      if (cfg.weightG < 440) {
-        tips.push(
-          "Robotun 500g limitinin altında hafif kalmış; kurşun/pirinç ağırlık ekleyerek sürtünmeyi artırabilirsin."
-        );
-      }
-      if (effectiveRpm > 1800) {
-        tips.push(
-          "Çok yüksek RPM itme torkunu düşürür; Sumo için 500–1000 RPM redüktörlü motor daha güçlüdür."
-        );
-      }
-    }
-
+    const passedTrack = !overWeight && stabilityPct >= 65;
     return {
       linearSpeedMs,
       pushForceN,
-      stabilityPct: sumoWinProb,
+      stabilityPct,
       lapTimeSec: 0,
-      sumoWinProb,
-      passedTrack: !overWeightSumo && sumoWinProb >= 65,
-      failurePoint,
-      diagnosis,
-      tuningTips: tips,
+      passedTrack,
+      failurePoint: overWeight ? "Tartı Diskalifiyesi (>500g)" : null,
+      diagnosis: overWeight
+        ? `MEB Mini Sumo kuralı gereği ağırlık en fazla 500g olmalıdır! (${cfg.weightG}g)`
+        : `Mini Sumo robotun ${pushForceN} N itme kuvveti ve %${stabilityPct} dohyo kazanma oranıyla hazır!`,
+      tuningTips: overWeight
+        ? ["Ağırlığı 480–500g arasına düşür."]
+        : ["En güçlü itme için JSumo 25D motor + 52mm Sumo Kauçuk Teker önerilir."],
     };
   }
+
+  // Maze or Obstacle
+  const stabilityPct = Math.max(
+    25,
+    Math.min(
+      98,
+      Math.round(
+        sensor.resolutionScore * 0.65 +
+          (linearSpeedMs <= 1.8 ? 32 : 14) -
+          (cfg.weightG > 700 ? 10 : 0)
+      )
+    )
+  );
+  const passedTrack = stabilityPct >= 68;
+  const lapTimeSec = Number(
+    (14.0 / Math.max(0.4, Math.min(1.8, linearSpeedMs * 0.75))).toFixed(2)
+  );
+
+  return {
+    linearSpeedMs,
+    pushForceN,
+    stabilityPct,
+    lapTimeSec,
+    passedTrack,
+    failurePoint: passedTrack ? null : "Dar Koridor / Engel Çarpışması",
+    diagnosis: passedTrack
+      ? `Robotun ${lapTimeSec} saniyede tüm engelleri/duvarları %${stabilityPct} başarıyla geçti!`
+      : `Hız (${linearSpeedMs} m/s) ve sensör tepkisi dar dönüşte duvara sürtmeye yol açtı.`,
+    tuningTips: passedTrack
+      ? ["VL53L0X ToF Lazer sensör ile çok hızlı tepki alırsın."]
+      : ["600 RPM N20 motor + VL53L0X / HC-SR04 sensör kombinasyonunu dene."],
+  };
 }
