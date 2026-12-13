@@ -116,9 +116,9 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <span
-            className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-extrabold text-orange-700"
+            className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-orange-700"
             title="Günlük giriş serin"
           >
             <Flame className="h-3.5 w-3.5 text-orange-500" />
@@ -127,7 +127,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           <button
             type="button"
             onClick={() => { setDailyOpen(true); setDailyPick(null); }}
-            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold transition ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold transition ${
               state.dailyChallengeDate === todayStr && todayStr !== ""
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                 : "border-rose-300 bg-rose-50 text-rose-700 animate-pulse hover:bg-rose-100"
@@ -140,7 +140,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
             <button
               type="button"
               onClick={() => { setMistakeOpen(true); setMistakePick(null); }}
-              className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-3 py-1 text-xs font-extrabold text-purple-700 hover:bg-purple-100 transition"
+              className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-purple-700 hover:bg-purple-100 transition"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Hata ({state.mistakes.length})
@@ -148,7 +148,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           )}
           <Link
             href="/uretim-kosesi"
-            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-extrabold text-teal-700 hover:bg-teal-100 transition"
+            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-teal-700 hover:bg-teal-100 transition"
           >
             <PenTool className="h-3.5 w-3.5" />
             Üretim
@@ -156,7 +156,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           <button
             type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
-            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 transition"
+            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 transition"
           >
             <Palette className="h-3.5 w-3.5" />
             Robotum
@@ -164,7 +164,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-800 hover:bg-amber-100 transition"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold text-amber-800 hover:bg-amber-100 transition"
           >
             <Award className="h-3.5 w-3.5 text-amber-600" />
             Rozetler ({state.badges.length}/{BADGES.length})
