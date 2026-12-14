@@ -1,6 +1,6 @@
 export default function PalmTestPage() {
   // BASLAT_TUNNEL.bat calistirildiginda cikan https://....trycloudflare.com adresini buraya yazin
-  const TUNNEL_URL = "https://2acd7d6dd97c1d.app.lhr.life";
+  const TUNNEL_URL = "https://festival-sulfide-agreement.ngrok-free.dev";
 
   return (
     <main style={{ margin: 0, padding: 0, width: "100vw", height: "100vh", overflow: "hidden", background: "#0b1120" }}>
