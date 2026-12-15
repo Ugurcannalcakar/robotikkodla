@@ -65,35 +65,6 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => { setDailyOpen(true); setDailyPick(null); }}
-            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-extrabold transition ${
-              state.dailyChallengeDate === todayStr && todayStr !== ""
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-rose-300 bg-rose-50 text-rose-700 animate-pulse hover:bg-rose-100"
-            }`}
-          >
-            <Gift className="h-3.5 w-3.5" />
-            {state.dailyChallengeDate === todayStr && todayStr !== "" ? "Günün ✓" : "Günün +250"}
-          </button>
-          {state.mistakes.length > 0 && (
-            <button
-              type="button"
-              onClick={() => { setMistakeOpen(true); setMistakePick(null); }}
-              className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-3 py-1 text-xs font-extrabold text-purple-700 hover:bg-purple-100 transition"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Hata ({state.mistakes.length})
-            </button>
-          )}
-          <Link
-            href="/uretim-kosesi"
-            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-extrabold text-teal-700 hover:bg-teal-100 transition"
-          >
-            <PenTool className="h-3.5 w-3.5" />
-            Üretim
-          </Link>
-          <button
-            type="button"
             onClick={() => { setShopOpen(true); setShopMsg(null); }}
             title="Robotunu özelleştir!"
             className="rounded-xl border-2 border-indigo-200 bg-indigo-50 p-0.5 hover:scale-105 transition"
