@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   CalendarDays,
+  Check,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -15,6 +16,7 @@ import {
   Lock,
   LogOut,
   Palette,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -24,6 +26,7 @@ import {
   Upload,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_SITE_SETTINGS,
@@ -108,6 +111,9 @@ export default function PrivateAdminPage() {
   const [sPassword, setSPassword] = useState("");
   const [sLevel, setSLevel] = useState<StudentAccount["level"]>("Okul Öncesi");
   const [sTeacherId, setSTeacherId] = useState("");
+  const [teacherFilter, setTeacherFilter] = useState<string>("all");
+  const [editingTeacher, setEditingTeacher] = useState<TeacherAccount | null>(null);
+  const [editingStudent, setEditingStudent] = useState<StudentAccount | null>(null);
 
   const fetchAnalytics = useCallback(async () => {
     setLoadingAnalytics(true);
@@ -271,6 +277,46 @@ export default function PrivateAdminPage() {
     });
   }
 
+  function saveEditedTeacher() {
+    if (!editingTeacher || !editingTeacher.name.trim() || !editingTeacher.email.trim()) return;
+    updateStore({
+      ...data,
+      teachers: data.teachers.map((t) =>
+        t.id === editingTeacher.id
+          ? {
+              ...editingTeacher,
+              name: editingTeacher.name.trim(),
+              school: editingTeacher.school.trim() || "Belirtilmedi",
+              email: editingTeacher.email.trim().toLowerCase(),
+              phone: editingTeacher.phone?.trim() || "",
+              password: editingTeacher.password.trim() || t.password,
+            }
+          : t
+      ),
+    });
+    setEditingTeacher(null);
+  }
+
+  function saveEditedStudent() {
+    if (!editingStudent || !editingStudent.name.trim() || !editingStudent.username.trim()) return;
+    updateStore({
+      ...data,
+      students: data.students.map((s) =>
+        s.id === editingStudent.id
+          ? {
+              ...editingStudent,
+              name: editingStudent.name.trim(),
+              school: editingStudent.school?.trim() || s.school,
+              className: editingStudent.className.trim() || "1-A",
+              username: editingStudent.username.trim().toLowerCase(),
+              password: editingStudent.password.trim() || "1234",
+            }
+          : s
+      ),
+    });
+    setEditingStudent(null);
+  }
+
   function exportAllJson() {
     const payload = JSON.stringify(
       { exportedAt: new Date().toISOString(), platformData: data, siteSettings },
@@ -314,11 +360,14 @@ export default function PrivateAdminPage() {
       .includes(search.toLowerCase())
   );
 
-  const filteredStudents = data.students.filter((s) =>
-    `${s.name} ${s.school ?? ""} ${s.className} ${s.username} ${s.level}`
+  const filteredStudents = data.students.filter((s) => {
+    const matchesTeacher =
+      teacherFilter === "all" ? true : s.teacherId === teacherFilter;
+    const matchesSearch = `${s.name} ${s.school ?? ""} ${s.className} ${s.username} ${s.level}`
       .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+      .includes(search.toLowerCase());
+    return matchesTeacher && matchesSearch;
+  });
 
   if (!authChecked) {
     return (
@@ -738,32 +787,130 @@ export default function PrivateAdminPage() {
                       <tr>
                         <th className="px-4 py-3">Ad Soyad</th>
                         <th className="px-4 py-3">Okul</th>
-                        <th className="px-4 py-3">E-posta</th>
-                        <th className="px-4 py-3">Telefon</th>
+                        <th className="px-4 py-3">E-posta &amp; Telefon</th>
+                        <th className="px-4 py-3">Öğrencileri</th>
                         <th className="px-4 py-3">Şifre</th>
                         <th className="px-4 py-3 text-right">İşlem</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
-                      {filteredTeachers.map((t) => (
-                        <tr key={t.id} className="hover:bg-slate-800/40">
-                          <td className="px-4 py-3 font-bold text-white">{t.name}</td>
-                          <td className="px-4 py-3 text-slate-300">{t.school}</td>
-                          <td className="px-4 py-3 text-slate-300">{t.email}</td>
-                          <td className="px-4 py-3 text-sky-300 font-mono">
-                            {t.phone || "—"}
-                          </td>
-                          <td className="px-4 py-3 font-mono text-slate-400">{t.password}</td>
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              onClick={() => handleDeleteTeacher(t.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Sil
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredTeachers.map((t) => {
+                        const tStudentCount = data.students.filter(
+                          (s) => s.teacherId === t.id
+                        ).length;
+                        const isEditT = editingTeacher?.id === t.id;
+                        if (isEditT && editingTeacher) {
+                          return (
+                            <tr key={t.id} className="bg-indigo-950/40">
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingTeacher.name}
+                                  onChange={(e) =>
+                                    setEditingTeacher({ ...editingTeacher, name: e.target.value })
+                                  }
+                                  className="w-full rounded-lg border border-indigo-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingTeacher.school}
+                                  onChange={(e) =>
+                                    setEditingTeacher({ ...editingTeacher, school: e.target.value })
+                                  }
+                                  className="w-full rounded-lg border border-indigo-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2 space-y-1">
+                                <input
+                                  value={editingTeacher.email}
+                                  onChange={(e) =>
+                                    setEditingTeacher({ ...editingTeacher, email: e.target.value })
+                                  }
+                                  className="w-full rounded-lg border border-indigo-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                                <input
+                                  value={editingTeacher.phone ?? ""}
+                                  onChange={(e) =>
+                                    setEditingTeacher({ ...editingTeacher, phone: e.target.value })
+                                  }
+                                  placeholder="Telefon"
+                                  className="w-full rounded-lg border border-indigo-500/50 bg-slate-950 px-2 py-1 text-xs text-sky-300"
+                                />
+                              </td>
+                              <td className="px-3 py-2 text-slate-400">
+                                {tStudentCount} öğrenci
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingTeacher.password}
+                                  onChange={(e) =>
+                                    setEditingTeacher({ ...editingTeacher, password: e.target.value })
+                                  }
+                                  className="w-24 rounded-lg border border-indigo-500/50 bg-slate-950 px-2 py-1 text-xs font-mono text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2 text-right">
+                                <div className="inline-flex gap-1">
+                                  <button
+                                    onClick={saveEditedTeacher}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-white font-bold"
+                                  >
+                                    <Check className="h-3.5 w-3.5" /> Kaydet
+                                  </button>
+                                  <button
+                                    onClick={() => setEditingTeacher(null)}
+                                    className="rounded-lg bg-slate-700 px-2 py-1 text-slate-200"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        }
+                        return (
+                          <tr key={t.id} className="hover:bg-slate-800/40">
+                            <td className="px-4 py-3 font-bold text-white">{t.name}</td>
+                            <td className="px-4 py-3 text-slate-300">{t.school}</td>
+                            <td className="px-4 py-3 text-slate-300">
+                              <div>{t.email}</div>
+                              <div className="text-[11px] font-mono text-sky-300">
+                                {t.phone || "—"}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <button
+                                onClick={() => {
+                                  setTeacherFilter(t.id);
+                                  setSTeacherId(t.id);
+                                  setUserTab("students");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300 hover:bg-emerald-600 hover:text-white transition"
+                              >
+                                <Users className="h-3.5 w-3.5" />
+                                Öğrencilerini Gör ({tStudentCount})
+                              </button>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-400">{t.password}</td>
+                            <td className="px-4 py-3 text-right">
+                              <div className="inline-flex gap-1.5">
+                                <button
+                                  onClick={() => setEditingTeacher({ ...t })}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/20 px-2.5 py-1 text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" /> Düzenle
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteTeacher(t.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" /> Sil
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -772,13 +919,64 @@ export default function PrivateAdminPage() {
 
             {userTab === "students" && (
               <div className="space-y-4">
+                {/* Teacher Filter Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-3.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-emerald-400" />
+                    <span className="font-bold text-slate-200">
+                      Öğretmene Göre Filtrele:
+                    </span>
+                    <select
+                      value={teacherFilter}
+                      onChange={(e) => setTeacherFilter(e.target.value)}
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-bold text-white"
+                    >
+                      <option value="all">
+                        Tüm Öğretmenler ({data.students.length} öğrenci)
+                      </option>
+                      <option value="self">
+                        Kendi Kayıt Olanlar (
+                        {data.students.filter((s) => s.teacherId === "self").length})
+                      </option>
+                      {data.teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.school}) —{" "}
+                          {data.students.filter((s) => s.teacherId === t.id).length} öğrenci
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {teacherFilter !== "all" && (
+                    <button
+                      onClick={() => setTeacherFilter("all")}
+                      className="rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-slate-300 hover:bg-slate-700"
+                    >
+                      Filtreyi Temizle
+                    </button>
+                  )}
+                </div>
+
                 <form
                   onSubmit={handleAddStudent}
                   className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3"
                 >
-                  <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <UserPlus className="h-4 w-4 text-emerald-400" />
-                    Yeni Öğrenci Ekle (Okul Adı Dahil)
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-200">
+                    <span className="flex items-center gap-1.5">
+                      <UserPlus className="h-4 w-4 text-emerald-400" />
+                      Yeni Öğrenci Ekle (Okul &amp; Öğretmen Seçimli)
+                    </span>
+                    <select
+                      value={sTeacherId}
+                      onChange={(e) => setSTeacherId(e.target.value)}
+                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white"
+                    >
+                      <option value="self">Bağımsız (Öğretmensiz)</option>
+                      {data.teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          Öğretmen: {t.name} ({t.school})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
                     <input
@@ -840,7 +1038,7 @@ export default function PrivateAdminPage() {
                     <thead className="border-b border-slate-800 text-slate-400">
                       <tr>
                         <th className="px-4 py-3">Ad Soyad</th>
-                        <th className="px-4 py-3">Okul</th>
+                        <th className="px-4 py-3">Okul &amp; Öğretmen</th>
                         <th className="px-4 py-3">Sınıf &amp; Kademe</th>
                         <th className="px-4 py-3">Kullanıcı Adı</th>
                         <th className="px-4 py-3">Şifre</th>
@@ -848,31 +1046,133 @@ export default function PrivateAdminPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
-                      {filteredStudents.map((s) => (
-                        <tr key={s.id} className="hover:bg-slate-800/40">
-                          <td className="px-4 py-3 font-bold text-white">{s.name}</td>
-                          <td className="px-4 py-3 text-slate-300">
-                            {s.school || "—"}
-                          </td>
-                          <td className="px-4 py-3 text-slate-300">
-                            {s.className} • {s.level}
-                          </td>
-                          <td className="px-4 py-3 font-mono text-emerald-300">
-                            {s.username}
-                          </td>
-                          <td className="px-4 py-3 font-mono text-slate-400">
-                            {s.password}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              onClick={() => handleDeleteStudent(s.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Sil
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredStudents.map((s) => {
+                        const teacherName =
+                          s.teacherId === "self"
+                            ? "Kendi Kayıt"
+                            : data.teachers.find((t) => t.id === s.teacherId)?.name ??
+                              "Bilinmiyor";
+                        const isEditS = editingStudent?.id === s.id;
+                        if (isEditS && editingStudent) {
+                          return (
+                            <tr key={s.id} className="bg-emerald-950/30">
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingStudent.name}
+                                  onChange={(e) =>
+                                    setEditingStudent({ ...editingStudent, name: e.target.value })
+                                  }
+                                  className="w-full rounded-lg border border-emerald-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingStudent.school ?? ""}
+                                  onChange={(e) =>
+                                    setEditingStudent({ ...editingStudent, school: e.target.value })
+                                  }
+                                  placeholder="Okul"
+                                  className="w-full rounded-lg border border-emerald-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2 flex gap-1">
+                                <input
+                                  value={editingStudent.className}
+                                  onChange={(e) =>
+                                    setEditingStudent({ ...editingStudent, className: e.target.value })
+                                  }
+                                  className="w-16 rounded-lg border border-emerald-500/50 bg-slate-950 px-2 py-1 text-xs text-white"
+                                />
+                                <select
+                                  value={editingStudent.level}
+                                  onChange={(e) =>
+                                    setEditingStudent({
+                                      ...editingStudent,
+                                      level: e.target.value as StudentAccount["level"],
+                                    })
+                                  }
+                                  className="rounded-lg border border-emerald-500/50 bg-slate-950 px-1.5 py-1 text-xs text-white"
+                                >
+                                  <option>Okul Öncesi</option>
+                                  <option>İlkokul</option>
+                                  <option>Ortaokul</option>
+                                  <option>Lise</option>
+                                </select>
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingStudent.username}
+                                  onChange={(e) =>
+                                    setEditingStudent({ ...editingStudent, username: e.target.value })
+                                  }
+                                  className="w-full rounded-lg border border-emerald-500/50 bg-slate-950 px-2 py-1 text-xs font-mono text-emerald-300"
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  value={editingStudent.password}
+                                  onChange={(e) =>
+                                    setEditingStudent({ ...editingStudent, password: e.target.value })
+                                  }
+                                  className="w-24 rounded-lg border border-emerald-500/50 bg-slate-950 px-2 py-1 text-xs font-mono text-white"
+                                />
+                              </td>
+                              <td className="px-3 py-2 text-right">
+                                <div className="inline-flex gap-1">
+                                  <button
+                                    onClick={saveEditedStudent}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-white font-bold"
+                                  >
+                                    <Check className="h-3.5 w-3.5" /> Kaydet
+                                  </button>
+                                  <button
+                                    onClick={() => setEditingStudent(null)}
+                                    className="rounded-lg bg-slate-700 px-2 py-1 text-slate-200"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        }
+                        return (
+                          <tr key={s.id} className="hover:bg-slate-800/40">
+                            <td className="px-4 py-3 font-bold text-white">{s.name}</td>
+                            <td className="px-4 py-3 text-slate-300">
+                              <div>{s.school || "—"}</div>
+                              <div className="text-[11px] text-indigo-300 font-semibold">
+                                {teacherName}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-slate-300">
+                              {s.className} • {s.level}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-emerald-300">
+                              {s.username}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-400">
+                              {s.password}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <div className="inline-flex gap-1.5">
+                                <button
+                                  onClick={() => setEditingStudent({ ...s })}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/20 px-2.5 py-1 text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" /> Düzenle
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteStudent(s.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" /> Sil
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

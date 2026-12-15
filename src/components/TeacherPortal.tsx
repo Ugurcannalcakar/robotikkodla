@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, GraduationCap, LogOut, Trash2, UserCheck, UserPlus, Users } from "lucide-react";
+import { ArrowRight, Check, GraduationCap, LogOut, Pencil, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
 import {
   PlatformData,
   StudentAccount,
@@ -176,6 +176,26 @@ export function TeacherPortal() {
 
   const removeStudent = (id: string) => {
     persist({ ...data, students: data.students.filter((s) => s.id !== id) });
+  };
+
+  const [editingStudent, setEditingStudent] = useState<StudentAccount | null>(null);
+
+  const saveEditedStudent = () => {
+    if (!editingStudent || !editingStudent.name.trim() || !editingStudent.username.trim()) return;
+    const updated = data.students.map((s) =>
+      s.id === editingStudent.id
+        ? {
+            ...editingStudent,
+            name: editingStudent.name.trim(),
+            school: editingStudent.school?.trim() || s.school,
+            className: editingStudent.className.trim() || "1-A",
+            username: editingStudent.username.trim().toLowerCase(),
+            password: editingStudent.password.trim() || "1234",
+          }
+        : s
+    );
+    persist({ ...data, students: updated });
+    setEditingStudent(null);
   };
 
   const handleStudentLogin = (e: React.FormEvent) => {
@@ -466,19 +486,108 @@ export function TeacherPortal() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {myStudents.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
-                      <td className="px-4 py-3 text-slate-600">{s.className} • {s.level}</td>
-                      <td className="px-4 py-3 font-mono text-indigo-700">{s.username}</td>
-                      <td className="px-4 py-3 font-mono text-slate-700">{s.password}</td>
-                      <td className="px-4 py-3">
-                        <button onClick={() => removeStudent(s.id)} className="text-rose-600 hover:text-rose-800" title="Sil">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {myStudents.map((s) => {
+                    const isEditing = editingStudent?.id === s.id;
+                    if (isEditing && editingStudent) {
+                      return (
+                        <tr key={s.id} className="bg-indigo-50/70">
+                          <td className="px-3 py-2">
+                            <input
+                              value={editingStudent.name}
+                              onChange={(e) =>
+                                setEditingStudent({ ...editingStudent, name: e.target.value })
+                              }
+                              className="w-full rounded-lg border border-indigo-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex gap-1">
+                              <input
+                                value={editingStudent.className}
+                                onChange={(e) =>
+                                  setEditingStudent({ ...editingStudent, className: e.target.value })
+                                }
+                                className="w-16 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                              />
+                              <select
+                                value={editingStudent.level}
+                                onChange={(e) =>
+                                  setEditingStudent({
+                                    ...editingStudent,
+                                    level: e.target.value as StudentAccount["level"],
+                                  })
+                                }
+                                className="rounded-lg border border-indigo-300 bg-white px-1.5 py-1 text-xs text-slate-900"
+                              >
+                                <option>Okul Öncesi</option>
+                                <option>İlkokul</option>
+                                <option>Ortaokul</option>
+                                <option>Lise</option>
+                              </select>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={editingStudent.username}
+                              onChange={(e) =>
+                                setEditingStudent({ ...editingStudent, username: e.target.value })
+                              }
+                              className="w-full rounded-lg border border-indigo-300 bg-white px-2 py-1 text-xs font-mono text-indigo-700"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={editingStudent.password}
+                              onChange={(e) =>
+                                setEditingStudent({ ...editingStudent, password: e.target.value })
+                              }
+                              className="w-24 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-xs font-mono text-slate-800"
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={saveEditedStudent}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-500"
+                                title="Kaydet"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Kaydet
+                              </button>
+                              <button
+                                onClick={() => setEditingStudent(null)}
+                                className="inline-flex items-center rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-300"
+                                title="İptal"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return (
+                      <tr key={s.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold text-slate-900">{s.name}</td>
+                        <td className="px-4 py-3 text-slate-600">{s.className} • {s.level}</td>
+                        <td className="px-4 py-3 font-mono text-indigo-700">{s.username}</td>
+                        <td className="px-4 py-3 font-mono text-slate-700">{s.password}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setEditingStudent({ ...s })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                              title="Düzenle"
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Düzenle
+                            </button>
+                            <button onClick={() => removeStudent(s.id)} className="text-rose-600 hover:text-rose-800" title="Sil">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
