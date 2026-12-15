@@ -63,7 +63,10 @@ async function readStore(): Promise<{ store: AnalyticsStore; persistent: boolean
       if (res.ok) {
         const json = (await res.json()) as { result?: string | null };
         if (json.result) {
-          const parsed = JSON.parse(json.result) as Partial<AnalyticsStore>;
+          let parsed = JSON.parse(json.result) as Partial<AnalyticsStore> | string;
+          if (typeof parsed === "string") {
+            parsed = JSON.parse(parsed) as Partial<AnalyticsStore>;
+          }
           return {
             persistent: true,
             store: {
@@ -108,13 +111,13 @@ async function writeStore(store: AnalyticsStore) {
   const upstash = getUpstashConfig();
   if (upstash) {
     try {
-      await fetch(`${upstash.url}/set/${REDIS_KEY}`, {
+      await fetch(upstash.url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${upstash.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(JSON.stringify(store)),
+        body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(store)]),
         cache: "no-store",
       });
     } catch {
