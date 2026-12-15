@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Cpu,
   Eye,
+  Film,
   Grid3x3,
   Layers,
   ListOrdered,
@@ -28,6 +29,7 @@ import { RobotPartsGame } from "./RobotPartsGame";
 import { SimonRobotGame } from "./SimonRobotGame";
 import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
+import { PreschoolVideoLessons } from "./PreschoolVideoLessons";
 import { unlockMobileAudio } from "@/lib/preschoolAudio";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { GamificationHUD } from "@/components/GamificationHUD";
@@ -39,6 +41,7 @@ import {
 
 type TabId =
   | "roadmap"
+  | "videos"
   | "maze"
   | "pattern"
   | "debug"
@@ -190,6 +193,7 @@ export function PreschoolHub() {
 
   const tabs: { id: TabId; label: string; icon: typeof Puzzle; badge?: string }[] = [
     { id: "roadmap", label: "Ders Yolu", icon: CalendarDays, badge: "8 Hafta" },
+    { id: "videos", label: "Video Dersler", icon: Film, badge: "4 Ders" },
     { id: "maze", label: "Labirent", icon: Puzzle, badge: `${progress.maze.length}/25` },
     { id: "pattern", label: "Örüntü", icon: Grid3x3, badge: `${progress.pattern.length}/25` },
     { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/25` },
@@ -355,6 +359,7 @@ export function PreschoolHub() {
           onSolve={(id) => markDone("simon", id)}
         />
       )}
+      {tab === "videos" && <PreschoolVideoLessons />}
       {tab === "cards" && <ActivityCards />}
       {tab === "report" && (
         <ReportCard
