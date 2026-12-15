@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, GraduationCap, LogOut, Pencil, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
+import { ArrowRight, BarChart3, Check, Gauge, GraduationCap, LogOut, Pencil, Printer, Trash2, Trophy, UserCheck, UserPlus, Users, X } from "lucide-react";
 import {
   PlatformData,
   StudentAccount,
@@ -648,6 +648,227 @@ export function TeacherPortal() {
               </table>
             </div>
           </div>
+
+          {/* Detailed Visual Class Analytics & PDF Export */}
+          {(() => {
+            const studentMetrics = filteredMyStudents.map((st) => {
+              const stScores = data.weeklyScores.filter(
+                (ws) => ws.studentId === st.id
+              );
+              const weeksDone = stScores.length;
+              const progressPct = Math.min(100, Math.round((weeksDone / 37) * 100));
+              const totalPoints = stScores.reduce((acc, s) => acc + s.points, 0);
+              const totalTasks = stScores.reduce(
+                (acc, s) => acc + s.completedCount,
+                0
+              );
+              const avgSec =
+                weeksDone > 0
+                  ? Math.round(
+                      stScores.reduce((acc, s) => acc + s.totalTimeMs, 0) /
+                        weeksDone /
+                        1000
+                    )
+                  : 0;
+              const latestWeek =
+                weeksDone > 0 ? Math.max(...stScores.map((s) => s.week)) : 0;
+              return {
+                student: st,
+                weeksDone,
+                progressPct,
+                totalPoints,
+                totalTasks,
+                avgSec,
+                latestWeek,
+              };
+            });
+
+            const avgProgressPct =
+              studentMetrics.length > 0
+                ? Math.round(
+                    studentMetrics.reduce((a, b) => a + b.progressPct, 0) /
+                      studentMetrics.length
+                  )
+                : 0;
+            const activeSpeedList = studentMetrics.filter((m) => m.avgSec > 0);
+            const classAvgSec =
+              activeSpeedList.length > 0
+                ? Math.round(
+                    activeSpeedList.reduce((a, b) => a + b.avgSec, 0) /
+                      activeSpeedList.length
+                  )
+                : 0;
+            const totalClassTasks = studentMetrics.reduce(
+              (a, b) => a + b.totalTasks,
+              0
+            );
+            const topStudent = [...studentMetrics].sort(
+              (a, b) => b.totalPoints - a.totalPoints
+            )[0];
+
+            return (
+              <div className="rounded-3xl border border-indigo-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+                {/* Print-only Header */}
+                <div className="hidden print:block border-b border-slate-300 pb-3 mb-3">
+                  <h2 className="text-xl font-extrabold text-slate-900">
+                    robotikkodla.com — Sınıf &amp; Öğrenci Gelişim Analiz Raporu
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Öğretmen: {currentTeacher.name} ({currentTeacher.school}) •
+                    Sınıf: {classFilter === "all" ? "Tüm Sınıflar" : classFilter} •
+                    Tarih: {new Date().toLocaleDateString("tr-TR")}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                      <BarChart3 className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-900">
+                        Detaylı Sınıf &amp; Öğrenci Gelişim Analizi
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Tamamlama yüzdeleri, haftalık aşamalar, çözüm hızı ve puan karşılaştırması
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="print:hidden inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-600 transition shadow-sm"
+                  >
+                    <Printer className="h-4 w-4" />
+                    Analizi PDF Olarak Kaydet / Yazdır
+                  </button>
+                </div>
+
+                {/* 4 Visual Summary Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5">
+                    <div className="text-[11px] font-bold text-indigo-700">
+                      Sınıf Müfredat İlerlemesi
+                    </div>
+                    <div className="mt-1 text-2xl font-extrabold text-slate-900">
+                      %{avgProgressPct}
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full rounded-full bg-indigo-200 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-indigo-600"
+                        style={{ width: `${Math.max(4, avgProgressPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5">
+                    <div className="flex items-center gap-1 text-[11px] font-bold text-sky-700">
+                      <Gauge className="h-3.5 w-3.5" />
+                      Ortalama Çözüm Hızı
+                    </div>
+                    <div className="mt-1 text-2xl font-extrabold text-slate-900">
+                      {classAvgSec > 0 ? `${classAvgSec} sn` : "—"}
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      Haftalık ortalama süre
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+                    <div className="text-[11px] font-bold text-emerald-700">
+                      Tamamlanan Görevler
+                    </div>
+                    <div className="mt-1 text-2xl font-extrabold text-slate-900">
+                      {totalClassTasks}
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      {filteredMyStudents.length} öğrenci toplamı
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-3.5">
+                    <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700">
+                      <Trophy className="h-3.5 w-3.5" />
+                      Sınıf Lideri
+                    </div>
+                    <div className="mt-1 text-sm font-extrabold text-slate-900 truncate">
+                      {topStudent && topStudent.totalPoints > 0
+                        ? topStudent.student.name
+                        : "Henüz veri yok"}
+                    </div>
+                    <div className="text-[11px] font-bold text-amber-700 mt-0.5">
+                      {topStudent && topStudent.totalPoints > 0
+                        ? `${topStudent.totalPoints.toLocaleString("tr-TR")} Puan`
+                        : "—"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Per-Student Visual Progress Bars */}
+                <div className="space-y-2.5">
+                  <div className="text-xs font-extrabold text-slate-700">
+                    Öğrenci Bazlı Aşama, Hız ve Başarı Grafiği
+                  </div>
+                  {studentMetrics.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                      Bu sınıfta henüz öğrenci bulunmuyor.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {studentMetrics.map((m) => (
+                        <div
+                          key={m.student.id}
+                          className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                {m.student.name}
+                              </span>
+                              <span className="ml-2 rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                {m.student.className} • {m.student.level}
+                              </span>
+                            </div>
+                            <span className="text-xs font-extrabold text-indigo-700">
+                              {m.totalPoints.toLocaleString("tr-TR")} p
+                            </span>
+                          </div>
+
+                          {/* Progress bar */}
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-bold text-slate-600">
+                              <span>
+                                Aşama:{" "}
+                                {m.latestWeek > 0
+                                  ? `${m.latestWeek}. Hafta (${m.weeksDone}/37)`
+                                  : "Başlangıç"}
+                              </span>
+                              <span>%{m.progressPct}</span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all"
+                                style={{
+                                  width: `${Math.max(4, m.progressPct)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                            <span>Görev: {m.totalTasks}</span>
+                            <span>
+                              Ort. Hız:{" "}
+                              <strong className="text-slate-700">
+                                {m.avgSec > 0 ? `${m.avgSec} sn` : "—"}
+                              </strong>
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Teacher Weekly Rankings View */}
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">

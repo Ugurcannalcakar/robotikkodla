@@ -140,7 +140,15 @@ export default function HomePage() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-white to-white py-16 sm:py-24">
+      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/80 via-white to-white py-12 sm:py-16">
+        {/* Subtle Tech Dot Grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-35"
+          style={{
+            backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
         {/* Decorative background glows */}
         <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-orange-200/40 via-rose-200/40 to-indigo-200/40 blur-3xl" />
         <div className="pointer-events-none absolute -left-20 top-24 h-56 w-56 rounded-full bg-amber-200/30 blur-3xl" />
@@ -228,6 +236,63 @@ export default function HomePage() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Interactive Live Showcase Strip */}
+          <div className="mx-auto mt-10 grid max-w-5xl grid-cols-1 gap-4 text-left sm:grid-cols-3">
+            <Link
+              href="/okul-oncesi"
+              className="group rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                  🎬 Video &amp; Oyun
+                </span>
+                <span className="text-xl">🤖⭐</span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-amber-700">
+                Sesli &amp; Animasyonlu Dersler
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                Okuma-yazma bilmeyen minikler için sesli yönlendirme, 2x döngüler ve renkli labirentler.
+              </p>
+            </Link>
+
+            <Link
+              href="/ortaokul"
+              className="group rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-indigo-50 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                  ⚡ Canlı Sensör Labı
+                </span>
+                <span className="text-xl">💡📡</span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-sky-700">
+                Arduino, Devre &amp; Sensörler
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                Sokak lambası, akıllı bariyer ve Ohm kanununu kurulumsuz tarayıcı simülasyonuyla dene.
+              </p>
+            </Link>
+
+            <Link
+              href="/lise"
+              className="group rounded-3xl border border-slate-800 bg-slate-900 p-5 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                  🧠 AI &amp; Siber CTF
+                </span>
+                <span className="font-mono text-xs text-emerald-400">O(n) ✓</span>
+              </div>
+              <h3 className="text-sm font-extrabold text-white group-hover:text-violet-300">
+                Python, Yapay Zekâ &amp; Liderlik
+              </h3>
+              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                Yapay nöron (Perceptron), siber güvenlik senaryoları ve haftalık hız sıralaması.
+              </p>
+            </Link>
           </div>
         </div>
       </section>
