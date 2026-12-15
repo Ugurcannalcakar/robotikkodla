@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 
 const COOKIE_NAME = "rk_admin_session";
 const STORE_PATH = path.join(os.tmpdir(), "rk_analytics_v1.json");
+const REDIS_KEY = "rk_analytics_v1";
 
 interface DailyBucket {
   views: number;
@@ -40,8 +41,48 @@ function getEmptyStore(): AnalyticsStore {
   };
 }
 
-function readStore(): AnalyticsStore {
-  if (memoryStore) return memoryStore;
+function getUpstashConfig(): { url: string; token: string } | null {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+    process.env.KV_REST_API_URL?.trim();
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+    process.env.KV_REST_API_TOKEN?.trim();
+  if (url && token) return { url, token };
+  return null;
+}
+
+async function readStore(): Promise<{ store: AnalyticsStore; persistent: boolean }> {
+  const upstash = getUpstashConfig();
+  if (upstash) {
+    try {
+      const res = await fetch(`${upstash.url}/get/${REDIS_KEY}`, {
+        headers: { Authorization: `Bearer ${upstash.token}` },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { result?: string | null };
+        if (json.result) {
+          const parsed = JSON.parse(json.result) as Partial<AnalyticsStore>;
+          return {
+            persistent: true,
+            store: {
+              totalViews: parsed.totalViews ?? 0,
+              allIps: Array.isArray(parsed.allIps) ? parsed.allIps : [],
+              daily: parsed.daily ?? {},
+              pages: parsed.pages ?? {},
+              recent: Array.isArray(parsed.recent) ? parsed.recent : [],
+            },
+          };
+        }
+        return { persistent: true, store: getEmptyStore() };
+      }
+    } catch {
+      // fall through to local fallback
+    }
+  }
+
+  if (memoryStore) return { persistent: false, store: memoryStore };
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, "utf8");
@@ -53,17 +94,33 @@ function readStore(): AnalyticsStore {
         pages: parsed.pages ?? {},
         recent: Array.isArray(parsed.recent) ? parsed.recent : [],
       };
-      return memoryStore;
+      return { persistent: false, store: memoryStore };
     }
   } catch {
     // ignore fs errors
   }
   memoryStore = getEmptyStore();
-  return memoryStore;
+  return { persistent: false, store: memoryStore };
 }
 
-function writeStore(store: AnalyticsStore) {
+async function writeStore(store: AnalyticsStore) {
   memoryStore = store;
+  const upstash = getUpstashConfig();
+  if (upstash) {
+    try {
+      await fetch(`${upstash.url}/set/${REDIS_KEY}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${upstash.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(JSON.stringify(store)),
+        cache: "no-store",
+      });
+    } catch {
+      // ignore redis write errors
+    }
+  }
   try {
     fs.writeFileSync(STORE_PATH, JSON.stringify(store), "utf8");
   } catch {
@@ -97,7 +154,6 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as { path?: string };
     const visitPath = typeof body.path === "string" && body.path ? body.path : "/";
 
-    // Skip tracking private admin panel hits
     if (visitPath.startsWith("/rk-panel")) {
       return NextResponse.json({ ok: true, skipped: true });
     }
@@ -107,7 +163,7 @@ export async function POST(req: Request) {
     const device = /mobile|android|iphone|ipad/i.test(ua) ? "Mobil" : "Masaüstü";
     const today = new Date().toISOString().slice(0, 10);
 
-    const store = readStore();
+    const { store } = await readStore();
     store.totalViews += 1;
 
     if (!store.allIps.includes(ip)) {
@@ -122,7 +178,6 @@ export async function POST(req: Request) {
       store.daily[today].ips.push(ip);
     }
 
-    // Keep last 30 days
     const dayKeys = Object.keys(store.daily).sort();
     if (dayKeys.length > 30) {
       for (const oldKey of dayKeys.slice(0, dayKeys.length - 30)) {
@@ -145,7 +200,7 @@ export async function POST(req: Request) {
       ...store.recent.slice(0, 24),
     ];
 
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
@@ -159,17 +214,16 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const store = readStore();
+  const { store, persistent } = await readStore();
   const today = new Date().toISOString().slice(0, 10);
   const todayBucket = store.daily[today] ?? { views: 0, ips: [] };
 
-  // Build last 7 days array
   const last7Days: { date: string; views: number; uniqueIps: number }[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
     const b = store.daily[d];
     last7Days.push({
-      date: d.slice(5), // MM-DD
+      date: d.slice(5),
       views: b?.views ?? 0,
       uniqueIps: b?.ips.length ?? 0,
     });
@@ -180,13 +234,17 @@ export async function GET() {
     .slice(0, 8)
     .map(([page, count]) => ({ page, count }));
 
-  return NextResponse.json({
-    totalViews: store.totalViews,
-    totalUniqueIps: store.allIps.length,
-    todayViews: todayBucket.views,
-    todayUniqueIps: todayBucket.ips.length,
-    last7Days,
-    topPages,
-    recentVisitors: store.recent,
-  });
+  return NextResponse.json(
+    {
+      persistent,
+      totalViews: store.totalViews,
+      totalUniqueIps: store.allIps.length,
+      todayViews: todayBucket.views,
+      todayUniqueIps: todayBucket.ips.length,
+      last7Days,
+      topPages,
+      recentVisitors: store.recent,
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

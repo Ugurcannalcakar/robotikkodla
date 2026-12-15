@@ -39,6 +39,7 @@ import {
 } from "@/lib/platformStore";
 
 interface AnalyticsData {
+  persistent?: boolean;
   totalViews: number;
   totalUniqueIps: number;
   todayViews: number;
@@ -471,6 +472,13 @@ export default function PrivateAdminPage() {
                 Yenile
               </button>
             </div>
+
+            {/* Persistence Notice */}
+            {analytics && !analytics.persistent && (
+              <div className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-xs text-amber-200 leading-relaxed">
+                <strong>Neden 0 Gösterebilir?</strong> Vercel sunucuları geçici (stateless) çalıştığı için farklı ziyaretçiler farklı sunucu örneklerine düşebilir ve geçici bellek sıfırlanır. Kalıcı ve %100 doğru IP/ziyaretçi sayımı için Vercel&apos;den ücretsiz <strong>Upstash Redis</strong> bağlayıp <code>UPSTASH_REDIS_REST_URL</code> ve <code>UPSTASH_REDIS_REST_TOKEN</code> eklemeniz yeterlidir (sistem otomatik tanır).
+              </div>
+            )}
 
             {/* Stat Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
