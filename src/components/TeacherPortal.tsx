@@ -422,30 +422,59 @@ export function TeacherPortal() {
             const myWeeks = data.weeklyScores
               .filter((w) => w.studentId === currentStudent.id)
               .sort((a, b) => a.week - b.week);
-            if (myWeeks.length === 0) return null;
+            const myTotalPoints = myWeeks.reduce((acc, s) => acc + s.points, 0);
+            const myProgressPct = Math.min(100, Math.round((myWeeks.length / 37) * 100));
+            const myAvgSec =
+              myWeeks.length > 0
+                ? Math.round(myWeeks.reduce((acc, s) => acc + s.totalTimeMs, 0) / myWeeks.length / 1000)
+                : 0;
             return (
-              <div className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-2">
-                <h3 className="text-sm font-extrabold text-slate-900">Haftalık Derecelerim</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {myWeeks.map((mw) => {
-                    const ranked = data.weeklyScores
-                      .filter((s) => s.week === mw.week)
-                      .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
-                    const rank = ranked.findIndex((s) => s.studentId === currentStudent.id) + 1;
-                    return (
-                      <div key={mw.week} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                        <span className="font-bold text-slate-800">{mw.week}. Hafta • {mw.completedCount} görev</span>
-                        <span className="font-extrabold text-indigo-700">
-                          {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`} • {mw.points.toLocaleString("tr-TR")} p
-                        </span>
-                      </div>
-                    );
-                  })}
+              <div className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-indigo-50 px-2 py-2">
+                    <div className="text-[11px] font-bold text-indigo-700">İlerleme</div>
+                    <div className="text-base font-extrabold text-indigo-950">%{myProgressPct}</div>
+                  </div>
+                  <div className="rounded-xl bg-amber-50 px-2 py-2">
+                    <div className="text-[11px] font-bold text-amber-700">Toplam Puan</div>
+                    <div className="text-base font-extrabold text-amber-950">{myTotalPoints.toLocaleString("tr-TR")}</div>
+                  </div>
+                  <div className="rounded-xl bg-emerald-50 px-2 py-2">
+                    <div className="text-[11px] font-bold text-emerald-700">Ort. Hız</div>
+                    <div className="text-base font-extrabold text-emerald-950">{myWeeks.length > 0 ? `${myAvgSec} sn` : "—"}</div>
+                  </div>
                 </div>
+                {myWeeks.length > 0 && (
+                  <>
+                    <h3 className="text-sm font-extrabold text-slate-900">Haftalık Derecelerim</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {myWeeks.map((mw) => {
+                        const ranked = data.weeklyScores
+                          .filter((s) => s.week === mw.week)
+                          .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
+                        const rank = ranked.findIndex((s) => s.studentId === currentStudent.id) + 1;
+                        return (
+                          <div key={mw.week} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                            <span className="font-bold text-slate-800">{mw.week}. Hafta • {mw.completedCount} görev</span>
+                            <span className="font-extrabold text-indigo-700">
+                              {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`} • {mw.points.toLocaleString("tr-TR")} p
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             );
           })()}
           <div className="flex flex-wrap gap-3">
+            <Link
+              href="/profil"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"
+            >
+              Detaylı Gelişim Panelim &amp; PDF Rapor <ArrowRight className="h-4 w-4" />
+            </Link>
             <Link
               href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : currentStudent.level === "Ortaokul" ? "ortaokul" : "ilkokul"}`}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700"
