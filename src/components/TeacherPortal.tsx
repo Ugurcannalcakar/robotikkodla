@@ -35,10 +35,12 @@ export function TeacherPortal() {
   const [tName, setTName] = useState("");
   const [tSchool, setTSchool] = useState("");
   const [tEmail, setTEmail] = useState("ayse@okul.edu.tr");
+  const [tPhone, setTPhone] = useState("");
   const [tPass, setTPass] = useState("demo");
 
   // Add student form
   const [sName, setSName] = useState("");
+  const [sSchool, setSSchool] = useState("");
   const [sClass, setSClass] = useState("3-A");
   const [sLevel, setSLevel] = useState<StudentAccount["level"]>("İlkokul");
   const [sUser, setSUser] = useState("");
@@ -49,6 +51,7 @@ export function TeacherPortal() {
   const [slUser, setSlUser] = useState("elif.demir");
   const [slPass, setSlPass] = useState("1234");
   const [srName, setSrName] = useState("");
+  const [srSchool, setSrSchool] = useState("");
   const [srClass, setSrClass] = useState("3-A");
   const [srLevel, setSrLevel] = useState<StudentAccount["level"]>("İlkokul");
   const [srUser, setSrUser] = useState("");
@@ -118,8 +121,8 @@ export function TeacherPortal() {
 
   const handleTeacherRegister = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tName.trim() || !tEmail.trim() || !tPass.trim()) {
-      setMsg("Lütfen tüm alanları doldurun.");
+    if (!tName.trim() || !tEmail.trim() || !tPhone.trim() || !tPass.trim()) {
+      setMsg("Lütfen ad soyad, e-posta, telefon ve şifre alanlarını doldurun.");
       return;
     }
     if (data.teachers.some((t) => t.email.toLowerCase() === tEmail.trim().toLowerCase())) {
@@ -131,6 +134,7 @@ export function TeacherPortal() {
       name: tName.trim(),
       school: tSchool.trim() || "Bağımsız Öğretmen",
       email: tEmail.trim().toLowerCase(),
+      phone: tPhone.trim(),
       password: tPass,
       credits: 50,
       createdAt: new Date().toISOString().slice(0, 10),
@@ -155,6 +159,7 @@ export function TeacherPortal() {
       id: `s-${Date.now()}`,
       teacherId: currentTeacher.id,
       name: sName.trim(),
+      school: sSchool.trim() || currentTeacher.school,
       className: sClass.trim() || "1-A",
       username: autoUser,
       password: sPass.trim() || "1234",
@@ -164,6 +169,7 @@ export function TeacherPortal() {
     };
     persist({ ...data, students: [...data.students, newS] });
     setSName("");
+    setSSchool("");
     setSUser("");
     setSPass("1234");
   };
@@ -202,6 +208,7 @@ export function TeacherPortal() {
       id: `s-${Date.now()}`,
       teacherId: "self",
       name: srName.trim(),
+      school: srSchool.trim() || "Bağımsız",
       className: srClass.trim() || "Bağımsız",
       username: cleanUser,
       password: srPass.trim(),
@@ -276,10 +283,11 @@ export function TeacherPortal() {
             </form>
           ) : (
             <form onSubmit={handleTeacherRegister} className="space-y-3">
-              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="email" value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="tel" value={tPhone} onChange={(e) => setTPhone(e.target.value)} placeholder="Telefon Numarası (05xx...) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
                 Ücretsiz Kayıt Ol ve Başla
               </button>
@@ -325,6 +333,7 @@ export function TeacherPortal() {
             <>
               <p className="text-xs text-slate-500">Hemen ücretsiz kayıt ol ve Haftanın En İyileri tablosuna gir!</p>
               <input value={srName} onChange={(e) => setSrName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <input value={srSchool} onChange={(e) => setSrSchool(e.target.value)} placeholder="Okul Adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <div className="grid grid-cols-2 gap-2">
                 <input value={srClass} onChange={(e) => setSrClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
                 <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 text-sm">
@@ -420,8 +429,9 @@ export function TeacherPortal() {
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <UserPlus className="h-4 w-4 text-indigo-600" /> Sınıfa Yeni Öğrenci Ekle
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
               <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad" required className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <input value={sSchool} onChange={(e) => setSSchool(e.target.value)} placeholder="Okul Adı (boş=kurum)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
               <input value={sClass} onChange={(e) => setSClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
               <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs">
                 <option>Okul Öncesi</option>

@@ -1,24 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  Activity,
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Globe,
   GraduationCap,
+  Layout,
   Lock,
   LogOut,
+  Palette,
   Plus,
+  RefreshCw,
   Search,
+  Settings,
   ShieldCheck,
   Trash2,
+  Upload,
   UserPlus,
   Users,
 } from "lucide-react";
 import {
+  DEFAULT_SITE_SETTINGS,
   PlatformData,
+  PrimaryThemeColor,
+  SiteSettings,
   StudentAccount,
   TeacherAccount,
   loadPlatformData,
+  loadSiteSettings,
   savePlatformData,
+  saveSiteSettings,
 } from "@/lib/platformStore";
+
+interface AnalyticsData {
+  totalViews: number;
+  totalUniqueIps: number;
+  todayViews: number;
+  todayUniqueIps: number;
+  last7Days: { date: string; views: number; uniqueIps: number }[];
+  topPages: { page: string; count: number }[];
+  recentVisitors: { time: string; ip: string; path: string; device: string }[];
+}
+
+type AdminSection =
+  | "analytics"
+  | "users"
+  | "appearance"
+  | "footer"
+  | "seo"
+  | "curriculum";
+
+const THEME_COLORS: { id: PrimaryThemeColor; label: string; swatch: string }[] = [
+  { id: "indigo", label: "İndigo", swatch: "bg-indigo-600" },
+  { id: "violet", label: "Mor", swatch: "bg-violet-600" },
+  { id: "sky", label: "Gökyüzü", swatch: "bg-sky-600" },
+  { id: "emerald", label: "Zümrüt", swatch: "bg-emerald-600" },
+  { id: "amber", label: "Kehribar", swatch: "bg-amber-500" },
+  { id: "rose", label: "Gül", swatch: "bg-rose-600" },
+];
 
 export default function PrivateAdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -28,6 +73,7 @@ export default function PrivateAdminPage() {
   const [authError, setAuthError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [section, setSection] = useState<AdminSection>("analytics");
   const [data, setData] = useState<PlatformData>({
     teachers: [],
     students: [],
@@ -35,22 +81,57 @@ export default function PrivateAdminPage() {
     weekAccess: { lockEnabled: false, maxUnlockedWeek: 37 },
     weeklyScores: [],
   });
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(
+    DEFAULT_SITE_SETTINGS
+  );
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<"teachers" | "students">("teachers");
+  const [userTab, setUserTab] = useState<"teachers" | "students">("teachers");
 
   // Teacher form
   const [tName, setTName] = useState("");
   const [tSchool, setTSchool] = useState("");
   const [tEmail, setTEmail] = useState("");
+  const [tPhone, setTPhone] = useState("");
   const [tPassword, setTPassword] = useState("");
 
   // Student form
   const [sName, setSName] = useState("");
+  const [sSchool, setSSchool] = useState("");
   const [sClass, setSClass] = useState("");
   const [sUsername, setSUsername] = useState("");
   const [sPassword, setSPassword] = useState("");
   const [sLevel, setSLevel] = useState<StudentAccount["level"]>("Okul Öncesi");
   const [sTeacherId, setSTeacherId] = useState("");
+
+  const fetchAnalytics = useCallback(async () => {
+    setLoadingAnalytics(true);
+    try {
+      const r = await fetch("/api/rk-analytics");
+      if (r.ok) {
+        const json = (await r.json()) as AnalyticsData;
+        setAnalytics(json);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, []);
+
+  const hydrateClientStores = useCallback(() => {
+    const loaded = loadPlatformData();
+    setData(loaded);
+    if (loaded.teachers.length > 0) {
+      setSTeacherId(loaded.teachers[0].id);
+    }
+    setSiteSettings(loadSiteSettings());
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
   useEffect(() => {
     fetch("/api/rk-auth")
@@ -59,16 +140,12 @@ export default function PrivateAdminPage() {
         setConfigured(res.configured !== false);
         setAuthenticated(Boolean(res.authenticated));
         if (res.authenticated) {
-          const loaded = loadPlatformData();
-          setData(loaded);
-          if (loaded.teachers.length > 0) {
-            setSTeacherId(loaded.teachers[0].id);
-          }
+          hydrateClientStores();
         }
       })
       .catch(() => setAuthenticated(false))
       .finally(() => setAuthChecked(true));
-  }, []);
+  }, [hydrateClientStores]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -92,11 +169,7 @@ export default function PrivateAdminPage() {
       }
       setAuthenticated(true);
       setPassword("");
-      const loaded = loadPlatformData();
-      setData(loaded);
-      if (loaded.teachers.length > 0) {
-        setSTeacherId(loaded.teachers[0].id);
-      }
+      hydrateClientStores();
     } catch {
       setAuthError("Bağlantı hatası oluştu.");
     } finally {
@@ -115,6 +188,28 @@ export default function PrivateAdminPage() {
     savePlatformData(next);
   }
 
+  function persistSiteSettings(next: SiteSettings, msg = "Site ayarları kaydedildi ve anında uygulandı!") {
+    setSiteSettings(next);
+    saveSiteSettings(next);
+    setSaveNotice(msg);
+    setTimeout(() => setSaveNotice(null), 2600);
+  }
+
+  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        persistSiteSettings(
+          { ...siteSettings, customLogoUrl: reader.result },
+          "Yeni logo yüklendi!"
+        );
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   function handleAddTeacher(e: React.FormEvent) {
     e.preventDefault();
     if (!tName.trim() || !tEmail.trim() || !tPassword.trim()) return;
@@ -122,528 +217,1166 @@ export default function PrivateAdminPage() {
       id: `t-${Date.now()}`,
       name: tName.trim(),
       school: tSchool.trim() || "Belirtilmedi",
-      email: tEmail.trim(),
+      email: tEmail.trim().toLowerCase(),
+      phone: tPhone.trim(),
       password: tPassword.trim(),
       credits: 0,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    const next = { ...data, teachers: [newTeacher, ...data.teachers] };
-    updateStore(next);
-    if (!sTeacherId) setSTeacherId(newTeacher.id);
+    updateStore({ ...data, teachers: [newTeacher, ...data.teachers] });
     setTName("");
     setTSchool("");
     setTEmail("");
+    setTPhone("");
     setTPassword("");
   }
 
   function handleDeleteTeacher(id: string) {
-    if (!window.confirm("Bu öğretmeni silmek istediğinize emin misiniz?")) return;
-    const next: PlatformData = {
+    updateStore({
       ...data,
       teachers: data.teachers.filter((t) => t.id !== id),
-    };
-    updateStore(next);
+      students: data.students.filter((s) => s.teacherId !== id),
+    });
   }
 
   function handleAddStudent(e: React.FormEvent) {
     e.preventDefault();
     if (!sName.trim() || !sUsername.trim() || !sPassword.trim()) return;
+    const teacherObj = data.teachers.find((t) => t.id === sTeacherId);
     const newStudent: StudentAccount = {
       id: `s-${Date.now()}`,
-      teacherId: sTeacherId || data.teachers[0]?.id || "t-demo",
+      teacherId: sTeacherId || data.teachers[0]?.id || "t-1",
       name: sName.trim(),
-      className: sClass.trim() || "Genel",
+      school: sSchool.trim() || teacherObj?.school || "Bağımsız",
+      className: sClass.trim() || "1-A",
       username: sUsername.trim().toLowerCase(),
       password: sPassword.trim(),
       level: sLevel,
       stars: 0,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    const next = { ...data, students: [newStudent, ...data.students] };
-    updateStore(next);
+    updateStore({ ...data, students: [newStudent, ...data.students] });
     setSName("");
+    setSSchool("");
     setSClass("");
     setSUsername("");
     setSPassword("");
   }
 
   function handleDeleteStudent(id: string) {
-    if (!window.confirm("Bu öğrenciyi silmek istediğinize emin misiniz?")) return;
-    const next: PlatformData = {
+    updateStore({
       ...data,
       students: data.students.filter((s) => s.id !== id),
-    };
-    updateStore(next);
+    });
   }
+
+  function exportAllJson() {
+    const payload = JSON.stringify(
+      { exportedAt: new Date().toISOString(), platformData: data, siteSettings },
+      null,
+      2
+    );
+    const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `robotikkodla-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function importAllJson(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as {
+          platformData?: PlatformData;
+          siteSettings?: SiteSettings;
+        };
+        if (parsed.platformData) updateStore(parsed.platformData);
+        if (parsed.siteSettings)
+          persistSiteSettings(parsed.siteSettings, "Yedekten başarıyla geri yüklendi!");
+      } catch {
+        setSaveNotice("Geçersiz yedek dosyası.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  const filteredTeachers = data.teachers.filter((t) =>
+    `${t.name} ${t.school} ${t.email} ${t.phone ?? ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
+
+  const filteredStudents = data.students.filter((s) =>
+    `${s.name} ${s.school ?? ""} ${s.className} ${s.username} ${s.level}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
   if (!authChecked) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-md items-center justify-center px-4">
-        <p className="text-sm font-medium text-slate-500">Doğrulanıyor...</p>
+      <div className="min-h-[70vh] flex items-center justify-center bg-slate-950 text-slate-300 text-sm">
+        Oturum doğrulanıyor...
       </div>
     );
   }
 
   if (!authenticated) {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12">
-        <div className="w-full rounded-3xl border border-slate-200 bg-white p-7 shadow-lg">
-          <div className="mb-5 flex flex-col items-center text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
-              <Lock className="h-6 w-6" />
+      <div className="min-h-[80vh] flex items-center justify-center bg-slate-950 px-4">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-7 shadow-2xl space-y-5"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-400">
+              <Lock className="h-5 w-5" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900">Özel Yönetim Girişi</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Bu sayfa yalnızca site yöneticisine açıktır.
-            </p>
+            <div>
+              <h1 className="text-lg font-extrabold text-white">Yönetici Girişi</h1>
+              <p className="text-xs text-slate-400">Yetkisiz erişime kapalı özel alan</p>
+            </div>
           </div>
 
           {!configured && (
-            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              <strong>Kurulum gerekli:</strong> Vercel panelinde{" "}
-              <code>Settings → Environment Variables</code> bölümüne{" "}
-              <code>ADMIN_PASSWORD</code> ekleyip yeniden deploy edin.
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 leading-relaxed">
+              <strong>Kurulum Gerekli:</strong> Sunucuda{" "}
+              <code>ADMIN_PASSWORD</code> ortam değişkeni tanımlanmamış.
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Yönetici Şifresi
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Şifrenizi girin"
-                autoComplete="current-password"
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                required
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              Yönetici Şifresi
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              required
+              autoFocus
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
 
-            {authError && (
-              <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-                {authError}
-              </p>
-            )}
+          {authError && (
+            <p className="rounded-xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-300">
+              {authError}
+            </p>
+          )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
-            >
-              {submitting ? "Giriş yapılıyor..." : "Giriş Yap"}
-            </button>
-          </form>
-        </div>
+          <button
+            type="submit"
+            disabled={submitting || !configured}
+            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
+          >
+            {submitting ? "Doğrulanıyor..." : "Giriş Yap"}
+          </button>
+        </form>
       </div>
     );
   }
 
-  const q = search.trim().toLowerCase();
-  const filteredTeachers = data.teachers.filter(
-    (t) =>
-      !q ||
-      t.name.toLowerCase().includes(q) ||
-      t.email.toLowerCase().includes(q) ||
-      t.school.toLowerCase().includes(q)
-  );
-  const filteredStudents = data.students.filter(
-    (s) =>
-      !q ||
-      s.name.toLowerCase().includes(q) ||
-      s.username.toLowerCase().includes(q) ||
-      s.className.toLowerCase().includes(q)
+  const maxDayViews = Math.max(
+    1,
+    ...(analytics?.last7Days.map((d) => d.views) ?? [1])
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-3 py-8 sm:px-6 sm:py-10">
-      {/* Header */}
-      <div className="flex flex-col gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-            <ShieldCheck className="h-4 w-4" />
-            Güvenli Yönetici Paneli
+    <div className="min-h-screen bg-slate-950 text-slate-100 pb-16">
+      <div className="mx-auto max-w-7xl px-4 py-7 space-y-6">
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600/25 border border-indigo-500/40 text-indigo-400">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-white">
+                robotikkodla.com • Profesyonel Yönetim Merkezi
+              </h1>
+              <p className="text-xs text-slate-400">
+                Canlı ziyaretçi &amp; IP analizi, kullanıcı yönetimi, marka/logo, footer ve SEO kontrolü
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold sm:text-3xl">
-            robotikkodla.com Kontrol Merkezi
-          </h1>
-          <p className="mt-1 text-sm text-slate-300">
-            Öğretmen ve öğrenci ekleyin, silin veya arayın. (Veriler Supabase bağlanana kadar tarayıcı yerel belleğinde saklanır.)
-          </p>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
-        >
-          <LogOut className="h-4 w-4" />
-          Çıkış Yap
-        </button>
-      </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500">Kayıtlı Öğretmen</p>
-          <p className="mt-1 flex items-center gap-2 text-3xl font-extrabold text-slate-900">
-            <GraduationCap className="h-6 w-6 text-indigo-600" /> {data.teachers.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500">Kayıtlı Öğrenci</p>
-          <p className="mt-1 flex items-center gap-2 text-3xl font-extrabold text-slate-900">
-            <Users className="h-6 w-6 text-emerald-600" /> {data.students.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500">Aktif Oyun / Görev</p>
-          <p className="mt-1 text-3xl font-extrabold text-indigo-600">525</p>
-        </div>
-      </div>
-
-      {/* Yaz Okulu Kontrolü */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-sm font-extrabold text-slate-900">
-            ☀️ Yaz Okulu Modülü (İsteğe Bağlı)
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Aktif edildiğinde <code>/haftalik-plan</code> sayfasında <strong>Yaz Okulu (3–8 Hafta)</strong> seçeneği görünür ve öğretmenler kendi hafta sayısını seçebilir.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={data.summerSchool.defaultWeeks}
-            onChange={(e) =>
-              updateStore({
-                ...data,
-                summerSchool: {
-                  ...data.summerSchool,
-                  defaultWeeks: Number(e.target.value),
-                },
-              })
-            }
-            className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
-          >
-            {[3, 4, 5, 6, 7, 8].map((w) => (
-              <option key={w} value={w}>
-                Varsayılan: {w} Hafta
-              </option>
-            ))}
-          </select>
           <button
-            type="button"
-            onClick={() =>
-              updateStore({
-                ...data,
-                summerSchool: {
-                  ...data.summerSchool,
-                  enabled: !data.summerSchool.enabled,
-                },
-              })
-            }
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-sm transition ${
-              data.summerSchool.enabled
-                ? "bg-emerald-600 hover:bg-emerald-700"
-                : "bg-slate-700 hover:bg-slate-800"
-            }`}
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-rose-600 hover:border-rose-500 hover:text-white transition"
           >
-            {data.summerSchool.enabled ? "Aktif (Kapat)" : "Pasif (Aktif Et)"}
-          </button>
-        </div>
-      </div>
-
-      {/* Hafta Erişim Kilidi */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-sm font-extrabold text-slate-900">
-            🔒 Hafta Erişim Kilidi (İsteğe Bağlı)
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Aktif edildiğinde öğrenciler yalnızca seçtiğiniz haftaya kadar olan görevleri çözebilir; sonraki haftalar kilitli görünür.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={data.weekAccess.maxUnlockedWeek}
-            onChange={(e) =>
-              updateStore({
-                ...data,
-                weekAccess: {
-                  ...data.weekAccess,
-                  maxUnlockedWeek: Number(e.target.value),
-                },
-              })
-            }
-            className="rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
-          >
-            {Array.from({ length: 37 }, (_, i) => i + 1).map((w) => (
-              <option key={w} value={w}>
-                Açık: 1 – {w}. Hafta
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() =>
-              updateStore({
-                ...data,
-                weekAccess: {
-                  ...data.weekAccess,
-                  lockEnabled: !data.weekAccess.lockEnabled,
-                },
-              })
-            }
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold text-white shadow-sm transition ${
-              data.weekAccess.lockEnabled
-                ? "bg-indigo-600 hover:bg-indigo-700"
-                : "bg-slate-700 hover:bg-slate-800"
-            }`}
-          >
-            {data.weekAccess.lockEnabled ? "Kilit Aktif (Kapat)" : "Tüm Haftalar Açık"}
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs + Search */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-          <button
-            onClick={() => setActiveTab("teachers")}
-            className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
-              activeTab === "teachers"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Öğretmenler ({data.teachers.length})
-          </button>
-          <button
-            onClick={() => setActiveTab("students")}
-            className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
-              activeTab === "students"
-                ? "bg-emerald-600 text-white"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Öğrenciler ({data.students.length})
+            <LogOut className="h-4 w-4" />
+            Güvenli Çıkış
           </button>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="İsim, okul veya kullanıcı adı ara..."
-            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-      </div>
+        {/* Save Toast */}
+        {saveNotice && (
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-950/50 px-4 py-3 text-xs font-extrabold text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <span>{saveNotice}</span>
+          </div>
+        )}
 
-      {activeTab === "teachers" ? (
-        <div className="space-y-6">
-          {/* Add Teacher Form */}
-          <form
-            onSubmit={handleAddTeacher}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900">
-              <UserPlus className="h-4 w-4 text-indigo-600" />
-              Yeni Öğretmen Ekle
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <input
-                value={tName}
-                onChange={(e) => setTName(e.target.value)}
-                placeholder="Ad Soyad *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                value={tSchool}
-                onChange={(e) => setTSchool(e.target.value)}
-                placeholder="Okul / Kurum"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                type="email"
-                value={tEmail}
-                onChange={(e) => setTEmail(e.target.value)}
-                placeholder="E-posta *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                type="text"
-                value={tPassword}
-                onChange={(e) => setTPassword(e.target.value)}
-                placeholder="Şifre *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
+        {/* Section Tabs */}
+        <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-2">
+          {[
+            { id: "analytics", label: "Ziyaretçi & IP Analizi", icon: BarChart3 },
+            { id: "users", label: "Kullanıcılar (Öğretmen/Öğrenci)", icon: Users },
+            { id: "appearance", label: "Görünüm, Renk & Logo", icon: Palette },
+            { id: "footer", label: "Footer & İletişim", icon: Layout },
+            { id: "seo", label: "SEO & Google Ayarları", icon: Globe },
+            { id: "curriculum", label: "Müfredat & Yedek", icon: Settings },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = section === tab.id;
+            return (
               <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700"
+                key={tab.id}
+                onClick={() => setSection(tab.id as AdminSection)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                  active
+                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
+                    : "bg-slate-950/60 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
+                }`}
               >
-                <Plus className="h-4 w-4" />
-                Ekle
+                <Icon className="h-4 w-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* SECTION 1: ANALYTICS & IP TRACKING */}
+        {section === "analytics" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                <Activity className="h-4 w-4 text-emerald-400" />
+                Canlı Trafik, Günlük Giriş &amp; Farklı IP İstatistikleri
+              </h2>
+              <button
+                onClick={fetchAnalytics}
+                disabled={loadingAnalytics}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingAnalytics ? "animate-spin" : ""}`} />
+                Yenile
               </button>
             </div>
-          </form>
 
-          {/* Teachers Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Öğretmen</th>
-                    <th className="px-5 py-3">Okul / Kurum</th>
-                    <th className="px-5 py-3">E-posta</th>
-                    <th className="px-5 py-3">Kayıt Tarihi</th>
-                    <th className="px-5 py-3 text-right">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {filteredTeachers.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
-                        Öğretmen bulunamadı.
-                      </td>
-                    </tr>
+            {/* Stat Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="text-xs text-slate-400">Bugünkü Giriş (Sayfa)</div>
+                <div className="mt-1 text-2xl font-extrabold text-white">
+                  {analytics?.todayViews ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="text-xs text-slate-400">Bugünkü Farklı IP</div>
+                <div className="mt-1 text-2xl font-extrabold text-emerald-400">
+                  {analytics?.todayUniqueIps ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="text-xs text-slate-400">Toplam Görüntülenme</div>
+                <div className="mt-1 text-2xl font-extrabold text-sky-400">
+                  {analytics?.totalViews ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="text-xs text-slate-400">Toplam Benzersiz IP</div>
+                <div className="mt-1 text-2xl font-extrabold text-violet-400">
+                  {analytics?.totalUniqueIps ?? 0}
+                </div>
+              </div>
+            </div>
+
+            {/* 7-Day Bar Chart + Top Pages */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+                <div className="text-xs font-extrabold text-white">
+                  Son 7 Günlük Giriş &amp; Farklı IP Dağılımı
+                </div>
+                <div className="flex items-end justify-between gap-2 h-40 pt-4">
+                  {(analytics?.last7Days ?? []).map((day) => {
+                    const hPct = Math.max(
+                      6,
+                      Math.round((day.views / maxDayViews) * 100)
+                    );
+                    return (
+                      <div
+                        key={day.date}
+                        className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
+                      >
+                        <div className="text-[10px] font-bold text-slate-300">
+                          {day.views} <span className="text-emerald-400">({day.uniqueIps} IP)</span>
+                        </div>
+                        <div
+                          className="w-full max-w-[42px] rounded-t-lg bg-gradient-to-t from-indigo-600 to-sky-400 transition-all"
+                          style={{ height: `${hPct}%` }}
+                        />
+                        <div className="text-[10px] text-slate-400 font-mono">
+                          {day.date}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+                <div className="text-xs font-extrabold text-white">
+                  En Çok Ziyaret Edilen Sayfalar
+                </div>
+                <div className="space-y-2">
+                  {(analytics?.topPages ?? []).length === 0 ? (
+                    <div className="text-xs text-slate-500">
+                      Henüz sayfa ziyareti kaydedilmedi.
+                    </div>
                   ) : (
-                    filteredTeachers.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-50">
-                        <td className="px-5 py-3 font-bold text-slate-900">{t.name}</td>
-                        <td className="px-5 py-3 text-slate-600">{t.school}</td>
-                        <td className="px-5 py-3 text-slate-600">{t.email}</td>
-                        <td className="px-5 py-3 text-slate-500">{t.createdAt}</td>
-                        <td className="px-5 py-3 text-right">
-                          <button
-                            onClick={() => handleDeleteTeacher(t.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Sil
-                          </button>
-                        </td>
-                      </tr>
+                    analytics?.topPages.map((p) => (
+                      <div
+                        key={p.page}
+                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                      >
+                        <span className="font-mono text-slate-200 truncate">
+                          {p.page}
+                        </span>
+                        <span className="font-extrabold text-sky-400">
+                          {p.count}
+                        </span>
+                      </div>
                     ))
                   )}
-                </tbody>
-              </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent IP Logs + Quick Hidden Preview Links */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-8 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+                <div className="text-xs font-extrabold text-white">
+                  Son Ziyaretçi IP &amp; Cihaz Kayıtları
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="text-slate-400 border-b border-slate-800">
+                      <tr>
+                        <th className="py-2 pr-3">Saat</th>
+                        <th className="py-2 pr-3">IP Adresi</th>
+                        <th className="py-2 pr-3">Sayfa</th>
+                        <th className="py-2">Cihaz</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {(analytics?.recentVisitors ?? []).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-4 text-slate-500">
+                            Henüz ziyaret kaydı yok.
+                          </td>
+                        </tr>
+                      ) : (
+                        analytics?.recentVisitors.map((v, idx) => (
+                          <tr key={idx}>
+                            <td className="py-2 pr-3 font-mono text-slate-400">{v.time}</td>
+                            <td className="py-2 pr-3 font-mono text-emerald-300">{v.ip}</td>
+                            <td className="py-2 pr-3 font-mono text-slate-200">{v.path}</td>
+                            <td className="py-2 text-slate-300">{v.device}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+                <div className="text-xs font-extrabold text-white">
+                  Gizli Önizleme &amp; Hızlı Kısayollar
+                </div>
+                <div className="space-y-2 text-xs">
+                  {[
+                    { href: "/rk-ai-studio-z4p9", label: "Yapay Zekâ & MEB Robot Stüdyosu (Gizli)" },
+                    { href: "/rk-lise-arena-x7m2", label: "Lise Arena Önizleme" },
+                    { href: "/rk-ortaokul-lab-v8k3", label: "Ortaokul Lab Önizleme" },
+                    { href: "/ogretmen-paneli", label: "Öğretmen & Öğrenci Girişi" },
+                    { href: "/profil", label: "Öğrenci Profil Sayfası" },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 font-bold text-slate-200 hover:border-indigo-500 transition"
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Add Student Form */}
-          <form
-            onSubmit={handleAddStudent}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900">
-              <UserPlus className="h-4 w-4 text-emerald-600" />
-              Yeni Öğrenci Ekle
+        )}
+
+        {/* SECTION 2: USERS (TEACHERS & STUDENTS) */}
+        {section === "users" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setUserTab("teachers")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    userTab === "teachers"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-900 text-slate-300 border border-slate-800"
+                  }`}
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  Öğretmenler ({data.teachers.length})
+                </button>
+                <button
+                  onClick={() => setUserTab("students")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    userTab === "students"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-slate-900 text-slate-300 border border-slate-800"
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  Öğrenciler ({data.students.length})
+                </button>
+              </div>
+
+              <div className="relative">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="İsim, okul, telefon veya e-posta ara..."
+                  className="rounded-xl border border-slate-700 bg-slate-900 pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 w-72 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {userTab === "teachers" && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleAddTeacher}
+                  className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3"
+                >
+                  <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <UserPlus className="h-4 w-4 text-indigo-400" />
+                    Yeni Öğretmen Ekle (Okul, E-posta &amp; Telefon Dahil)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+                    <input
+                      value={tName}
+                      onChange={(e) => setTName(e.target.value)}
+                      placeholder="Ad Soyad *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={tSchool}
+                      onChange={(e) => setTSchool(e.target.value)}
+                      placeholder="Okul Adı *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      type="email"
+                      value={tEmail}
+                      onChange={(e) => setTEmail(e.target.value)}
+                      placeholder="E-posta *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      type="tel"
+                      value={tPhone}
+                      onChange={(e) => setTPhone(e.target.value)}
+                      placeholder="Telefon (05xx...)"
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={tPassword}
+                      onChange={(e) => setTPassword(e.target.value)}
+                      placeholder="Şifre *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+                    >
+                      <Plus className="h-4 w-4" /> Ekle
+                    </button>
+                  </div>
+                </form>
+
+                <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-800 text-slate-400">
+                      <tr>
+                        <th className="px-4 py-3">Ad Soyad</th>
+                        <th className="px-4 py-3">Okul</th>
+                        <th className="px-4 py-3">E-posta</th>
+                        <th className="px-4 py-3">Telefon</th>
+                        <th className="px-4 py-3">Şifre</th>
+                        <th className="px-4 py-3 text-right">İşlem</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {filteredTeachers.map((t) => (
+                        <tr key={t.id} className="hover:bg-slate-800/40">
+                          <td className="px-4 py-3 font-bold text-white">{t.name}</td>
+                          <td className="px-4 py-3 text-slate-300">{t.school}</td>
+                          <td className="px-4 py-3 text-slate-300">{t.email}</td>
+                          <td className="px-4 py-3 text-sky-300 font-mono">
+                            {t.phone || "—"}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-slate-400">{t.password}</td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              onClick={() => handleDeleteTeacher(t.id)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Sil
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {userTab === "students" && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleAddStudent}
+                  className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3"
+                >
+                  <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <UserPlus className="h-4 w-4 text-emerald-400" />
+                    Yeni Öğrenci Ekle (Okul Adı Dahil)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+                    <input
+                      value={sName}
+                      onChange={(e) => setSName(e.target.value)}
+                      placeholder="Ad Soyad *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={sSchool}
+                      onChange={(e) => setSSchool(e.target.value)}
+                      placeholder="Okul Adı"
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={sClass}
+                      onChange={(e) => setSClass(e.target.value)}
+                      placeholder="Sınıf (3-A)"
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <select
+                      value={sLevel}
+                      onChange={(e) =>
+                        setSLevel(e.target.value as StudentAccount["level"])
+                      }
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    >
+                      <option>Okul Öncesi</option>
+                      <option>İlkokul</option>
+                      <option>Ortaokul</option>
+                      <option>Lise</option>
+                    </select>
+                    <input
+                      value={sUsername}
+                      onChange={(e) => setSUsername(e.target.value)}
+                      placeholder="Kullanıcı adı *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={sPassword}
+                      onChange={(e) => setSPassword(e.target.value)}
+                      placeholder="Şifre *"
+                      required
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                    >
+                      <Plus className="h-4 w-4" /> Ekle
+                    </button>
+                  </div>
+                </form>
+
+                <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-800 text-slate-400">
+                      <tr>
+                        <th className="px-4 py-3">Ad Soyad</th>
+                        <th className="px-4 py-3">Okul</th>
+                        <th className="px-4 py-3">Sınıf &amp; Kademe</th>
+                        <th className="px-4 py-3">Kullanıcı Adı</th>
+                        <th className="px-4 py-3">Şifre</th>
+                        <th className="px-4 py-3 text-right">İşlem</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {filteredStudents.map((s) => (
+                        <tr key={s.id} className="hover:bg-slate-800/40">
+                          <td className="px-4 py-3 font-bold text-white">{s.name}</td>
+                          <td className="px-4 py-3 text-slate-300">
+                            {s.school || "—"}
+                          </td>
+                          <td className="px-4 py-3 text-slate-300">
+                            {s.className} • {s.level}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-emerald-300">
+                            {s.username}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-slate-400">
+                            {s.password}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              onClick={() => handleDeleteStudent(s.id)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-rose-300 hover:bg-rose-600 hover:text-white transition"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Sil
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SECTION 3: APPEARANCE, THEME COLOR & LOGO */}
+        {section === "appearance" && (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5">
+            <h2 className="text-sm font-extrabold text-white">
+              Site Görünümü, Tema Rengi, Logo &amp; Üst Duyuru Bannerı
             </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              <input
-                value={sName}
-                onChange={(e) => setSName(e.target.value)}
-                placeholder="Ad Soyad *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                value={sClass}
-                onChange={(e) => setSClass(e.target.value)}
-                placeholder="Sınıf (örn. 3-A)"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                value={sUsername}
-                onChange={(e) => setSUsername(e.target.value)}
-                placeholder="Kullanıcı adı *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <input
-                value={sPassword}
-                onChange={(e) => setSPassword(e.target.value)}
-                placeholder="Şifre *"
-                required
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-              />
-              <select
-                value={sLevel}
-                onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
-              >
-                <option value="Okul Öncesi">Okul Öncesi</option>
-                <option value="İlkokul">İlkokul</option>
-                <option value="Ortaokul">Ortaokul</option>
-                <option value="Lise">Lise</option>
-              </select>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
-              >
-                <Plus className="h-4 w-4" />
-                Ekle
-              </button>
-            </div>
-          </form>
 
-          {/* Students Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Öğrenci</th>
-                    <th className="px-5 py-3">Kademe / Sınıf</th>
-                    <th className="px-5 py-3">Kullanıcı Adı</th>
-                    <th className="px-5 py-3">Yıldız</th>
-                    <th className="px-5 py-3 text-right">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {filteredStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
-                        Öğrenci bulunamadı.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredStudents.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50">
-                        <td className="px-5 py-3 font-bold text-slate-900">{s.name}</td>
-                        <td className="px-5 py-3 text-slate-600">
-                          {s.level} • {s.className}
-                        </td>
-                        <td className="px-5 py-3 font-mono text-indigo-700">{s.username}</td>
-                        <td className="px-5 py-3 font-bold text-amber-600">⭐ {s.stars}</td>
-                        <td className="px-5 py-3 text-right">
-                          <button
-                            onClick={() => handleDeleteStudent(s.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Sil
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+              <div className="space-y-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">
+                    Site Başlığı / Marka Adı
+                  </label>
+                  <input
+                    value={siteSettings.siteName}
+                    onChange={(e) =>
+                      setSiteSettings({ ...siteSettings, siteName: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1.5">
+                    Ana Tema / Banner Rengi
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {THEME_COLORS.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() =>
+                          setSiteSettings({ ...siteSettings, primaryColor: c.id })
+                        }
+                        className={`flex items-center gap-2 rounded-xl border p-2.5 font-bold ${
+                          siteSettings.primaryColor === c.id
+                            ? "border-white bg-slate-800 text-white"
+                            : "border-slate-800 bg-slate-950 text-slate-400"
+                        }`}
+                      >
+                        <span className={`h-4 w-4 rounded-full ${c.swatch}`} />
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
+                  <label className="flex items-center justify-between font-bold text-white">
+                    <span>Üst Duyuru Bannerı</span>
+                    <input
+                      type="checkbox"
+                      checked={siteSettings.announcementEnabled}
+                      onChange={(e) =>
+                        setSiteSettings({
+                          ...siteSettings,
+                          announcementEnabled: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 accent-indigo-500"
+                    />
+                  </label>
+                  <input
+                    value={siteSettings.announcementText}
+                    onChange={(e) =>
+                      setSiteSettings({
+                        ...siteSettings,
+                        announcementText: e.target.value,
+                      })
+                    }
+                    placeholder="Site en üstünde görünecek duyuru yazısı..."
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Logo Upload / Remove */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                <div className="font-bold text-white">Logo Yönetimi (Ekle / Değiştir / Kaldır)</div>
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-16 rounded-2xl border border-slate-700 bg-white flex items-center justify-center overflow-hidden p-1.5">
+                    {siteSettings.customLogoUrl ? (
+                      <img
+                        src={siteSettings.customLogoUrl}
+                        alt="Logo"
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] font-bold text-slate-500 text-center">
+                        Varsayılan Robot
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-2 flex-1">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-indigo-600 px-3.5 py-2 font-bold text-white hover:bg-indigo-500">
+                      <Upload className="h-3.5 w-3.5" />
+                      Bilgisayardan Logo Yükle
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {siteSettings.customLogoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          persistSiteSettings(
+                            { ...siteSettings, customLogoUrl: "" },
+                            "Özel logo kaldırıldı, varsayılan logoya dönüldü."
+                          )
+                        }
+                        className="ml-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 font-bold text-rose-300 hover:bg-rose-500/25"
+                      >
+                        Logoyu Kaldır
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  value={siteSettings.customLogoUrl}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, customLogoUrl: e.target.value })
+                  }
+                  placeholder="Veya logo görsel URL'si yapıştır..."
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={() => persistSiteSettings(siteSettings)}
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-500"
+            >
+              Görünüm &amp; Logo Ayarlarını Kaydet
+            </button>
+          </div>
+        )}
+
+        {/* SECTION 4: FOOTER EDITOR */}
+        {section === "footer" && (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 text-xs">
+            <h2 className="text-sm font-extrabold text-white">
+              Footer (Alt Bilgi) &amp; İletişim Bilgileri Düzenleyici
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block font-bold text-slate-300 mb-1">
+                  Footer Açıklama Metni
+                </label>
+                <textarea
+                  rows={2}
+                  value={siteSettings.footerDescription}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerDescription: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  İletişim E-postası
+                </label>
+                <input
+                  value={siteSettings.footerContactEmail}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerContactEmail: e.target.value,
+                    })
+                  }
+                  placeholder="info@robotikkodla.com"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  İletişim Telefon / WhatsApp
+                </label>
+                <input
+                  value={siteSettings.footerContactPhone}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerContactPhone: e.target.value,
+                    })
+                  }
+                  placeholder="+90 5xx xxx xx xx"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Instagram Linki
+                </label>
+                <input
+                  value={siteSettings.footerInstagram}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerInstagram: e.target.value,
+                    })
+                  }
+                  placeholder="https://instagram.com/..."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  YouTube Linki
+                </label>
+                <input
+                  value={siteSettings.footerYoutube}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerYoutube: e.target.value,
+                    })
+                  }
+                  placeholder="https://youtube.com/..."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Telif Hakkı Yazısı
+                </label>
+                <input
+                  value={siteSettings.footerCopyright}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerCopyright: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Sağ Alt Not
+                </label>
+                <input
+                  value={siteSettings.footerRightNote}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      footerRightNote: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+            <button
+              onClick={() => persistSiteSettings(siteSettings, "Footer bilgileri güncellendi!")}
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 font-extrabold text-white hover:bg-emerald-500"
+            >
+              Footer Ayarlarını Kaydet
+            </button>
+          </div>
+        )}
+
+        {/* SECTION 5: SEO & GOOGLE SETTINGS */}
+        {section === "seo" && (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-5 text-xs">
+            <h2 className="text-sm font-extrabold text-white">
+              SEO &amp; Google Arama Motoru Optimizasyonu
+            </h2>
+
+            {/* Live Google Search Preview */}
+            <div className="rounded-xl border border-slate-700 bg-white p-4 space-y-1">
+              <div className="text-[11px] text-slate-500">
+                Google Arama Önizlemesi • https://robotikkodla.com
+              </div>
+              <div className="text-base font-bold text-blue-700 truncate">
+                {siteSettings.seoTitle}
+              </div>
+              <div className="text-xs text-slate-600 line-clamp-2">
+                {siteSettings.seoDescription}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Meta Başlık (Title) — {siteSettings.seoTitle.length} karakter
+                </label>
+                <input
+                  value={siteSettings.seoTitle}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, seoTitle: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Meta Açıklama (Description) —{" "}
+                  <span
+                    className={
+                      siteSettings.seoDescription.length <= 165
+                        ? "text-emerald-400"
+                        : "text-amber-400"
+                    }
+                  >
+                    {siteSettings.seoDescription.length} / 160 önerilen
+                  </span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={siteSettings.seoDescription}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      seoDescription: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Anahtar Kelimeler (Virgülle ayır)
+                </label>
+                <input
+                  value={siteSettings.seoKeywords}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, seoKeywords: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Google Search Console Doğrulama Kodu (İsteğe Bağlı)
+                </label>
+                <input
+                  value={siteSettings.googleVerificationCode}
+                  onChange={(e) =>
+                    setSiteSettings({
+                      ...siteSettings,
+                      googleVerificationCode: e.target.value,
+                    })
+                  }
+                  placeholder="google-site-verification=..."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={() => persistSiteSettings(siteSettings, "SEO ayarları kaydedildi!")}
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 font-extrabold text-white hover:bg-emerald-500"
+            >
+              SEO Ayarlarını Kaydet
+            </button>
+          </div>
+        )}
+
+        {/* SECTION 6: CURRICULUM & BACKUP */}
+        {section === "curriculum" && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Yaz Okulu */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 text-amber-400" />
+                    <h2 className="text-sm font-bold text-white">
+                      Yaz Okulu Modu
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() =>
+                      updateStore({
+                        ...data,
+                        summerSchool: {
+                          ...data.summerSchool,
+                          enabled: !data.summerSchool.enabled,
+                        },
+                      })
+                    }
+                    className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                      data.summerSchool.enabled
+                        ? "bg-emerald-500 text-slate-950"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    {data.summerSchool.enabled ? "Aktif" : "Kapalı"}
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <span>Varsayılan Hafta:</span>
+                  {[3, 4, 5, 6, 8].map((w) => (
+                    <button
+                      key={w}
+                      onClick={() =>
+                        updateStore({
+                          ...data,
+                          summerSchool: { ...data.summerSchool, defaultWeeks: w },
+                        })
+                      }
+                      className={`rounded-lg px-2.5 py-1 font-bold ${
+                        data.summerSchool.defaultWeeks === w
+                          ? "bg-amber-500 text-slate-950"
+                          : "bg-slate-800 text-slate-300"
+                      }`}
+                    >
+                      {w} Hf
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Haftalık Erişim Kilidi */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-sky-400" />
+                    <h2 className="text-sm font-bold text-white">
+                      Haftalık Erişim Kilidi
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() =>
+                      updateStore({
+                        ...data,
+                        weekAccess: {
+                          ...data.weekAccess,
+                          lockEnabled: !data.weekAccess.lockEnabled,
+                        },
+                      })
+                    }
+                    className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                      data.weekAccess.lockEnabled
+                        ? "bg-sky-500 text-slate-950"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    {data.weekAccess.lockEnabled ? "Kilit Aktif" : "Tüm Haftalar Açık"}
+                  </button>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-slate-300">
+                  <span>Açık Son Hafta:</span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={37}
+                    value={data.weekAccess.maxUnlockedWeek}
+                    onChange={(e) =>
+                      updateStore({
+                        ...data,
+                        weekAccess: {
+                          ...data.weekAccess,
+                          maxUnlockedWeek: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="flex-1 accent-sky-400"
+                  />
+                  <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-extrabold text-sky-300">
+                    1–{data.weekAccess.maxUnlockedWeek}. Hafta
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* JSON Backup & Restore */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-white">
+                  Veri Yedeği (JSON Dışa / İçe Aktar)
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Tüm öğretmen, öğrenci, okul, puan ve site ayarlarını bilgisayarına yedekle veya geri yükle.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={exportAllJson}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+                >
+                  <Download className="h-4 w-4" />
+                  Yedek İndir (.json)
+                </button>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+                  <Upload className="h-4 w-4" />
+                  Yedek Yükle
+                  <input
+                    type="file"
+                    accept="application/json"
+                    onChange={importAllJson}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { DEFAULT_SITE_SETTINGS, loadSiteSettings } from "@/lib/platformStore";
 
 interface BrandLogoProps {
   size?: "sm" | "md";
@@ -7,9 +11,29 @@ interface BrandLogoProps {
 export function BrandLogo({ size = "md" }: BrandLogoProps) {
   const svgSize = size === "sm" ? "h-9 w-9" : "h-11 w-11";
   const textSize = size === "sm" ? "text-base" : "text-lg sm:text-xl";
+  const [customLogo, setCustomLogo] = useState("");
+  const [siteName, setSiteName] = useState(DEFAULT_SITE_SETTINGS.siteName);
+
+  useEffect(() => {
+    const sync = () => {
+      const s = loadSiteSettings();
+      setCustomLogo(s.customLogoUrl);
+      setSiteName(s.siteName || DEFAULT_SITE_SETTINGS.siteName);
+    };
+    sync();
+    window.addEventListener("rk-site-settings-changed", sync);
+    return () => window.removeEventListener("rk-site-settings-changed", sync);
+  }, []);
 
   return (
     <Link href="/" className="group inline-flex items-center gap-2 shrink-0">
+      {customLogo ? (
+        <img
+          src={customLogo}
+          alt={siteName}
+          className={`${svgSize} rounded-xl object-contain shrink-0`}
+        />
+      ) : (
       <svg
         viewBox="0 0 64 64"
         fill="none"
@@ -55,14 +79,21 @@ export function BrandLogo({ size = "md" }: BrandLogoProps) {
         {/* Mint status LED */}
         <circle cx="46.5" cy="52" r="1.5" fill="#10B981" />
       </svg>
+      )}
 
-      <span className={`${textSize} font-extrabold tracking-tight text-slate-900 leading-none`}>
-        robotik
-        <span className="bg-gradient-to-r from-sky-500 via-orange-500 to-amber-500 bg-clip-text text-transparent">
-          kodla
+      {siteName === "robotikkodla.com" ? (
+        <span className={`${textSize} font-extrabold tracking-tight text-slate-900 leading-none`}>
+          robotik
+          <span className="bg-gradient-to-r from-sky-500 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+            kodla
+          </span>
+          <span className="text-slate-400 font-semibold text-xs sm:text-sm">.com</span>
         </span>
-        <span className="text-slate-400 font-semibold text-xs sm:text-sm">.com</span>
-      </span>
+      ) : (
+        <span className={`${textSize} font-extrabold tracking-tight text-slate-900 leading-none`}>
+          {siteName}
+        </span>
+      )}
     </Link>
   );
 }

@@ -5,6 +5,7 @@ export interface TeacherAccount {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   password: string;
   school: string;
   credits: number;
@@ -15,6 +16,7 @@ export interface StudentAccount {
   id: string;
   teacherId: string;
   name: string;
+  school?: string;
   className: string;
   username: string;
   password: string;
@@ -321,4 +323,80 @@ export function saveBestWeeklyAttempt(params: {
   ];
   savePlatformData({ ...data, weeklyScores: nextScores });
   return { isNewRecord: true, bestPoints: params.attemptPoints };
+}
+
+export type PrimaryThemeColor =
+  | "indigo"
+  | "violet"
+  | "sky"
+  | "emerald"
+  | "amber"
+  | "rose";
+
+export interface SiteSettings {
+  siteName: string;
+  tagline: string;
+  primaryColor: PrimaryThemeColor;
+  customLogoUrl: string;
+  announcementEnabled: boolean;
+  announcementText: string;
+  footerDescription: string;
+  footerContactEmail: string;
+  footerContactPhone: string;
+  footerInstagram: string;
+  footerYoutube: string;
+  footerCopyright: string;
+  footerRightNote: string;
+  seoTitle: string;
+  seoDescription: string;
+  seoKeywords: string;
+  googleVerificationCode: string;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  siteName: "robotikkodla.com",
+  tagline: "K–12 Robotik & Kodlama Platformu",
+  primaryColor: "indigo",
+  customLogoUrl: "",
+  announcementEnabled: false,
+  announcementText:
+    "Yeni: 37 Haftalık MEB Uyumlu Robotik Kodlama Müfredatı & Canlı Sıralama Yayında!",
+  footerDescription:
+    "Okul öncesinden liseye tüm öğrenciler için tamamen ücretsiz, oyunlaştırılmış robotik kodlama ve algoritma platformu.",
+  footerContactEmail: "",
+  footerContactPhone: "",
+  footerInstagram: "",
+  footerYoutube: "",
+  footerCopyright: "© 2026 robotikkodla.com. Tüm hakları saklıdır.",
+  footerRightNote: "Ücretsiz test sürümü • Türkiye'nin robotik kodlama platformu.",
+  seoTitle:
+    "robotikkodla.com | Okul Öncesinden Liseye Robotik Kodlama Platformu",
+  seoDescription:
+    "Okul öncesi (4-6 yaş), ilkokul (7-10 yaş), ortaokul (10-14 yaş) ve lise (14-18 yaş) öğrencileri için kurulumsuz tarayıcı tabanlı robotik kodlama, Arduino/ESP32 simülatörü ve öğretmen takip paneli.",
+  seoKeywords:
+    "robotik kodlama, okul öncesi kodlama, ilkokul robotik kodlama, ortaokul blok kodlama, lise arduino python, TEKNOFEST robotik hazırlık",
+  googleVerificationCode: "",
+};
+
+const SITE_SETTINGS_KEY = "rk_site_settings_v1";
+
+export function loadSiteSettings(): SiteSettings {
+  if (typeof window === "undefined") return DEFAULT_SITE_SETTINGS;
+  try {
+    const raw = localStorage.getItem(SITE_SETTINGS_KEY);
+    if (!raw) return DEFAULT_SITE_SETTINGS;
+    return { ...DEFAULT_SITE_SETTINGS, ...(JSON.parse(raw) as Partial<SiteSettings>) };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export function saveSiteSettings(settings: SiteSettings) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(settings));
+    window.dispatchEvent(new Event("rk-site-settings-changed"));
+  } catch {
+    // ignore storage errors
+  }
 }
