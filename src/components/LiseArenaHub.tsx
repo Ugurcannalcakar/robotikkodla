@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Code2,
   Cpu,
+  Film,
   Flame,
   GitBranch,
   Globe,
@@ -21,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
+import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import {
   StudentAccount,
   calculateKahootPoints,
@@ -60,6 +62,7 @@ export function LiseArenaHub() {
   const [totalTimeMs, setTotalTimeMs] = useState(0);
   const [lastEarn, setLastEarn] = useState<string | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState(0);
+  const [showVideoDrawer, setShowVideoDrawer] = useState(false);
 
   useEffect(() => {
     setActiveStudent(getActiveStudent());
@@ -213,6 +216,32 @@ export function LiseArenaHub() {
             {activeStudent.name} • Puanlar Kaydediliyor
           </span>
         )}
+      </div>
+
+      {/* Prominent Video Lessons Toggle */}
+      <div className="rounded-2xl border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-indigo-50 to-sky-50 p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow">
+              <Film className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-sm font-extrabold text-slate-900">
+                🎬 Lise Mühendislik Video Dersleri (Perceptron AI, Siber CTF, Git)
+              </div>
+              <p className="text-xs text-slate-600">
+                Yapay nöron matematiğini, Base64/grep log analizini ve Git iş akışını sesli görsel dersle izle!
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowVideoDrawer((v) => !v)}
+            className="rounded-xl bg-violet-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-violet-500 transition"
+          >
+            {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
+          </button>
+        </div>
+        {showVideoDrawer && <GradeVideoPlayer grade="lise" />}
       </div>
 
       {/* 35-Week Selector */}

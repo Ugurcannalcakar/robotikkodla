@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, GitBranch, Grid3x3, Hash, ListOrdered, Repeat, Star, Zap } from "lucide-react";
+import { Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, GitBranch, Grid3x3, Hash, ListOrdered, Repeat, Star, Zap } from "lucide-react";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { GamificationHUD } from "@/components/GamificationHUD";
+import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import {
   playLevelUpFanfare,
   playSuccessChime,
@@ -23,7 +24,7 @@ import { PixelArtGame } from "./PixelArtGame";
 import { FlowOrderGame } from "./FlowOrderGame";
 import { PrimaryReportCard } from "./PrimaryReportCard";
 
-type TabId = "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "report";
+type TabId = "videos" | "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "report";
 
 interface ProgressState {
   blocks: number[];
@@ -108,6 +109,7 @@ export function PrimaryHub() {
   const totalStars = Object.values(progress).reduce((s, a) => s + a.length, 0);
 
   const tabs: { id: TabId; label: string; icon: typeof Blocks; badge?: string }[] = [
+    { id: "videos", label: "Video Dersler", icon: Film, badge: "4 Ders" },
     { id: "blocks", label: "Blok Kodlama", icon: Blocks, badge: `${progress.blocks.length}/25` },
     { id: "numbers", label: "Sayısal Örüntü", icon: Hash, badge: `${progress.numbers.length}/25` },
     { id: "cond", label: "Eğer-İse", icon: GitBranch, badge: `${progress.cond.length}/25` },
@@ -144,6 +146,30 @@ export function PrimaryHub() {
       <div className="print:hidden">
         <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
       </div>
+
+      {tab !== "videos" && (
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-emerald-50 to-teal-50 px-4 py-3.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow">
+              <Film className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-sm font-extrabold text-slate-900">
+                🎬 İlkokul Animasyonlu Video Dersler (Sesli Anlatım)
+              </div>
+              <p className="text-xs text-slate-600">
+                Blok kodlama, Eğer-İse, 0-1 İkili Kod ve Değişkenleri videolu anlatımla öğren!
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setTab("videos")}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-rose-500 transition"
+          >
+            Video Dersleri Aç ▶
+          </button>
+        </div>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">
           {tabs.map((t) => {
@@ -199,6 +225,7 @@ export function PrimaryHub() {
         />
       )}
 
+      {tab === "videos" && <GradeVideoPlayer grade="ilkokul" />}
       {tab === "blocks" && <PrimaryBlockGame solvedIds={progress.blocks} onSolve={(id) => markDone("blocks", id)} />}
       {tab === "numbers" && <NumberPatternGame solvedIds={progress.numbers} onSolve={(id) => markDone("numbers", id)} />}
       {tab === "cond" && <ConditionQuizGame solvedIds={progress.cond} onSolve={(id) => markDone("cond", id)} />}

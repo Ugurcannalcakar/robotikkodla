@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Code2,
   Cpu,
+  Film,
   Gauge,
   Lock,
   Play,
@@ -28,6 +29,7 @@ import {
   Zap,
 } from "lucide-react";
 import { GamificationHUD } from "@/components/GamificationHUD";
+import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import {
   playLevelUpFanfare,
@@ -209,6 +211,7 @@ export function OrtaokulLabHub() {
   const [points, setPoints] = useState(0);
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [showLessonModal, setShowLessonModal] = useState(false);
+  const [showVideoDrawer, setShowVideoDrawer] = useState(false);
   const [seedOffset, setSeedOffset] = useState(0);
   const [startedMods, setStartedMods] = useState<Partial<Record<LabModule, boolean>>>({});
 
@@ -537,6 +540,33 @@ export function OrtaokulLabHub() {
   return (
     <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 space-y-5">
       <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
+
+      {/* Prominent Video Lessons Toggle */}
+      <div className="rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-sky-50 to-indigo-50 p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow">
+              <Film className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-sm font-extrabold text-slate-900">
+                🎬 Ortaokul Animasyonlu Video Dersler (Ohm Kanunu, Servo, IoT)
+              </div>
+              <p className="text-xs text-slate-600">
+                Deneylere başlamadan önce konuları Türkçe sesli anlatım ve canlı kod akışıyla izle!
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowVideoDrawer((v) => !v)}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-rose-500 transition"
+          >
+            {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
+          </button>
+        </div>
+        {showVideoDrawer && <GradeVideoPlayer grade="ortaokul" />}
+      </div>
+
       {/* Zone 1: Top Header */}
       <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 text-white sm:flex-row sm:items-center sm:justify-between shadow-lg">
         <div>
