@@ -605,6 +605,7 @@ export default function PrivateAdminPage() {
                 </div>
                 <div className="space-y-2 text-xs">
                   {[
+                    { href: "/rk-video-ders-k2w8", label: "İnteraktif Video Dersler (Gizli)" },
                     { href: "/rk-ai-studio-z4p9", label: "Yapay Zekâ & MEB Robot Stüdyosu (Gizli)" },
                     { href: "/rk-lise-arena-x7m2", label: "Lise Arena Önizleme" },
                     { href: "/rk-ortaokul-lab-v8k3", label: "Ortaokul Lab Önizleme" },
