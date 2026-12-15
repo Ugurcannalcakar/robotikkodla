@@ -19,22 +19,23 @@ interface PreschoolScene {
   durationSec: number;
   narration: string;
   subtitle: string;
-  blocks: string[]; // Visual emoji/arrow blocks
+  blocks: string[];
   activeBlock: number;
-  // Visual state
   robotX?: number;
   robotY?: number;
   bumped?: boolean;
   patternItems?: string[];
   loopCount?: number;
+  highlightIdx?: number;
 }
 
 interface PreschoolLesson {
   id: string;
   emoji: string;
+  category: string;
   title: string;
   duration: string;
-  type: "grid" | "loop" | "pattern" | "debug";
+  type: "grid" | "loop" | "pattern" | "debug" | "cards";
   scenes: PreschoolScene[];
   quiz: {
     question: string;
@@ -47,7 +48,8 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
   {
     id: "ps-directions",
     emoji: "🤖",
-    title: "1. Robotun Yıldız Yolu (Yönler)",
+    category: "Labirent",
+    title: "1. Robotun Yıldız Yolu",
     duration: "0:28",
     type: "grid",
     scenes: [
@@ -67,7 +69,7 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
         id: "d2",
         title: "İleri Gidiyoruz",
         durationSec: 7,
-        narration: "İki tane sağ ok koyduk. Robot şimdi bir, iki adım sağa yürüdü!",
+        narration: "İki tane sağ ok koyduk. Robot şimdi iki adım sağa yürüdü!",
         subtitle: "➡️ ➡️ İki adım sağa ilerledik!",
         blocks: ["➡️ Sağa", "➡️ Sağa", "⬆️ Yukarı", "⭐ Yıldız"],
         activeBlock: 1,
@@ -89,7 +91,7 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
         id: "d4",
         title: "Yaşasın Yıldız!",
         durationSec: 7,
-        narration: "Harikasın! Robot yıldıza ulaştı. İşte sıralı oklarla robot yönetmek bu kadar kolay!",
+        narration: "Harikasın! Robot yıldıza ulaştı!",
         subtitle: "⭐ Robot yıldıza ulaştı!",
         blocks: ["➡️ Sağa", "➡️ Sağa", "⬆️ Yukarı", "⭐ Yıldız"],
         activeBlock: 3,
@@ -110,7 +112,8 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
   {
     id: "ps-loop",
     emoji: "🔁",
-    title: "2. 2x Tekrar Sihri (Döngüler)",
+    category: "2x Döngü",
+    title: "2. 2x Tekrar Sihri",
     duration: "0:24",
     type: "loop",
     scenes: [
@@ -129,7 +132,7 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
         id: "l2",
         title: "2 Adım Sağa!",
         durationSec: 8,
-        narration: "Bak, tek bir sağ ok koyduk ama 2x sayesinde robot iki kere sağa zıpladı!",
+        narration: "Tek bir sağ ok koyduk ama 2x sayesinde robot iki kere sağa zıpladı!",
         subtitle: "Robot 2x ile 2 adım birden gitti!",
         blocks: ["🔁 2x Tekrar", "➡️ Sağa", "🔁 2x Tekrar", "⬆️ Yukarı"],
         activeBlock: 1,
@@ -159,7 +162,8 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
   {
     id: "ps-pattern",
     emoji: "🎨",
-    title: "3. Örüntü Treni (Sırada Ne Var?)",
+    category: "Örüntü",
+    title: "3. Örüntü Treni",
     duration: "0:24",
     type: "pattern",
     scenes: [
@@ -168,7 +172,7 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
         title: "Renkleri İzle",
         durationSec: 7,
         narration:
-          "Örüntü trenimiz geliyor! Bakalım vagonlarda hangi renkler sırayla dizilmiş?",
+          "Örüntü trenimiz geliyor! Bakalım vagonlarda hangi meyveler sırayla dizilmiş?",
         subtitle: "Kuralı bul: Elma 🍎, Muz 🍌, Elma 🍎...",
         blocks: ["🍎 Elma", "🍌 Muz", "🍎 Elma", "❓ Sırada Ne Var"],
         activeBlock: 0,
@@ -208,7 +212,8 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
   {
     id: "ps-debug",
     emoji: "🐞",
-    title: "4. Hata Dedektifi (Taştan Kaç!)",
+    category: "Hata Avı",
+    title: "4. Hata Dedektifi",
     duration: "0:24",
     type: "debug",
     scenes: [
@@ -260,6 +265,274 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
       correctIdx: 0,
     },
   },
+  {
+    id: "ps-sequence",
+    emoji: "🪥",
+    category: "Sıralama",
+    title: "5. Adım Adım Sıralama",
+    duration: "0:21",
+    type: "cards",
+    scenes: [
+      {
+        id: "sq1",
+        title: "Önce Hangisi?",
+        durationSec: 7,
+        narration:
+          "Dişimizi fırçalarken adımları sırayla yapmalıyız. Önce fırçayı alırız, sonra macun süreriz!",
+        subtitle: "1. Adım: Fırçayı al 🪥 → 2. Adım: Macun sür 🧴",
+        blocks: ["1️⃣ Fırçayı Al", "2️⃣ Macun Sür", "3️⃣ Fırçala", "4️⃣ Ağzını Çalkala"],
+        activeBlock: 0,
+        patternItems: ["🪥", "🧴", "😁", "💧"],
+        highlightIdx: 0,
+      },
+      {
+        id: "sq2",
+        title: "Sırayı Bozma!",
+        durationSec: 7,
+        narration:
+          "Eğer macun sürmeden fırçalarsak temizlenmez! Bilgisayarlar da tıpkı bunun gibi sıraya bakar.",
+        subtitle: "3. Adım: Güzelce fırçala 😁",
+        blocks: ["1️⃣ Fırçayı Al", "2️⃣ Macun Sür", "3️⃣ Fırçala", "4️⃣ Ağzını Çalkala"],
+        activeBlock: 2,
+        patternItems: ["🪥", "🧴", "😁", "💧"],
+        highlightIdx: 2,
+      },
+      {
+        id: "sq3",
+        title: "Tertemiz!",
+        durationSec: 7,
+        narration: "En son suyla çalkalayınca görev tertemiz biter!",
+        subtitle: "4. Adım: Görev tamamlandı 💧✨",
+        blocks: ["1️⃣ Fırçayı Al", "2️⃣ Macun Sür", "3️⃣ Fırçala", "4️⃣ Ağzını Çalkala"],
+        activeBlock: 3,
+        patternItems: ["🪥", "🧴", "😁", "💧"],
+        highlightIdx: 3,
+      },
+    ],
+    quiz: {
+      question: "Ağaç dikerken en önce hangisini yaparız?",
+      options: [
+        { emoji: "🕳️", label: "Toprağı kazarız" },
+        { emoji: "🍎", label: "Meyve toplarız" },
+        { emoji: "🍂", label: "Yaprak süpürürüz" },
+      ],
+      correctIdx: 0,
+    },
+  },
+  {
+    id: "ps-sorting",
+    emoji: "🗂️",
+    category: "Ayırma",
+    title: "6. Gruplama ve Ayırma",
+    duration: "0:21",
+    type: "cards",
+    scenes: [
+      {
+        id: "sr1",
+        title: "Karışık Eşyalar",
+        durationSec: 7,
+        narration:
+          "Masamızda meyveler ve oyuncak arabalar karışmış! Akıllı robotumuz onları doğru kutulara ayıracak.",
+        subtitle: "Meyveleri sepete 🧺, araçları garaja 🚗 koyalım!",
+        blocks: ["🍓 Çilek → Sepet", "🚕 Taksi → Garaj", "🍇 Üzüm → Sepet"],
+        activeBlock: 0,
+        patternItems: ["🍓", "🚕", "🍇", "🚌"],
+        highlightIdx: 0,
+      },
+      {
+        id: "sr2",
+        title: "Araçları Ayır",
+        durationSec: 7,
+        narration: "Taksi bir araçtır, garaja gider. Üzüm bir meyvedir, sepete gider!",
+        subtitle: "Özelliklerine göre gruplama yapıyoruz!",
+        blocks: ["🍓 Çilek → Sepet", "🚕 Taksi → Garaj", "🍇 Üzüm → Sepet"],
+        activeBlock: 1,
+        patternItems: ["🍓", "🍇", "🚕", "🚌"],
+        highlightIdx: 2,
+      },
+      {
+        id: "sr3",
+        title: "Her Şey Yerli Yerinde",
+        durationSec: 7,
+        narration: "Aferin! Eşyaları ortak özelliklerine göre gruplamayı öğrendin.",
+        subtitle: "✅ Meyveler ayrı, araçlar ayrı!",
+        blocks: ["🍓 Çilek → Sepet", "🚕 Taksi → Garaj", "🍇 Üzüm → Sepet"],
+        activeBlock: 2,
+        patternItems: ["🍓", "🍇", "🚕", "🚌"],
+        highlightIdx: 3,
+      },
+    ],
+    quiz: {
+      question: "Hangisi meyveler kutusuna girmelidir?",
+      options: [
+        { emoji: "🍉", label: "Karpuz" },
+        { emoji: "🚓", label: "Polis Arabası" },
+        { emoji: "🚀", label: "Roket" },
+      ],
+      correctIdx: 0,
+    },
+  },
+  {
+    id: "ps-memory",
+    emoji: "🧠",
+    category: "Hafıza",
+    title: "7. Süper Hafıza Oyunu",
+    duration: "0:21",
+    type: "cards",
+    scenes: [
+      {
+        id: "m1",
+        title: "Kartlara İyi Bak!",
+        durationSec: 7,
+        narration:
+          "Bilgisayarların tıpkı bizim gibi hafızası vardır! Kartların yerini aklımızda tutalım.",
+        subtitle: "1. Kart: 🐶 • 2. Kart: 🐱 • 3. Kart: 🐶",
+        blocks: ["👀 Dikkatle Bak", "🧠 Yerini Tut", "🎯 Eşini Bul!"],
+        activeBlock: 0,
+        patternItems: ["🐶", "🐱", "🐶", "🐸"],
+        highlightIdx: 0,
+      },
+      {
+        id: "m2",
+        title: "Kartlar Kapandı!",
+        durationSec: 7,
+        narration: "Kartlar kapandı! İkinci köpek kartı neredeydi? Üçüncü sıradaydı!",
+        subtitle: "❓ Köpek 🐶 kartları 1. ve 3. sıradaydı!",
+        blocks: ["👀 Dikkatle Bak", "🧠 Yerini Tut", "🎯 Eşini Bul!"],
+        activeBlock: 1,
+        patternItems: ["❓", "❓", "❓", "❓"],
+        highlightIdx: 2,
+      },
+      {
+        id: "m3",
+        title: "Eşleşti!",
+        durationSec: 7,
+        narration: "Harika hafıza! İki köpek kartını da tek seferde buldun!",
+        subtitle: "🐶 = 🐶 Süper eşleşme!",
+        blocks: ["👀 Dikkatle Bak", "🧠 Yerini Tut", "🎯 Eşini Bul!"],
+        activeBlock: 2,
+        patternItems: ["🐶", "❓", "🐶", "❓"],
+        highlightIdx: 2,
+      },
+    ],
+    quiz: {
+      question: "Hafıza oyununda kazanmak için ne yapmalıyız?",
+      options: [
+        { emoji: "🧠", label: "Açılan kartların yerini aklımızda tutmalıyız" },
+        { emoji: "🎲", label: "Rastgele basmalıyız" },
+        { emoji: "💤", label: "Hiç bakmamalıyız" },
+      ],
+      correctIdx: 0,
+    },
+  },
+  {
+    id: "ps-odd",
+    emoji: "👀",
+    category: "Farklıyı Bul",
+    title: "8. Farklıyı Bul Dedektifi",
+    duration: "0:21",
+    type: "cards",
+    scenes: [
+      {
+        id: "o1",
+        title: "Hepsine Bak",
+        durationSec: 7,
+        narration:
+          "Ekranda dört tane şekil var. Üç tanesi aynı gruptan, bir tanesi ise farklı! Hangisi farklı?",
+        subtitle: "🐶 Köpek, 🐱 Kedi, 🐰 Tavşan ve... 🚲 Bisiklet!",
+        blocks: ["1. İncele", "2. Karşılaştır", "3. Farklıyı Seç!"],
+        activeBlock: 0,
+        patternItems: ["🐶", "🐱", "🐰", "🚲"],
+        highlightIdx: 0,
+      },
+      {
+        id: "o2",
+        title: "İpucu!",
+        durationSec: 7,
+        narration: "Köpek, kedi ve tavşan sevimli hayvanlardır. Ama bisiklet bir hayvandır mı? Hayır!",
+        subtitle: "🚲 Bisiklet bir taşıttır, hayvan değil!",
+        blocks: ["1. İncele", "2. Karşılaştır", "3. Farklıyı Seç!"],
+        activeBlock: 1,
+        patternItems: ["🐶", "🐱", "🐰", "🚲"],
+        highlightIdx: 3,
+      },
+      {
+        id: "o3",
+        title: "Bulduk!",
+        durationSec: 7,
+        narration: "Doğru cevap bisiklet! Sen harika bir dikkat dedektifisin!",
+        subtitle: "🎯 Farklı olan: 🚲 Bisiklet!",
+        blocks: ["1. İncele", "2. Karşılaştır", "3. Farklıyı Seç!"],
+        activeBlock: 2,
+        patternItems: ["🐶", "🐱", "🐰", "🚲"],
+        highlightIdx: 3,
+      },
+    ],
+    quiz: {
+      question: "☀️ Güneş, 🌙 Ay, ⭐ Yıldız, 🍕 Pizza — Hangisi farklı?",
+      options: [
+        { emoji: "🍕", label: "Pizza (yiyecek)" },
+        { emoji: "☀️", label: "Güneş" },
+        { emoji: "⭐", label: "Yıldız" },
+      ],
+      correctIdx: 0,
+    },
+  },
+  {
+    id: "ps-parts",
+    emoji: "⚙️",
+    category: "Robot Parçaları & Renk Sırası",
+    title: "9. Robotun Organları & Renk Sırası",
+    duration: "0:24",
+    type: "cards",
+    scenes: [
+      {
+        id: "rp1",
+        title: "Robotun Enerjisi",
+        durationSec: 8,
+        narration:
+          "Robotumuz nasıl hareket eder? Pil ona enerji verir, tekerlekler yürütür, gözlerindeki sensör ise önünü görür!",
+        subtitle: "🔋 Pil = Enerji • 🛞 Teker = Hareket • 👀 Sensör = Göz!",
+        blocks: ["🔋 Pil (Enerji)", "🛞 Tekerlek (Hareket)", "💡 LED (Işık)", "🎵 Ses"],
+        activeBlock: 0,
+        patternItems: ["🔋", "🛞", "👀", "💡"],
+        highlightIdx: 0,
+      },
+      {
+        id: "rp2",
+        title: "Işık ve Ses",
+        durationSec: 8,
+        narration:
+          "Robotumuz mutlu olunca ışıklarını yakar ve sırayla renkli müzik çalar!",
+        subtitle: "🔴 Kırmızı → 🟢 Yeşil → 🔵 Mavi sırayı takip et!",
+        blocks: ["🔋 Pil (Enerji)", "🛞 Tekerlek (Hareket)", "💡 LED (Işık)", "🎵 Ses"],
+        activeBlock: 2,
+        patternItems: ["🔴", "🟢", "🔵", "🟡"],
+        highlightIdx: 1,
+      },
+      {
+        id: "rp3",
+        title: "Robotumuz Hazır!",
+        durationSec: 8,
+        narration:
+          "Artık tüm oyunların sırrını biliyorsun! Hadi oyunlara geçip tüm yıldızları topla!",
+        subtitle: "🏆 9 Kategorinin hepsine hazırsın!",
+        blocks: ["🔋 Pil (Enerji)", "🛞 Tekerlek (Hareket)", "💡 LED (Işık)", "🎵 Ses"],
+        activeBlock: 3,
+        patternItems: ["🤖", "⚡", "🎶", "⭐"],
+        highlightIdx: 3,
+      },
+    ],
+    quiz: {
+      question: "Robota hareket etmesi için enerjiyi hangi parça verir?",
+      options: [
+        { emoji: "🔋", label: "Pil (Batarya)" },
+        { emoji: "🎈", label: "Balon" },
+        { emoji: "🍦", label: "Dondurma" },
+      ],
+      correctIdx: 0,
+    },
+  },
 ];
 
 function PreschoolStage({
@@ -269,20 +542,29 @@ function PreschoolStage({
   lesson: PreschoolLesson;
   scene: PreschoolScene;
 }) {
-  if (lesson.type === "pattern") {
+  if (lesson.type === "pattern" || lesson.type === "cards") {
     const items = scene.patternItems ?? ["🍎", "🍌", "🍎", "❓"];
     return (
       <div className="h-full w-full rounded-2xl bg-gradient-to-br from-sky-100 via-amber-50 to-orange-100 border-2 border-amber-200 flex flex-col items-center justify-center p-4 gap-4">
-        <div className="text-sm font-extrabold text-amber-900">🚂 Örüntü Treni</div>
-        <div className="flex items-center gap-3">
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 border-amber-300 bg-white text-3xl sm:text-4xl shadow-md transition-transform duration-500"
-            >
-              {item}
-            </div>
-          ))}
+        <div className="text-sm font-extrabold text-amber-900">
+          {lesson.emoji} {lesson.category}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {items.map((item, idx) => {
+            const highlighted = scene.highlightIdx === idx;
+            return (
+              <div
+                key={idx}
+                className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 text-3xl sm:text-4xl shadow-md transition-all duration-500 ${
+                  highlighted
+                    ? "border-rose-500 bg-rose-50 scale-110 ring-4 ring-rose-300/60"
+                    : "border-amber-300 bg-white"
+                }`}
+              >
+                {item}
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -313,11 +595,13 @@ function PreschoolStage({
     );
   }
 
-  // grid or debug
   const rx = scene.robotX ?? 0;
   const ry = scene.robotY ?? 1;
   return (
-    <svg viewBox="0 0 420 220" className="w-full h-full rounded-2xl bg-amber-50 border-2 border-amber-200">
+    <svg
+      viewBox="0 0 420 220"
+      className="w-full h-full rounded-2xl bg-amber-50 border-2 border-amber-200"
+    >
       {[0, 1, 2, 3].map((gx) =>
         [0, 1].map((gy) => (
           <rect
@@ -333,17 +617,24 @@ function PreschoolStage({
           />
         ))
       )}
-      {/* Rock obstacle in debug mode */}
       {lesson.type === "debug" && (
-        <text x={35 + 2 * 90 + 39} y={25 + 1 * 85 + 48} textAnchor="middle" fontSize="34">
+        <text
+          x={35 + 2 * 90 + 39}
+          y={25 + 1 * 85 + 48}
+          textAnchor="middle"
+          fontSize="34"
+        >
           🪨
         </text>
       )}
-      {/* Star Goal */}
-      <text x={35 + 3 * 90 + 39} y={25 + 0 * 85 + 48} textAnchor="middle" fontSize="36">
+      <text
+        x={35 + 3 * 90 + 39}
+        y={25 + 0 * 85 + 48}
+        textAnchor="middle"
+        fontSize="36"
+      >
         ⭐
       </text>
-      {/* Robot */}
       <g
         style={{
           transform: `translate(${35 + rx * 90 + 39}px, ${25 + ry * 85 + 37}px)`,
@@ -416,8 +707,8 @@ export function PreschoolVideoLessons() {
 
   return (
     <div className="space-y-5">
-      {/* Lesson Cards Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* 9-Category Lesson Selector Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {PRESCHOOL_LESSONS.map((item, idx) => {
           const active = idx === lessonIdx;
           const done = completed.includes(item.id);
@@ -430,20 +721,23 @@ export function PreschoolVideoLessons() {
                 setSceneIdx(0);
                 setQuizPick(null);
               }}
-              className={`rounded-2xl border-2 p-3.5 text-left transition ${
+              className={`rounded-2xl border-2 p-3 text-left transition ${
                 active
-                  ? "border-amber-500 bg-amber-50 shadow-md"
+                  ? "border-rose-500 bg-rose-50 shadow-md"
                   : "border-slate-200 bg-white hover:border-amber-300"
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-2xl">{item.emoji}</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
-                  {done && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
+                <span className="text-xl">{item.emoji}</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                  {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                   {item.duration}
                 </span>
               </div>
-              <div className="text-sm font-extrabold text-slate-900">
+              <div className="text-[10px] font-bold text-rose-600">
+                {item.category}
+              </div>
+              <div className="text-xs font-extrabold text-slate-900 line-clamp-1">
                 {item.title}
               </div>
             </button>
@@ -452,15 +746,15 @@ export function PreschoolVideoLessons() {
       </div>
 
       {/* Main Kid-Friendly Video Player */}
-      <div className="rounded-3xl border-2 border-amber-300 bg-white shadow-lg overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-5 bg-gradient-to-br from-amber-50/70 to-orange-50/50">
+      <div className="rounded-3xl border-2 border-rose-300 bg-white shadow-xl overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-5 bg-gradient-to-br from-amber-50/70 to-rose-50/40">
           <div className="lg:col-span-8 aspect-video">
             <PreschoolStage lesson={lesson} scene={scene} />
           </div>
 
           <div className="lg:col-span-4 rounded-2xl border border-amber-200 bg-white p-4 flex flex-col justify-between space-y-3">
             <div className="space-y-2">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
                 <Film className="h-4 w-4" />
                 Adım Blokları
               </div>
@@ -496,7 +790,7 @@ export function PreschoolVideoLessons() {
                   idx < sceneIdx
                     ? "bg-emerald-400"
                     : idx === sceneIdx
-                    ? "bg-amber-400"
+                    ? "bg-rose-400"
                     : "bg-slate-700"
                 }`}
               />
@@ -507,7 +801,7 @@ export function PreschoolVideoLessons() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-950 hover:bg-amber-400 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-rose-500 transition"
               >
                 {isPlaying ? (
                   <>

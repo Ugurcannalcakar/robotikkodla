@@ -193,7 +193,7 @@ export function PreschoolHub() {
 
   const tabs: { id: TabId; label: string; icon: typeof Puzzle; badge?: string }[] = [
     { id: "roadmap", label: "Ders Yolu", icon: CalendarDays, badge: "8 Hafta" },
-    { id: "videos", label: "Video Dersler", icon: Film, badge: "4 Ders" },
+    { id: "videos", label: "Video Dersler", icon: Film, badge: "9 Ders" },
     { id: "maze", label: "Labirent", icon: Puzzle, badge: `${progress.maze.length}/25` },
     { id: "pattern", label: "Örüntü", icon: Grid3x3, badge: `${progress.pattern.length}/25` },
     { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/25` },
@@ -212,19 +212,50 @@ export function PreschoolHub() {
       <div className="print:hidden">
         <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
       </div>
+
+      {/* Prominent Video Lessons Callout */}
+      {tab !== "videos" && (
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 px-4 py-3.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow">
+              <Film className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-sm font-extrabold text-slate-900">
+                🎬 Sesli &amp; Animasyonlu Video Dersler (9 Kategori)
+              </div>
+              <p className="text-xs text-slate-600">
+                Oyunlara başlamadan önce çocuğunuzla birlikte kısa çizgi-film tadındaki sesli dersleri izleyin!
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setTab("videos")}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-rose-500 transition"
+          >
+            Video Dersleri Aç ▶
+          </button>
+        </div>
+      )}
+
       {/* Single-row scrollable tabs on mobile so layout stays super clean */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
+            const isVideoTab = t.id === "videos";
             return (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
                   active
-                    ? "border-amber-500 bg-amber-500 text-white shadow-sm"
+                    ? isVideoTab
+                      ? "border-rose-600 bg-rose-600 text-white shadow-sm"
+                      : "border-amber-500 bg-amber-500 text-white shadow-sm"
+                    : isVideoTab
+                    ? "border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400"
                     : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
                 }`}
               >
