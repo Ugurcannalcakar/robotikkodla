@@ -1401,7 +1401,7 @@ export function OrtaokulLabHub() {
               {week}. Hafta Puanın: {points.toLocaleString("tr-TR")} Puan!
             </p>
             <p className="text-xs sm:text-sm text-slate-600">
-              Haftalık sıralamaya girmek ve öğretmeninin dereceni görmesi için giriş yap veya ücretsiz kayıt ol!
+              Haftalık sıralamaya girmek ve öğretmeninin dereceni görmesi için giriş yap veya kayıt ol!
             </p>
           </div>
           <Link

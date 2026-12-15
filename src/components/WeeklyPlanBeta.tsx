@@ -971,7 +971,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   Bu denemede <strong>{attemptPoints.toLocaleString("tr-TR")} puan</strong> topladın.{" "}
                   {activeStudent
                     ? "Daha yüksek puan için karışık sorularla tekrar deneyebilirsin!"
-                    : "Haftanın En İyileri listesine girmek için giriş yap veya hemen ücretsiz kayıt ol!"}
+                    : "Haftanın En İyileri listesine girmek için giriş yap veya hemen kayıt ol!"}
                 </p>
               </div>
             </div>

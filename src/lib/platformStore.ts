@@ -17,6 +17,7 @@ export interface StudentAccount {
   teacherId: string;
   name: string;
   school?: string;
+  phone?: string;
   className: string;
   username: string;
   password: string;
@@ -362,13 +363,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementText:
     "Yeni: 37 Haftalık MEB Uyumlu Robotik Kodlama Müfredatı & Canlı Sıralama Yayında!",
   footerDescription:
-    "Okul öncesinden liseye tüm öğrenciler için tamamen ücretsiz, oyunlaştırılmış robotik kodlama ve algoritma platformu.",
+    "Okul öncesinden liseye tüm öğrenciler için tarayıcı tabanlı, oyunlaştırılmış robotik kodlama ve algoritma platformu.",
   footerContactEmail: "",
   footerContactPhone: "",
   footerInstagram: "",
   footerYoutube: "",
   footerCopyright: "© 2026 robotikkodla.com. Tüm hakları saklıdır.",
-  footerRightNote: "Ücretsiz test sürümü • Türkiye'nin robotik kodlama platformu.",
+  footerRightNote: "Türkiye'nin robotik kodlama platformu.",
   seoTitle:
     "robotikkodla.com | Okul Öncesinden Liseye Robotik Kodlama Platformu",
   seoDescription:
@@ -399,4 +400,74 @@ export function saveSiteSettings(settings: SiteSettings) {
   } catch {
     // ignore storage errors
   }
+}
+
+const BLOCKED_USERNAME_ROOTS = [
+  "amk",
+  "aq",
+  "sik",
+  "siktir",
+  "yarrak",
+  "yarak",
+  "orospu",
+  "oruspu",
+  "kahpe",
+  "pic",
+  "got",
+  "gote",
+  "gotveren",
+  "ibne",
+  "pezevenk",
+  "pzvnk",
+  "amcik",
+  "amcık",
+  "tasak",
+  "tassak",
+  "gerizekali",
+  "salak",
+  "aptal",
+  "mal",
+  "oc",
+  "oç",
+  "mk",
+  "sg",
+  "anan",
+  "bacin",
+  "fuck",
+  "shit",
+  "bitch",
+  "asshole",
+  "dick",
+  "pussy",
+  "whore",
+  "slut",
+  "cunt",
+  "nigger",
+  "faggot",
+  "porn",
+  "sex",
+];
+
+/**
+ * Checks if a username contains Turkish or English profanity/offensive terms.
+ */
+export function containsProfanity(username: string): boolean {
+  const normalized = username
+    .toLowerCase()
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/0/g, "o")
+    .replace(/1/g, "i")
+    .replace(/3/g, "e")
+    .replace(/4/g, "a")
+    .replace(/@/g, "a")
+    .replace(/\$/g, "s")
+    .replace(/[^a-z]/g, "");
+
+  if (!normalized) return false;
+  return BLOCKED_USERNAME_ROOTS.some((bad) => normalized.includes(bad));
 }

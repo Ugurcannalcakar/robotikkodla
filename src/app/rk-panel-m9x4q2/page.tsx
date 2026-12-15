@@ -35,6 +35,7 @@ import {
   SiteSettings,
   StudentAccount,
   TeacherAccount,
+  containsProfanity,
   loadPlatformData,
   loadSiteSettings,
   savePlatformData,
@@ -106,6 +107,7 @@ export default function PrivateAdminPage() {
   // Student form
   const [sName, setSName] = useState("");
   const [sSchool, setSSchool] = useState("");
+  const [sPhone, setSPhone] = useState("");
   const [sClass, setSClass] = useState("");
   const [sUsername, setSUsername] = useState("");
   const [sPassword, setSPassword] = useState("");
@@ -249,12 +251,17 @@ export default function PrivateAdminPage() {
   function handleAddStudent(e: React.FormEvent) {
     e.preventDefault();
     if (!sName.trim() || !sUsername.trim() || !sPassword.trim()) return;
+    if (containsProfanity(sUsername)) {
+      setSaveNotice("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+      return;
+    }
     const teacherObj = data.teachers.find((t) => t.id === sTeacherId);
     const newStudent: StudentAccount = {
       id: `s-${Date.now()}`,
       teacherId: sTeacherId || data.teachers[0]?.id || "t-1",
       name: sName.trim(),
       school: sSchool.trim() || teacherObj?.school || "Bağımsız",
+      phone: sPhone.trim() || undefined,
       className: sClass.trim() || "1-A",
       username: sUsername.trim().toLowerCase(),
       password: sPassword.trim(),
@@ -265,6 +272,7 @@ export default function PrivateAdminPage() {
     updateStore({ ...data, students: [newStudent, ...data.students] });
     setSName("");
     setSSchool("");
+    setSPhone("");
     setSClass("");
     setSUsername("");
     setSPassword("");
@@ -978,7 +986,7 @@ export default function PrivateAdminPage() {
                       ))}
                     </select>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-8 gap-2">
                     <input
                       value={sName}
                       onChange={(e) => setSName(e.target.value)}
@@ -990,6 +998,13 @@ export default function PrivateAdminPage() {
                       value={sSchool}
                       onChange={(e) => setSSchool(e.target.value)}
                       placeholder="Okul Adı"
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      type="tel"
+                      value={sPhone}
+                      onChange={(e) => setSPhone(e.target.value)}
+                      placeholder="Tel (İsteğe bağlı)"
                       className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
                     />
                     <input

@@ -111,7 +111,7 @@ const tiers = [
 const stats = [
   { value: "1300+", label: "Benzersiz Oyun & Deney", icon: Gamepad2, color: "text-indigo-600 bg-indigo-50" },
   { value: "34", label: "Farklı Eğitim Kategorisi", icon: Star, color: "text-amber-600 bg-amber-50" },
-  { value: "%100", label: "Ücretsiz & Kurulumsuz", icon: Zap, color: "text-emerald-600 bg-emerald-50" },
+  { value: "%100", label: "Tarayıcı Tabanlı & Kurulumsuz", icon: Zap, color: "text-emerald-600 bg-emerald-50" },
   { value: "Sesli", label: "Mobil & Tablet Uyumlu", icon: Volume2, color: "text-rose-600 bg-rose-50" },
 ];
 
@@ -149,7 +149,7 @@ export default function HomePage() {
         <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/90 px-4 py-1.5 text-xs font-bold text-indigo-700 shadow-sm backdrop-blur">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-            Türkiye Yüzyılı Maarif Modeli ile Uyumlu • Ücretsiz Test Sürümü
+            Türkiye Yüzyılı Maarif Modeli ile Uyumlu • K–12 Kodlama Platformu
           </div>
 
           <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl leading-[1.15]">

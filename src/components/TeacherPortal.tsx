@@ -7,6 +7,7 @@ import {
   PlatformData,
   StudentAccount,
   TeacherAccount,
+  containsProfanity,
   getActiveStudent,
   getActiveTeacher,
   loadPlatformData,
@@ -41,10 +42,12 @@ export function TeacherPortal() {
   // Add student form
   const [sName, setSName] = useState("");
   const [sSchool, setSSchool] = useState("");
+  const [sPhone, setSPhone] = useState("");
   const [sClass, setSClass] = useState("3-A");
   const [sLevel, setSLevel] = useState<StudentAccount["level"]>("İlkokul");
   const [sUser, setSUser] = useState("");
   const [sPass, setSPass] = useState("1234");
+  const [classFilter, setClassFilter] = useState<string>("all");
 
   // Student login & self-register form
   const [studentAuthMode, setStudentAuthMode] = useState<"login" | "register">("login");
@@ -52,6 +55,7 @@ export function TeacherPortal() {
   const [slPass, setSlPass] = useState("1234");
   const [srName, setSrName] = useState("");
   const [srSchool, setSrSchool] = useState("");
+  const [srPhone, setSrPhone] = useState("");
   const [srClass, setSrClass] = useState("3-A");
   const [srLevel, setSrLevel] = useState<StudentAccount["level"]>("İlkokul");
   const [srUser, setSrUser] = useState("");
@@ -155,11 +159,16 @@ export function TeacherPortal() {
         .toLowerCase()
         .replace(/[^a-z0-9çğıöşü]+/g, ".")
         .replace(/^\.+|\.+$/g, "");
+    if (containsProfanity(autoUser)) {
+      setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+      return;
+    }
     const newS: StudentAccount = {
       id: `s-${Date.now()}`,
       teacherId: currentTeacher.id,
       name: sName.trim(),
       school: sSchool.trim() || currentTeacher.school,
+      phone: sPhone.trim() || undefined,
       className: sClass.trim() || "1-A",
       username: autoUser,
       password: sPass.trim() || "1234",
@@ -170,8 +179,10 @@ export function TeacherPortal() {
     persist({ ...data, students: [...data.students, newS] });
     setSName("");
     setSSchool("");
+    setSPhone("");
     setSUser("");
     setSPass("1234");
+    setMsg("");
   };
 
   const removeStudent = (id: string) => {
@@ -182,6 +193,10 @@ export function TeacherPortal() {
 
   const saveEditedStudent = () => {
     if (!editingStudent || !editingStudent.name.trim() || !editingStudent.username.trim()) return;
+    if (containsProfanity(editingStudent.username)) {
+      setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+      return;
+    }
     const updated = data.students.map((s) =>
       s.id === editingStudent.id
         ? {
@@ -220,6 +235,10 @@ export function TeacherPortal() {
       return;
     }
     const cleanUser = srUser.trim().toLowerCase().replace(/\s+/g, ".");
+    if (containsProfanity(cleanUser)) {
+      setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+      return;
+    }
     if (data.students.some((s) => s.username.toLowerCase() === cleanUser)) {
       setMsg("Bu kullanıcı adı zaten alınmış. Başka bir tane deneyin.");
       return;
@@ -229,6 +248,7 @@ export function TeacherPortal() {
       teacherId: "self",
       name: srName.trim(),
       school: srSchool.trim() || "Bağımsız",
+      phone: srPhone.trim() || undefined,
       className: srClass.trim() || "Bağımsız",
       username: cleanUser,
       password: srPass.trim(),
@@ -249,6 +269,11 @@ export function TeacherPortal() {
   const myStudents = currentTeacher
     ? data.students.filter((s) => s.teacherId === currentTeacher.id)
     : [];
+  const myClasses = Array.from(new Set(myStudents.map((s) => s.className))).sort();
+  const filteredMyStudents =
+    classFilter === "all"
+      ? myStudents
+      : myStudents.filter((s) => s.className === classFilter);
 
   return (
     <div className="space-y-6">
@@ -309,7 +334,7 @@ export function TeacherPortal() {
               <input type="tel" value={tPhone} onChange={(e) => setTPhone(e.target.value)} placeholder="Telefon Numarası (05xx...) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Ücretsiz Kayıt Ol ve Başla
+                Kayıt Ol ve Başla
               </button>
             </form>
           )}
@@ -351,9 +376,12 @@ export function TeacherPortal() {
             </>
           ) : (
             <>
-              <p className="text-xs text-slate-500">Hemen ücretsiz kayıt ol ve Haftanın En İyileri tablosuna gir!</p>
+              <p className="text-xs text-slate-500">Hemen kayıt ol ve Haftanın En İyileri tablosuna gir!</p>
               <input value={srName} onChange={(e) => setSrName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input value={srSchool} onChange={(e) => setSrSchool(e.target.value)} placeholder="Okul Adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              <div className="grid grid-cols-2 gap-2">
+                <input value={srSchool} onChange={(e) => setSrSchool(e.target.value)} placeholder="Okul Adı" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+                <input type="tel" value={srPhone} onChange={(e) => setSrPhone(e.target.value)} placeholder="Telefon (İsteğe bağlı)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <input value={srClass} onChange={(e) => setSrClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
                 <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 text-sm">
@@ -366,7 +394,7 @@ export function TeacherPortal() {
               <input value={srUser} onChange={(e) => setSrUser(e.target.value)} placeholder="Kullanıcı adı (örn. ali.yilmaz) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <input type="password" value={srPass} onChange={(e) => setSrPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
               <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Ücretsiz Kayıt Ol &amp; Puanı Kaydet
+                Kayıt Ol &amp; Puanı Kaydet
               </button>
             </>
           )}
@@ -437,7 +465,7 @@ export function TeacherPortal() {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white">
             <div>
               <h2 className="text-xl font-bold">{currentTeacher.name} — {currentTeacher.school}</h2>
-              <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Öğretmen Hesabı (Ücretsiz)</p>
+              <p className="text-xs text-slate-300 mt-1">{currentTeacher.email} • Öğretmen Hesabı</p>
             </div>
             <button onClick={() => { setCurrentTeacher(null); setActiveTeacher(null); }} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold hover:bg-slate-700">
               <LogOut className="h-4 w-4" /> Çıkış Yap
@@ -449,9 +477,10 @@ export function TeacherPortal() {
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <UserPlus className="h-4 w-4 text-indigo-600" /> Sınıfa Yeni Öğrenci Ekle
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
-              <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad" required className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
-              <input value={sSchool} onChange={(e) => setSSchool(e.target.value)} placeholder="Okul Adı (boş=kurum)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+              <input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="Öğrenci Ad Soyad *" required className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <input value={sSchool} onChange={(e) => setSSchool(e.target.value)} placeholder="Okul Adı" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
+              <input type="tel" value={sPhone} onChange={(e) => setSPhone(e.target.value)} placeholder="Telefon (İsteğe bağlı)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
               <input value={sClass} onChange={(e) => setSClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs" />
               <select value={sLevel} onChange={(e) => setSLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 text-xs">
                 <option>Okul Öncesi</option>
@@ -467,12 +496,39 @@ export function TeacherPortal() {
             </button>
           </form>
 
-          {/* Student List */}
+          {/* Student List with Multi-Class Tabs */}
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Users className="h-4 w-4 text-indigo-600" /> Öğrencilerim ({myStudents.length})
+                <Users className="h-4 w-4 text-indigo-600" /> Öğrencilerim ({filteredMyStudents.length})
               </h3>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setClassFilter("all")}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                    classFilter === "all"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  Tüm Sınıflar ({myStudents.length})
+                </button>
+                {myClasses.map((cls) => (
+                  <button
+                    key={cls}
+                    type="button"
+                    onClick={() => setClassFilter(cls)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                      classFilter === cls
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {cls} ({myStudents.filter((s) => s.className === cls).length})
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
@@ -486,7 +542,7 @@ export function TeacherPortal() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {myStudents.map((s) => {
+                  {filteredMyStudents.map((s) => {
                     const isEditing = editingStudent?.id === s.id;
                     if (isEditing && editingStudent) {
                       return (
@@ -611,7 +667,7 @@ export function TeacherPortal() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {data.weeklyScores
-                    .filter((ws) => myStudents.some((ms) => ms.id === ws.studentId))
+                    .filter((ws) => filteredMyStudents.some((ms) => ms.id === ws.studentId))
                     .sort((a, b) => a.week - b.week || b.points - a.points)
                     .map((ws) => {
                       const ranked = data.weeklyScores
