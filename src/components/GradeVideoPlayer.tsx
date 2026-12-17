@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
+  Compass,
   Film,
   Pause,
   Play,
@@ -10,6 +13,7 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  Target,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -19,6 +23,8 @@ import {
   GradeScene,
   GradeVideoLesson,
 } from "@/lib/gradeVideoLessons";
+import { EXTRA_GRADE_LESSONS } from "@/lib/extraVideoLessons";
+import { RobotSprite } from "@/components/GameSprites";
 
 function GradeStage({
   lesson,
@@ -45,7 +51,24 @@ function GradeStage({
                   : "border-slate-800 bg-slate-900 text-slate-500"
               }`}
             >
-              <span className="text-2xl">{b === 1 ? "💡" : "⚫"}</span>
+              <svg viewBox="0 0 36 36" className="h-9 w-9">
+                <circle
+                  cx="18"
+                  cy="16"
+                  r="9"
+                  fill={b === 1 ? "#fbbf24" : "#1e293b"}
+                  stroke={b === 1 ? "#fef08a" : "#475569"}
+                  strokeWidth="2"
+                />
+                {b === 1 && (
+                  <g stroke="#fde047" strokeWidth="2" strokeLinecap="round">
+                    <line x1="18" y1="2" x2="18" y2="5" />
+                    <line x1="6" y1="16" x2="3" y2="16" />
+                    <line x1="30" y1="16" x2="33" y2="16" />
+                  </g>
+                )}
+                <rect x="14" y="25" width="8" height="5" rx="2" fill="#64748b" />
+              </svg>
               <span className="text-xs font-extrabold text-white mt-1">
                 {weights[i]} ({b})
               </span>
@@ -149,30 +172,97 @@ function GradeStage({
     );
   }
 
+  if (lesson.visualKind === "line") {
+    const pct = scene.metricValue ?? 50;
+    const botX = 50 + Math.round((pct / 100) * 260);
+    const botY = pct < 50 ? 115 : pct < 85 ? 70 : 70;
+    return (
+      <div className="h-full w-full rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center p-4">
+        <svg viewBox="0 0 360 160" className="w-full max-w-sm h-40">
+          <path d="M 35 115 L 145 115 L 220 70 L 325 70" fill="none" stroke="#334155" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M 35 115 L 145 115 L 220 70 L 325 70" fill="none" stroke="#020617" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="318" y="54" width="10" height="32" rx="4" fill="#10b981" />
+          <g style={{ transform: `translate(${botX}px, ${botY}px)`, transition: "transform 700ms ease-out" }}>
+            <circle cx="0" cy="0" r="16" fill="#0284c7" stroke="#e0f2fe" strokeWidth="2.5" />
+            <circle cx="11" cy="-6" r="4" fill="#ef4444" />
+            <circle cx="11" cy="6" r="4" fill="#ef4444" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (lesson.visualKind === "grid" || lesson.visualKind === "drone") {
+    const pct = scene.metricValue ?? 50;
+    const activeCell = pct < 50 ? 0 : pct < 90 ? 7 : 15;
+    return (
+      <div className="h-full w-full rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center p-4 gap-5">
+        <div className="grid grid-cols-4 gap-1.5 bg-slate-900 p-2.5 rounded-2xl border border-slate-700">
+          {Array.from({ length: 16 }).map((_, i) => {
+            const isActive = i === activeCell;
+            const isGoal = i === 15;
+            const isObs = i === 5 || i === 10;
+            return (
+              <div
+                key={i}
+                className={`h-8 w-8 rounded-lg flex items-center justify-center transition-all duration-500 ${
+                  isActive
+                    ? "bg-sky-500 ring-2 ring-cyan-300 scale-105"
+                    : isGoal
+                    ? "bg-emerald-500/30 border border-emerald-400"
+                    : isObs
+                    ? "bg-slate-700"
+                    : "bg-slate-800"
+                }`}
+              >
+                {isActive && <RobotSprite className="h-6 w-6" />}
+                {!isActive && isGoal && <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping" />}
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-left space-y-1">
+          <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
+            {lesson.visualKind === "drone" ? "Otonom Rota" : "Dijital Matris"}
+          </div>
+          <div className="text-lg font-black text-white">%{pct}</div>
+          <div className="text-[11px] text-slate-400">Adım adım hedefe!</div>
+        </div>
+      </div>
+    );
+  }
+
   // Default animated metric/lamp/cyber/ohm/blocks stage
   const pct = scene.metricValue ?? 50;
   const lit = Boolean(scene.lampOn);
   return (
     <div className="h-full w-full rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950/30 to-slate-950 border border-slate-800 flex flex-col items-center justify-center p-5 gap-4">
-      <div className="flex items-center gap-3">
-        {(lesson.visualKind === "lamp" || lesson.visualKind === "ohm") && (
+      <div className="flex items-center gap-4">
+        {lesson.visualKind === "lamp" || lesson.visualKind === "ohm" ? (
           <div
-            className={`h-14 w-14 rounded-full flex items-center justify-center text-2xl border-2 transition ${
+            className={`h-16 w-16 rounded-2xl flex items-center justify-center border-2 transition-all duration-500 ${
               lit
-                ? "border-amber-300 bg-amber-400/25 shadow-[0_0_28px_rgba(250,204,21,0.45)]"
-                : "border-slate-700 bg-slate-900 opacity-60"
+                ? "border-amber-300 bg-amber-400/20 shadow-[0_0_28px_rgba(250,204,21,0.45)]"
+                : "border-slate-700 bg-slate-900"
             }`}
           >
-            💡
+            <svg viewBox="0 0 40 40" className="h-11 w-11">
+              <circle cx="20" cy="17" r="10" fill={lit ? "#fbbf24" : "#334155"} stroke={lit ? "#fef08a" : "#64748b"} strokeWidth="2" />
+              <rect x="15" y="27" width="10" height="6" rx="2" fill="#94a3b8" />
+            </svg>
+          </div>
+        ) : (
+          <div className="h-16 w-16 rounded-2xl bg-sky-500/15 border border-sky-400/30 p-2 flex items-center justify-center">
+            <RobotSprite mood={pct >= 90 ? "happy" : "normal"} className="h-12 w-12" />
           </div>
         )}
-        <div className="text-center">
+        <div className="text-left">
           <div className="text-xs font-bold text-slate-400">
             {scene.metricLabel ?? "Durum"}
           </div>
           <div className="text-2xl font-extrabold text-white">
             {pct}
-            {lesson.visualKind === "blocks" ? "%" : ""}
+            {lesson.visualKind === "blocks" || lesson.visualKind === "cyber" ? "%" : ""}
           </div>
         </div>
       </div>
@@ -188,7 +278,7 @@ function GradeStage({
 }
 
 export function GradeVideoPlayer({ grade }: { grade: GradeLevelKey }) {
-  const lessons = GRADE_VIDEO_LESSONS[grade];
+  const lessons = [...GRADE_VIDEO_LESSONS[grade], ...(EXTRA_GRADE_LESSONS[grade] ?? [])];
   const [lessonIdx, setLessonIdx] = useState(0);
   const [sceneIdx, setSceneIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -388,6 +478,39 @@ export function GradeVideoPlayer({ grade }: { grade: GradeLevelKey }) {
               Sesli Anlatım
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Neden Öğreniyoruz & Bu Oyunda Ne Yapmalısın? Guide Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+            <Compass className="h-4 w-4 text-sky-600" />
+            Neden Öğreniyoruz?
+          </div>
+          <p className="text-xs text-slate-700 leading-relaxed">
+            {lesson.whyLearn ?? lesson.description}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col justify-between gap-2">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+              <Target className="h-4 w-4 text-emerald-600" />
+              Bu Oyunda Ne Yapmalısın?
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              {lesson.whatToDo ??
+                "Önce 15 bölümlük Temel Parkuru sırayla çöz, ardından Seviye Arenası'nda 4 zorluk kademesinde yarış!"}
+            </p>
+          </div>
+          {lesson.gameHref && (
+            <Link
+              href={lesson.gameHref}
+              className="inline-flex items-center gap-1.5 self-start rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 transition"
+            >
+              Bu Oyuna Git <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
       </div>
 

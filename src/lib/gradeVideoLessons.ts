@@ -33,8 +33,14 @@ export interface GradeVideoLesson {
     | "neuron"
     | "cyber"
     | "git"
-    | "ohm";
+    | "ohm"
+    | "line"
+    | "grid"
+    | "drone";
   description: string;
+  whyLearn?: string;
+  whatToDo?: string;
+  gameHref?: string;
   scenes: GradeScene[];
   quiz: {
     question: string;

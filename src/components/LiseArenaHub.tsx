@@ -202,12 +202,15 @@ export function LiseArenaHub() {
   };
 
   const nextTabOrWeek = () => {
-    const i = TABS.findIndex((t) => t.id === tab);
     setPick(null);
-    if (i < TABS.length - 1) setTab(TABS[i + 1].id);
-    else if (week < LISE_TOTAL_WEEKS) {
+    if (arenaMode === "infinite") {
+      selectWeek(pickLiseArenaWeek(arenaTier));
+    } else if (week < 15) {
       selectWeek(week + 1);
-      setTab("algo");
+    } else {
+      markArenaUnlocked("highschool_arena");
+      setArenaMode("infinite");
+      selectWeek(pickLiseArenaWeek(arenaTier));
     }
   };
 
@@ -248,7 +251,7 @@ export function LiseArenaHub() {
             Lise <span className="text-indigo-600">Mühendislik &amp; Proje Merkezi</span>
           </h1>
           <p className="max-w-2xl text-sm sm:text-base text-slate-600">
-            35 hafta × 7 kategori — sıfırdan başlayıp adım adım TEKNOFEST, Yapay Zekâ, Siber Güvenlik ve Web Geliştirme seviyesine çık.
+            7 mühendislik kategorisi + Otonom Drone — her kategoride 15 aşamalı Temel Parkur ve 4 zorluklu Seviye Arenası ile TEKNOFEST seviyesine çık.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700">
@@ -256,7 +259,7 @@ export function LiseArenaHub() {
               <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" /> 8 Mühendislik Modülü
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 35 Haftalık Parkur
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 15 Temel + Seviye Arenası
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> Python, AI &amp; Siber CTF
@@ -312,7 +315,7 @@ export function LiseArenaHub() {
             }`}
           >
             <CalendarDays className="h-4 w-4" />
-            35 Haftalık Plan
+            Mühendislik Parkuru
           </button>
         </div>
 
@@ -379,7 +382,7 @@ export function LiseArenaHub() {
                       <TIcon className="h-6 w-6" />
                     </div>
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                      35 Hafta
+                      15 Temel + Arena
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700">

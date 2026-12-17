@@ -120,7 +120,7 @@ export function WeeklyLeaderboard({
             className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-indigo-700 transition"
           >
             <Trophy className="h-4 w-4" />
-            Haftalık Plana Git &amp; Yarış
+            Haftalık Kodlama Ligi&apos;ne Katıl &amp; Yarış
           </Link>
           <Link
             href="/ogretmen-paneli"

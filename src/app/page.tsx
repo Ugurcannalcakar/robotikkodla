@@ -46,7 +46,7 @@ const tiers = [
     description:
       "Döngü matematiği, koşul (Eğer-İse), ikili kod (0/1), koordinat avı ve piksel kodlamayla temelden güçlü algoritma becerisi.",
     features: [
-      "12 Farklı Oyun Kategorisi",
+      "14 Farklı Oyun Kategorisi",
       "Değişken Kutuları",
       "Otomatik Gelişim Karnesi",
     ],
@@ -67,7 +67,7 @@ const tiers = [
     features: [
       "Sensör, Mantık, Ohm Lab",
       "C++ & Python",
-      "Yıllık Haftalık Kodlama Ligi",
+      "Haftalık Kodlama Ligi",
     ],
     image: "/images/level-middle.jpg",
     badgeBg: "bg-emerald-600 text-white",

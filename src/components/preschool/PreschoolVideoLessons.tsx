@@ -1,17 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
+  Compass,
   Film,
   Pause,
   Play,
   RotateCcw,
   SkipBack,
   SkipForward,
+  Target,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { GoldStarSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
+import { GameToken } from "@/components/GameIcons";
 
 interface PreschoolScene {
   id: string;
@@ -533,7 +539,115 @@ const PRESCHOOL_LESSONS: PreschoolLesson[] = [
       correctIdx: 0,
     },
   },
+  {
+    id: "ps-rhythm",
+    emoji: "🎵",
+    category: "Ritim Kodlama",
+    title: "10. Notaları Diz, Robotu Dans Ettir!",
+    duration: "0:24",
+    type: "cards",
+    scenes: [
+      {
+        id: "r1",
+        title: "Hedef Melodiyi Dinle",
+        durationSec: 8,
+        narration:
+          "Ritim Kodlama'da her nota bir komut bloğudur! Önce Hedef Melodiyi Dinle butonuna basıp sırayı dinliyoruz.",
+        subtitle: "🎵 Önce robotun çaldığı melodiyi dikkatlice dinle!",
+        blocks: ["DO", "RE", "MI", "SOL"],
+        activeBlock: 0,
+        patternItems: ["🎵", "⭐", "🤖", "🎯"],
+        highlightIdx: 0,
+      },
+      {
+        id: "r2",
+        title: "Notaları Sırayla Ekle",
+        durationSec: 8,
+        narration:
+          "Şimdi DO, RE, MI notalarına sırayla dokunup kendi müzik kodumuzu oluşturuyoruz!",
+        subtitle: "DO → RE → MI notalarını sırayla diz!",
+        blocks: ["DO", "RE", "MI", "SOL"],
+        activeBlock: 2,
+        patternItems: ["🎵", "⭐", "🤖", "🎯"],
+        highlightIdx: 2,
+      },
+      {
+        id: "r3",
+        title: "Robot Dans Ediyor!",
+        durationSec: 8,
+        narration:
+          "Çal ve Robotu Dans Ettir butonuna bastığında melodimiz çalar ve robotumuz sevinçle dans eder!",
+        subtitle: "🤖 Doğru melodi = Mutlu Dans Eden Robot!",
+        blocks: ["DO", "RE", "MI", "SOL"],
+        activeBlock: 3,
+        patternItems: ["🎵", "⭐", "🤖", "🎯"],
+        highlightIdx: 3,
+      },
+    ],
+    quiz: {
+      question: "Ritim Kodlama oyununda ilk önce hangi butona basarak notaları dinleriz?",
+      options: [
+        { emoji: "🔊", label: "Hedef Melodiyi Dinle" },
+        { emoji: "🗑️", label: "Sil" },
+        { emoji: "🔒", label: "Kilitle" },
+      ],
+      correctIdx: 0,
+    },
+  },
 ];
+
+const PRESCHOOL_LESSON_META: Record<string, { why: string; todo: string; href: string }> = {
+  "ps-directions": {
+    why: "Yön oklarıyla adım planlamak, çocuklarda erken yaşta algoritma ve uzamsal düşünme becerisi geliştirir.",
+    todo: "Yukarı, Aşağı, Sağa ve Sola oklarına sırayla dokunup Başlat'a bas; robotu engele çarpmadan yıldıza ulaştır!",
+    href: "/okul-oncesi?game=maze",
+  },
+  "ps-loop": {
+    why: "Tekrarlayan adımları 2x ile kısaltmak, kodlamadaki döngü (loop) mantığının en eğlenceli temelidir.",
+    todo: "Labirentte aynı yöne 2 kez gideceksen önce 2x Tekrar'a, sonra yön okuna bas!",
+    href: "/okul-oncesi?game=maze",
+  },
+  "ps-pattern": {
+    why: "Örüntüleri fark etmek matematiksel zekâ ve kural çıkarımı için en önemli adımdır.",
+    todo: "Sıradaki şekil dizisinin kuralını bul ve soru işaretinin (?) yerine gelecek şekle dokun!",
+    href: "/okul-oncesi?game=pattern",
+  },
+  "ps-debug": {
+    why: "Yanlış adımı bulup düzeltmek problem çözme ve hata ayıklama (debugging) alışkanlığı kazandırır.",
+    todo: "Hazır verilen okları çalıştır, robotun takıldığı yanlış okun üzerine tıklayarak yönünü değiştir!",
+    href: "/okul-oncesi?game=debug",
+  },
+  "ps-sequence": {
+    why: "Günlük olayları sıraya dizmek, bilgisayarların komutları neden sırayla çalıştırdığını öğretir.",
+    todo: "Karışık verilen 4 karttan ilk yapılması gerekene başlayarak 1'den 4'e doğru sırayla dokun!",
+    href: "/okul-oncesi?game=sequence",
+  },
+  "ps-sorting": {
+    why: "Nesneleri özelliklerine göre gruplamak Eğer-İse (koşul) mantığının temelini oluşturur.",
+    todo: "Ortadaki nesneye bak ve aşağıdaki iki sepetten hangisine aitse o sepete dokun!",
+    href: "/okul-oncesi?game=sorting",
+  },
+  "ps-memory": {
+    why: "Hafıza eşleştirme oyunları çalışma belleğini, odaklanmayı ve görsel dikkati güçlendirir.",
+    todo: "İki kapalı karta dokunup aynı eşleri bul; tüm çiftleri eşleştirince yeni bölüme geç!",
+    href: "/okul-oncesi?game=memory",
+  },
+  "ps-odd": {
+    why: "Gruba uymayan nesneyi fark etmek sınıflandırma ve analitik gözlem becerisini artırır.",
+    todo: "Kartların ortak özelliğini incele ve diğerlerinden farklı olan tek karta dokun!",
+    href: "/okul-oncesi?game=odd",
+  },
+  "ps-parts": {
+    why: "Sensör, motor ve pil gibi temel parçaları tanımak çocukları robotik dünyasına hazırlar.",
+    todo: "Soruyu dinle ve robotun bu işi yapan parçasını 3 görsel arasından seç!",
+    href: "/okul-oncesi?game=parts",
+  },
+  "ps-rhythm": {
+    why: "Müzik notalarını sırayla dizmek işitsel hafıza, ritim duygusu ve sıralı kodlama becerisini birleştirir.",
+    todo: "Hedef melodiyi dinle, DO-RE-MI-SOL notalarını doğru sırayla ekleyip robotu dans ettir!",
+    href: "/okul-oncesi?game=rhythm",
+  },
+};
 
 function PreschoolStage({
   lesson,
@@ -555,13 +669,13 @@ function PreschoolStage({
             return (
               <div
                 key={idx}
-                className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 text-3xl sm:text-4xl shadow-md transition-all duration-500 ${
+                className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 text-3xl sm:text-4xl shadow-md transition-all duration-500 p-2 ${
                   highlighted
                     ? "border-rose-500 bg-rose-50 scale-110 ring-4 ring-rose-300/60"
                     : "border-amber-300 bg-white"
                 }`}
               >
-                {item}
+                <GameToken value={item} className="h-12 w-12 sm:h-14 sm:w-14" />
               </div>
             );
           })}
@@ -579,16 +693,22 @@ function PreschoolStage({
         </div>
         <div className="flex items-center gap-3">
           {[1, 2, 3, 4].map((step) => (
-            <div
-              key={step}
-              className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-2 text-2xl transition-all duration-500 ${
-                step <= cnt
-                  ? "border-emerald-400 bg-emerald-100 scale-105 shadow"
-                  : "border-slate-200 bg-white/70 opacity-60"
-              }`}
-            >
-              {step === cnt ? "🤖" : step < cnt ? "✅" : "⬜"}
-            </div>
+              <div
+                key={step}
+                className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-2 p-2 transition-all duration-500 ${
+                  step <= cnt
+                    ? "border-emerald-400 bg-emerald-100 scale-105 shadow"
+                    : "border-slate-200 bg-white/70 opacity-60"
+                }`}
+              >
+                {step === cnt ? (
+                  <RobotSprite mood="happy" className="h-11 w-11" />
+                ) : step < cnt ? (
+                  <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+                ) : (
+                  <span className="h-3 w-3 rounded-full bg-slate-300" />
+                )}
+              </div>
           ))}
         </div>
       </div>
@@ -598,62 +718,41 @@ function PreschoolStage({
   const rx = scene.robotX ?? 0;
   const ry = scene.robotY ?? 1;
   return (
-    <svg
-      viewBox="0 0 420 220"
-      className="w-full h-full rounded-2xl bg-amber-50 border-2 border-amber-200"
-    >
-      {[0, 1, 2, 3].map((gx) =>
-        [0, 1].map((gy) => (
-          <rect
-            key={`${gx}-${gy}`}
-            x={35 + gx * 90}
-            y={25 + gy * 85}
-            width="78"
-            height="74"
-            rx="14"
-            fill="#ffffff"
-            stroke="#fde68a"
-            strokeWidth="3"
-          />
-        ))
-      )}
-      {lesson.type === "debug" && (
-        <text
-          x={35 + 2 * 90 + 39}
-          y={25 + 1 * 85 + 48}
-          textAnchor="middle"
-          fontSize="34"
-        >
-          🪨
-        </text>
-      )}
-      <text
-        x={35 + 3 * 90 + 39}
-        y={25 + 0 * 85 + 48}
-        textAnchor="middle"
-        fontSize="36"
-      >
-        ⭐
-      </text>
-      <g
-        style={{
-          transform: `translate(${35 + rx * 90 + 39}px, ${25 + ry * 85 + 37}px)`,
-          transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1)",
-        }}
-      >
-        <circle
-          cx="0"
-          cy="0"
-          r="26"
-          fill={scene.bumped ? "#f43f5e" : "#0ea5e9"}
-          stroke="#ffffff"
-          strokeWidth="3"
-        />
-        <text x="0" y="10" textAnchor="middle" fontSize="28">
-          {scene.bumped ? "😵" : "🤖"}
-        </text>
-      </g>
-    </svg>
+    <div className="h-full w-full rounded-2xl bg-gradient-to-br from-emerald-50 via-amber-50 to-sky-50 border-2 border-amber-200 p-4 flex items-center justify-center">
+      <div className="grid grid-cols-4 gap-2.5 w-full max-w-[340px]">
+        {[0, 1].map((gy) =>
+          [0, 1, 2, 3].map((gx) => {
+            const isBot = rx === gx && ry === gy;
+            const isStar = gx === 3 && gy === 0;
+            const isWall = lesson.type === "debug" && gx === 2 && gy === 1;
+            return (
+              <div
+                key={`${gx}-${gy}`}
+                className={`flex aspect-square items-center justify-center rounded-2xl border-2 p-1.5 transition-all duration-500 ${
+                  isBot
+                    ? scene.bumped
+                      ? "border-rose-400 bg-rose-100 scale-105 shadow-md"
+                      : "border-sky-400 bg-sky-100 scale-105 shadow-md"
+                    : isStar
+                    ? "border-amber-300 bg-amber-50"
+                    : "border-amber-200/80 bg-white"
+                }`}
+              >
+                {isBot ? (
+                  <RobotSprite mood={scene.bumped ? "dizzy" : isStar ? "happy" : "normal"} className="h-full w-full" />
+                ) : isWall ? (
+                  <WallSprite className="h-full w-full" />
+                ) : isStar ? (
+                  <GoldStarSprite className="h-4/5 w-4/5 animate-pulse" />
+                ) : (
+                  <span className="h-2 w-2 rounded-full bg-amber-200" />
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -858,6 +957,38 @@ export function PreschoolVideoLessons() {
           </div>
         </div>
       </div>
+
+      {/* Neden Öğreniyoruz & Bu Oyunda Ne Yapmalısın? */}
+      {PRESCHOOL_LESSON_META[lesson.id] && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+              <Compass className="h-4 w-4 text-sky-600" />
+              Neden Öğreniyoruz?
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              {PRESCHOOL_LESSON_META[lesson.id].why}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col justify-between gap-2">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <Target className="h-4 w-4 text-emerald-600" />
+                Bu Oyunda Ne Yapmalısın?
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {PRESCHOOL_LESSON_META[lesson.id].todo}
+              </p>
+            </div>
+            <Link
+              href={PRESCHOOL_LESSON_META[lesson.id].href}
+              className="inline-flex items-center gap-1.5 self-start rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 transition"
+            >
+              Bu Oyuna Git <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Kid-Friendly Visual Quiz */}
       <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-4 sm:p-5 space-y-3">
