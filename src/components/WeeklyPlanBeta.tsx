@@ -89,6 +89,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   const [showHint, setShowHint] = useState(false);
   const [showLessonModal, setShowLessonModal] = useState(false);
   const [showBonusGame, setShowBonusGame] = useState(false);
+  const [showWeekSummary, setShowWeekSummary] = useState(false);
   const [startedWeek, setStartedWeek] = useState(false);
 
   // Per-task interaction states
@@ -380,9 +381,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   function goNextTask() {
     if (taskIdx < tasks.length - 1) {
       setTaskIdx(taskIdx + 1);
-    } else if (week < totalWeeks) {
-      setWeek(week + 1);
-      setTaskIdx(0);
+    } else {
+      setShowWeekSummary(true);
     }
   }
 
@@ -391,6 +391,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setWeek(1);
     setTaskIdx(0);
     setStartedWeek(false);
+    setShowWeekSummary(false);
     setSeedOffset(0);
   }
 
@@ -399,6 +400,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setWeek(1);
     setTaskIdx(0);
     setStartedWeek(false);
+    setShowWeekSummary(false);
   }
 
   function regenerateWeek() {
@@ -1117,81 +1119,121 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               nextLabel={
                 taskIdx < tasks.length - 1
                   ? "Sonraki Görev"
-                  : week < totalWeeks
-                    ? `${week + 1}. Haftaya Geç`
-                    : "Tamamlandı!"
+                  : "Hafta Sonucunu & Sıralamayı Gör"
               }
             />
           </div>
         )}
 
-        {allWeekDone && (
-          <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-5 sm:flex-row">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400 text-white shadow-sm">
-                <Trophy className="h-6 w-6" />
+        {(allWeekDone || showWeekSummary) && (() => {
+          const store = loadPlatformData();
+          const weekBoard = store.weeklyScores
+            .filter((s) => s.week === week)
+            .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
+          const myIndex = activeStudent
+            ? weekBoard.findIndex((s) => s.studentId === activeStudent.id)
+            : -1;
+          const myRank = myIndex >= 0 ? myIndex + 1 : null;
+          const myBest = myIndex >= 0 ? weekBoard[myIndex].points : attemptPoints;
+
+          return (
+            <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-5 sm:p-6 shadow-md space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-white shadow-md">
+                    <Trophy className="h-7 w-7" />
+                  </div>
+                  <div>
+                    <p className="text-lg font-extrabold text-slate-900">
+                      {week}. Hafta Tamamlandı! {recordBadge || ""}
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                      Tekrar denediğinde yeni karışık sorular gelir; daha düşük puan alsan bile{" "}
+                      <strong>en yüksek rekorun sıralamada korunur.</strong>
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-base font-extrabold text-slate-900">
-                  {week}. Hafta Tamamlandı! {recordBadge || ""}
-                </p>
-                <p className="text-xs text-slate-600">
-                  Bu denemede <strong>{attemptPoints.toLocaleString("tr-TR")} puan</strong> topladın.{" "}
-                  {activeStudent
-                    ? "Daha yüksek puan için karışık sorularla tekrar deneyebilirsin!"
-                    : "Haftanın En İyileri listesine girmek için giriş yap veya hemen kayıt ol!"}
-                </p>
+
+              {/* 3 Score & Rank Summary Boxes */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
+                  <div className="text-[11px] font-bold text-slate-500">Bu Deneme Puanın</div>
+                  <div className="mt-1 text-2xl font-extrabold text-indigo-700">
+                    {attemptPoints.toLocaleString("tr-TR")}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+                  <div className="text-[11px] font-bold text-emerald-700">En Yüksek Rekorun</div>
+                  <div className="mt-1 text-2xl font-extrabold text-emerald-900">
+                    {Math.max(myBest, attemptPoints).toLocaleString("tr-TR")}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5">
+                  <div className="text-[11px] font-bold text-amber-800">Haftalık Sıralaman</div>
+                  <div className="mt-1 text-2xl font-extrabold text-amber-950">
+                    {myRank
+                      ? `${myRank === 1 ? "🥇 " : myRank === 2 ? "🥈 " : myRank === 3 ? "🥉 " : "#"}${myRank}. Sıra`
+                      : "Giriş Gerekli"}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {!activeStudent && (
-                <Link
-                  href="/ogretmen-paneli?mode=student"
-                  onClick={() => {
-                    try {
-                      localStorage.setItem(
-                        "rk_pending_score_v1",
-                        JSON.stringify({
-                          week,
-                          attemptPoints,
-                          completedCount: Math.max(attemptDoneCount, tasks.length),
-                          totalTimeMs: Math.max(1000, attemptTimeMs),
-                        })
-                      );
-                    } catch {
-                      // ignore
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-700"
-                >
-                  <Trophy className="h-4 w-4" />
-                  Listeye Girmek İçin Giriş Yap / Kayıt Ol
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={replayWeek}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-3 text-sm font-extrabold text-amber-800 shadow-sm hover:bg-amber-50"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Tekrar Oyna (Rekor Kır)
-              </button>
-              {week < totalWeeks && (
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {!activeStudent && (
+                  <Link
+                    href="/ogretmen-paneli?mode=student"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem(
+                          "rk_pending_score_v1",
+                          JSON.stringify({
+                            week,
+                            attemptPoints,
+                            completedCount: Math.max(attemptDoneCount, tasks.length),
+                            totalTimeMs: Math.max(1000, attemptTimeMs),
+                          })
+                        );
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-indigo-800 bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-500 active:translate-y-0.5 active:border-b-0 transition"
+                  >
+                    <Trophy className="h-4 w-4" />
+                    Sıralamaya Girmek İçin Giriş Yap / Kayıt Ol
+                  </Link>
+                )}
                 <button
+                  type="button"
                   onClick={() => {
-                    setWeek(week + 1);
-                    resetAttemptState();
+                    setShowWeekSummary(false);
+                    setSeedOffset((s) => s + 1);
+                    replayWeek();
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                  className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-400 border-b-4 bg-white px-5 py-3 text-sm font-extrabold text-amber-900 shadow-sm hover:bg-amber-50 active:translate-y-0.5 transition"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  {week + 1}. Haftaya Geç
-                  <ArrowRight className="h-4 w-4" />
+                  <RotateCcw className="h-4 w-4" />
+                  Yeni Sorularla Tekrarla (Rekor Kır)
                 </button>
-              )}
+                {week < totalWeeks && (
+                  <button
+                    onClick={() => {
+                      setShowWeekSummary(false);
+                      setWeek(week + 1);
+                      resetAttemptState();
+                    }}
+                    className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-800 bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 transition"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {week + 1}. Haftaya Geç
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
       ) : null}
 
