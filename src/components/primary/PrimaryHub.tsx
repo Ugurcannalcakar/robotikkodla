@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, GitBranch, Grid3x3, Hash, ListOrdered, Repeat, Star, Zap } from "lucide-react";
+import { ArrowLeft, Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, Gamepad2, GitBranch, Grid3x3, Hash, ListOrdered, Play, Repeat, Star, Zap } from "lucide-react";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { GamificationHUD } from "@/components/GamificationHUD";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
@@ -24,7 +24,7 @@ import { PixelArtGame } from "./PixelArtGame";
 import { FlowOrderGame } from "./FlowOrderGame";
 import { PrimaryReportCard } from "./PrimaryReportCard";
 
-type TabId = "videos" | "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "report";
+type TabId = "games" | "videos" | "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "report";
 
 interface ProgressState {
   blocks: number[];
@@ -59,7 +59,7 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
 };
 
 export function PrimaryHub() {
-  const [tab, setTab] = useState<TabId>("blocks");
+  const [tab, setTab] = useState<TabId>("games");
   const [progress, setProgress] = useState<ProgressState>({
     blocks: [], numbers: [], cond: [], quiz: [], binary: [], coord: [],
     loop: [], debug: [], vars: [], logic: [], pixel: [], flow: [],
@@ -108,22 +108,30 @@ export function PrimaryHub() {
 
   const totalStars = Object.values(progress).reduce((s, a) => s + a.length, 0);
 
-  const tabs: { id: TabId; label: string; icon: typeof Blocks; badge?: string }[] = [
-    { id: "videos", label: "Video Dersler", icon: Film, badge: "4 Ders" },
-    { id: "blocks", label: "Blok Kodlama", icon: Blocks, badge: `${progress.blocks.length}/25` },
-    { id: "numbers", label: "Sayısal Örüntü", icon: Hash, badge: `${progress.numbers.length}/25` },
-    { id: "cond", label: "Eğer-İse", icon: GitBranch, badge: `${progress.cond.length}/25` },
-    { id: "quiz", label: "Robotik Bilgi", icon: Cpu, badge: `${progress.quiz.length}/25` },
-    { id: "binary", label: "İkili Kod", icon: Binary, badge: `${progress.binary.length}/25` },
-    { id: "coord", label: "Koordinat", icon: Crosshair, badge: `${progress.coord.length}/25` },
-    { id: "loop", label: "Döngü Mat.", icon: Repeat, badge: `${progress.loop.length}/25` },
-    { id: "debug", label: "Hata Avı", icon: Bug, badge: `${progress.debug.length}/25` },
-    { id: "vars", label: "Değişkenler", icon: Box, badge: `${progress.vars.length}/25` },
-    { id: "logic", label: "Mantık Kapısı", icon: Zap, badge: `${progress.logic.length}/25` },
-    { id: "pixel", label: "Piksel Kod", icon: Grid3x3, badge: `${progress.pixel.length}/25` },
-    { id: "flow", label: "Akış Sırası", icon: ListOrdered, badge: `${progress.flow.length}/25` },
-    { id: "report", label: "Karne", icon: Award },
+  const gameCards: {
+    id: keyof ProgressState;
+    label: string;
+    desc: string;
+    icon: typeof Blocks;
+    color: string;
+    done: number;
+  }[] = [
+    { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: progress.blocks.length },
+    { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: progress.numbers.length },
+    { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: progress.cond.length },
+    { id: "quiz", label: "Robotik Bilgi", desc: "Sensör ve donanım sorularını çöz.", icon: Cpu, color: "bg-indigo-100 text-indigo-700", done: progress.quiz.length },
+    { id: "binary", label: "İkili Kod (0/1)", desc: "Bilgisayarların 0 ve 1 dilini çöz.", icon: Binary, color: "bg-violet-100 text-violet-700", done: progress.binary.length },
+    { id: "coord", label: "Koordinat Avı", desc: "X ve Y ekseninde gizli hedefi bul.", icon: Crosshair, color: "bg-rose-100 text-rose-700", done: progress.coord.length },
+    { id: "loop", label: "Döngü Matematiği", desc: "Tekrar bloklarıyla kısa kod yaz.", icon: Repeat, color: "bg-teal-100 text-teal-700", done: progress.loop.length },
+    { id: "debug", label: "Hata Avı", desc: "Bozuk kod satırındaki hatayı düzelt.", icon: Bug, color: "bg-orange-100 text-orange-700", done: progress.debug.length },
+    { id: "vars", label: "Değişken Kutuları", desc: "Kutuların içindeki değerleri takip et.", icon: Box, color: "bg-blue-100 text-blue-700", done: progress.vars.length },
+    { id: "logic", label: "Mantık Kapısı", desc: "VE / VEYA kapılarıyla devreyi yak.", icon: Zap, color: "bg-yellow-100 text-yellow-700", done: progress.logic.length },
+    { id: "pixel", label: "Piksel Kodlama", desc: "Kareleri kodlayarak dijital resim çiz.", icon: Grid3x3, color: "bg-pink-100 text-pink-700", done: progress.pixel.length },
+    { id: "flow", label: "Akış Sırası", desc: "Algoritma adımlarını sıraya diz.", icon: ListOrdered, color: "bg-cyan-100 text-cyan-700", done: progress.flow.length },
   ];
+
+  const isPlayingGame = gameCards.some((g) => g.id === tab);
+  const currentGame = gameCards.find((g) => g.id === tab);
 
   const order: { key: keyof ProgressState; label: string; next: TabId; nextLabel: string }[] = [
     { key: "blocks", label: "Blok Kodlama", next: "numbers", nextLabel: "Sayısal Örüntü" },
@@ -143,63 +151,120 @@ export function PrimaryHub() {
 
   return (
     <div className="space-y-6">
-      <div className="print:hidden">
-        <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
-      </div>
-
-      {tab !== "videos" && (
-        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-emerald-50 to-teal-50 px-4 py-3.5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow">
-              <Film className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">
-                🎬 İlkokul Animasyonlu Video Dersler (Sesli Anlatım)
-              </div>
-              <p className="text-xs text-slate-600">
-                Blok kodlama, Eğer-İse, 0-1 İkili Kod ve Değişkenleri videolu anlatımla öğren!
-              </p>
-            </div>
-          </div>
+      {/* Clean 3-Tab Top Navigation */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setTab("videos")}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-rose-500 transition"
+            type="button"
+            onClick={() => setTab("games")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              tab === "games" || isPlayingGame
+                ? "bg-amber-500 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
           >
-            Video Dersleri Aç ▶
+            <Gamepad2 className="h-4 w-4" />
+            Oyunlar (12)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("videos")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              tab === "videos"
+                ? "bg-rose-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Film className="h-4 w-4" />
+            Video Dersler
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("report")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              tab === "report"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Award className="h-4 w-4" />
+            Gelişim Karnesi
           </button>
         </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
+          <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
+          {totalStars} / 300 Yıldız
+        </div>
+      </div>
+
+      {/* Back to Games Grid Bar when inside a specific game */}
+      {isPlayingGame && currentGame && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm print:hidden">
+          <button
+            type="button"
+            onClick={() => setTab("games")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-200 transition"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Tüm Oyunlara Dön
+          </button>
+          <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+            <span>{currentGame.label}</span>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-800">
+              {currentGame.done} / 25
+            </span>
+          </div>
+        </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
-        <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
+
+      {/* Big Friendly Game Picker Grid */}
+      {tab === "games" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {gameCards.map((g) => {
+            const GIcon = g.icon;
+            const pct = Math.round((g.done / 25) * 100);
             return (
               <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition ${
-                  active ? "border-emerald-500 bg-emerald-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
-                }`}
+                key={g.id}
+                type="button"
+                onClick={() => setTab(g.id)}
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-300 hover:shadow-lg"
               >
-                <Icon className="h-3.5 w-3.5" />
-                {t.label}
-                {t.badge && (
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${active ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    {t.badge}
-                  </span>
-                )}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${g.color}`}>
+                      <GIcon className="h-6 w-6" />
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
+                      {g.done} / 25
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-amber-600">
+                    {g.label}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                    {g.desc}
+                  </p>
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-amber-500 transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-amber-500 transition">
+                    <Play className="h-3.5 w-3.5 fill-white" />
+                    Oyunu Başlat
+                  </div>
+                </div>
               </button>
             );
           })}
         </div>
-
-        <div className="shrink-0 w-fit inline-flex items-center gap-1.5 rounded-2xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
-          <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
-          {totalStars} / 300
-        </div>
-      </div>
+      )}
 
       {activeOrder && progress[activeOrder.key].length >= 25 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm print:hidden">

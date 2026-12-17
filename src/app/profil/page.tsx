@@ -24,6 +24,7 @@ import {
   loadPlatformData,
   setActiveStudent,
 } from "@/lib/platformStore";
+import { GamificationHUD } from "@/components/GamificationHUD";
 
 const LEVEL_ROUTE: Record<StudentAccount["level"], string> = {
   "Okul Öncesi": "/okul-oncesi",
@@ -196,6 +197,11 @@ export default function StudentProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Personal Robot, Badges, Daily Bonus & XP (Only for logged-in student) */}
+      <div className="print:hidden">
+        <GamificationHUD />
       </div>
 
       {/* Visual Student Analytics & PDF Report (Strictly Personal) */}

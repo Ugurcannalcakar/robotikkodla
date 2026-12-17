@@ -156,40 +156,66 @@ export function LiseArenaHub() {
   const prediction = yHat >= 0.5 ? 1 : 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-8 space-y-5">
-      {/* Site-Harmonious Header */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 sm:p-7 sm:flex-row sm:items-center sm:justify-between shadow-sm">
-        <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white">
-              <Code2 className="h-3 w-3 text-cyan-400" /> Lise (14–18 Yaş) • Mühendislik Parkuru
+    <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8 space-y-5">
+      {/* Open Borderless 2-Column Hero matching Homepage & Weekly Plan */}
+      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8 space-y-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f2942] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm">
+              <Code2 className="h-3.5 w-3.5 text-cyan-400" />
+              14–18 Yaş • Lise Mühendislik Parkuru
             </span>
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierMeta.badge}`}>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${tierMeta.badge}`}>
               {tierMeta.label}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Lise Mühendislik &amp; Proje Merkezi
+
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f2942] leading-tight">
+            Lise <span className="text-indigo-600">Mühendislik &amp; Proje Merkezi</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600">
-            35 hafta × 7 kategori — sıfırdan başlayıp adım adım TEKNOFEST, Yapay Zekâ ve Web Geliştirme seviyesine çık.
+          <p className="max-w-2xl text-sm sm:text-base text-slate-600">
+            35 hafta × 7 kategori — sıfırdan başlayıp adım adım TEKNOFEST, Yapay Zekâ, Siber Güvenlik ve Web Geliştirme seviyesine çık.
           </p>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
+              <span className="text-slate-500">Çözülen:</span>
+              <span className="text-emerald-600">{solved.length}</span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
+              <span className="text-slate-500">XP:</span>
+              <span className="text-indigo-600">{xp}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowVideoDrawer((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-violet-500 transition"
+            >
+              <Film className="h-3.5 w-3.5" />
+              {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-center shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-slate-400">Çözülen</p>
-            <p className="text-lg font-extrabold text-emerald-600">{solved.length}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-center shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-slate-400">XP</p>
-            <p className="text-lg font-extrabold text-indigo-600">{xp}</p>
+        <div className="hidden lg:flex lg:col-span-4 justify-end">
+          <div className="w-full max-w-[300px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_12px_30px_rgba(15,41,66,0.12)]">
+            <img
+              src="/images/level-highschool.jpg"
+              alt="Lise Mühendislik ve Yapay Zekâ"
+              className="h-44 w-full object-cover"
+            />
           </div>
         </div>
       </div>
 
-      {/* Mature Engineering Rank & Speed Score Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-white shadow-sm">
+      {showVideoDrawer && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+          <GradeVideoPlayer grade="lise" />
+        </div>
+      )}
+
+      {/* Compact Engineering Rank & Speed Score Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f2942] px-4 py-2.5 text-white shadow-sm">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500/20 border border-indigo-400/30 px-3 py-1 font-mono text-xs font-bold text-indigo-200">
             <Award className="h-3.5 w-3.5 text-cyan-400" />
@@ -207,7 +233,7 @@ export function LiseArenaHub() {
         {!activeStudent ? (
           <Link
             href="/ogretmen-paneli?mode=student"
-            className="rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 transition"
+            className="rounded-full bg-cyan-500 px-4 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-cyan-400 transition"
           >
             Sıralamaya Girmek İçin Giriş Yap
           </Link>
@@ -216,32 +242,6 @@ export function LiseArenaHub() {
             {activeStudent.name} • Puanlar Kaydediliyor
           </span>
         )}
-      </div>
-
-      {/* Prominent Video Lessons Toggle */}
-      <div className="rounded-2xl border-2 border-violet-300 bg-gradient-to-r from-violet-50 via-indigo-50 to-sky-50 p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow">
-              <Film className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">
-                🎬 Lise Mühendislik Video Dersleri (Perceptron AI, Siber CTF, Git)
-              </div>
-              <p className="text-xs text-slate-600">
-                Yapay nöron matematiğini, Base64/grep log analizini ve Git iş akışını sesli görsel dersle izle!
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowVideoDrawer((v) => !v)}
-            className="rounded-xl bg-violet-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-violet-500 transition"
-          >
-            {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
-          </button>
-        </div>
-        {showVideoDrawer && <GradeVideoPlayer grade="lise" />}
       </div>
 
       {/* 35-Week Selector */}

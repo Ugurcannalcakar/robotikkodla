@@ -538,66 +538,63 @@ export function OrtaokulLabHub() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 space-y-5">
-      <GamificationHUD refreshKey={gamifyRefresh} celebration={celebration} />
-
-      {/* Prominent Video Lessons Toggle */}
-      <div className="rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-sky-50 to-indigo-50 p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow">
-              <Film className="h-5 w-5" />
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 space-y-5">
+      {/* Open Borderless 2-Column Hero matching Homepage & Weekly Plan */}
+      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8 space-y-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-emerald-800 shadow-sm">
+              <Cpu className="h-3.5 w-3.5 text-emerald-600" />
+              10–14 Yaş • Ortaokul • 9 İnteraktif Modül
             </span>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">
-                🎬 Ortaokul Animasyonlu Video Dersler (Ohm Kanunu, Servo, IoT)
-              </div>
-              <p className="text-xs text-slate-600">
-                Deneylere başlamadan önce konuları Türkçe sesli anlatım ve canlı kod akışıyla izle!
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowVideoDrawer((v) => !v)}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow hover:bg-rose-500 transition"
-          >
-            {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
-          </button>
-        </div>
-        {showVideoDrawer && <GradeVideoPlayer grade="ortaokul" />}
-      </div>
-
-      {/* Zone 1: Top Header */}
-      <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 text-white sm:flex-row sm:items-center sm:justify-between shadow-lg">
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-[11px] font-bold text-amber-300">
-              <Cpu className="h-3.5 w-3.5" />
-              Ortaokul (10–14 Yaş) • 9 İnteraktif Modül
-            </span>
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierMeta.color}`}>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${tierMeta.color}`}>
               {tierMeta.label}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Ortaokul Dijital Laboratuvarı
+
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f2942] leading-tight">
+            Ortaokul <span className="text-emerald-600">Dijital Laboratuvarı</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-300">
-            37 hafta × {TOTAL_WEEK_TASKS} deney = <strong>{ORTAOKUL_TOTAL_WEEKS * TOTAL_WEEK_TASKS}</strong> uygulamalı Ortaokul görevi!
+          <p className="max-w-2xl text-sm sm:text-base text-slate-600">
+            37 hafta × {TOTAL_WEEK_TASKS} deney = <strong className="text-slate-900">{ORTAOKUL_TOTAL_WEEKS * TOTAL_WEEK_TASKS}</strong> uygulamalı sensör, mantık devresi, Arduino/Python ve robotik görevi.
           </p>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
+              <span className="text-slate-500">{week}. Hafta:</span>
+              <span className="text-emerald-600">{weekDoneCount} / {TOTAL_WEEK_TASKS}</span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
+              <span className="text-slate-500">Lab Puanı:</span>
+              <span className="text-amber-600">{points}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowVideoDrawer((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-rose-500 transition"
+            >
+              <Film className="h-3.5 w-3.5" />
+              {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">{week}. Hafta</p>
-            <p className="text-lg font-extrabold text-emerald-400">{weekDoneCount} / {TOTAL_WEEK_TASKS}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Lab Puanı</p>
-            <p className="text-lg font-extrabold text-amber-400">{points}</p>
+        <div className="hidden lg:flex lg:col-span-4 justify-end">
+          <div className="w-full max-w-[300px] overflow-hidden rounded-3xl border-4 border-white shadow-[0_12px_30px_rgba(15,41,66,0.1)]">
+            <img
+              src="/images/level-middle.jpg"
+              alt="Ortaokul Dijital Laboratuvarı"
+              className="h-44 w-full object-cover"
+            />
           </div>
         </div>
       </div>
+
+      {showVideoDrawer && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+          <GradeVideoPlayer grade="ortaokul" />
+        </div>
+      )}
 
       {/* 37-Week Selector */}
       <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">

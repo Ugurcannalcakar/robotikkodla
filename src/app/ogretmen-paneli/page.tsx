@@ -10,13 +10,7 @@ export const metadata: Metadata = {
 
 export default function OgretmenPaneliPage() {
   return (
-    <div className="mx-auto max-w-6xl px-3 py-8 sm:px-6 sm:py-12 space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Öğretmen & Öğrenci Paneli</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Kayıt olun, sınıfınıza öğrencilerinizi kullanıcı adı ve şifreyle ekleyin.
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
       <TeacherPortal />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Check, Gauge, GraduationCap, LogOut, Pencil, Printer, Trash2, Trophy, UserCheck, UserPlus, Users, X } from "lucide-react";
+import { ArrowRight, BarChart3, Check, Gauge, GraduationCap, Lock, LogOut, Mail, Pencil, Printer, ShieldCheck, Star, Trash2, Trophy, UserCheck, UserPlus, Users, X } from "lucide-react";
 import {
   PlatformData,
   StudentAccount,
@@ -277,128 +277,280 @@ export function TeacherPortal() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900">
-        ℹ️ <strong>Test Aşaması:</strong> Şu an tüm eğitimler üyeliksiz açıktır. Öğretmenler kayıt olup sınıfına öğrenci (kullanıcı adı + şifre) ekleyerek sistemi şimdiden test edebilir.
-      </div>
-
-      {/* Mode Switch */}
+      {/* Split-Screen Auth View (when not logged in) */}
       {!currentTeacher && !currentStudent && (
-        <div className="flex gap-2">
-          <button
-            onClick={() => { setMode("teacher"); setMsg(""); }}
-            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-5 py-2.5 text-sm font-bold ${
-              mode === "teacher" ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-700"
-            }`}
-          >
-            <GraduationCap className="h-4 w-4" /> Öğretmen Girişi / Kayıt
-          </button>
-          <button
-            onClick={() => { setMode("student"); setMsg(""); }}
-            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-5 py-2.5 text-sm font-bold ${
-              mode === "student" ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-700"
-            }`}
-          >
-            <UserCheck className="h-4 w-4" /> Öğrenci Girişi
-          </button>
-        </div>
-      )}
+        <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-12">
+          {/* Left Brand & Features Column */}
+          <div className="lg:col-span-6 flex flex-col justify-between bg-gradient-to-br from-[#eef5ff] via-[#f7faff] to-white p-6 sm:p-10 border-b lg:border-b-0 lg:border-r border-slate-200/70 space-y-6">
+            <div className="space-y-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0f2942] leading-tight">
+                Türkiye&apos;nin <br />
+                <span className="text-sky-600">ROBOTİK KODLAMA</span> <br />
+                Platformu
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Maarif Modeli ile uyumlu, K-12 arası öğrenciler için eğlenceli, etkileşimli ve güçlü bir kodlama deneyimi.
+              </p>
+            </div>
 
-      {msg && <p className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700">{msg}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
+              <div className="sm:col-span-7 space-y-2.5">
+                {[
+                  {
+                    icon: GraduationCap,
+                    title: "MEB 37 Haftalık Plan",
+                    desc: "Müfredata tam uyumlu içerikler",
+                    color: "text-sky-600 bg-sky-50",
+                  },
+                  {
+                    icon: Star,
+                    title: "Seviye Seviye Gelişim",
+                    desc: "Okul öncesinden liseye 4 kademe",
+                    color: "text-amber-500 bg-amber-50",
+                  },
+                  {
+                    icon: BarChart3,
+                    title: "Otomatik Gelişim Karnesi",
+                    desc: "Performans takibi ve raporlama",
+                    color: "text-emerald-600 bg-emerald-50",
+                  },
+                  {
+                    icon: Users,
+                    title: "Öğretmen & Öğrenci Paneli",
+                    desc: "Kolay sınıf yönetimi ve takip",
+                    color: "text-violet-600 bg-violet-50",
+                  },
+                ].map((feat) => {
+                  const FIcon = feat.icon;
+                  return (
+                    <div
+                      key={feat.title}
+                      className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-sm"
+                    >
+                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${feat.color}`}>
+                        <FIcon className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-extrabold text-slate-900">{feat.title}</div>
+                        <div className="text-[11px] text-slate-500">{feat.desc}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-      {/* Teacher Auth */}
-      {!currentTeacher && !currentStudent && mode === "teacher" && (
-        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex gap-2 border-b border-slate-100 pb-3">
-            <button onClick={() => setAuthMode("login")} className={`text-sm font-bold ${authMode === "login" ? "text-indigo-600 underline" : "text-slate-400"}`}>
-              Giriş Yap
-            </button>
-            <button onClick={() => setAuthMode("register")} className={`text-sm font-bold ${authMode === "register" ? "text-indigo-600 underline" : "text-slate-400"}`}>
-              Yeni Öğretmen Kaydı
-            </button>
+              <div className="hidden sm:flex sm:col-span-5 justify-center items-center">
+                <img
+                  src="/images/hero-robot.png"
+                  alt="RobotikKodla Maskot"
+                  className="h-auto w-full max-w-[190px] object-contain drop-shadow-[0_12px_20px_rgba(15,41,66,0.14)]"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-sky-200/80 bg-white/90 px-4 py-3 shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="text-xs font-extrabold text-[#0f2942]">
+                  Güvenli • Reklamsız • Her Yerden Erişim
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Tarayıcı üzerinden, hiçbir kurulum gerektirmez.
+                </div>
+              </div>
+            </div>
           </div>
 
-          {authMode === "login" ? (
-            <form onSubmit={handleTeacherLogin} className="space-y-3">
-              <input value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Panele Giriş Yap
-              </button>
-              <p className="text-[11px] text-slate-500">Demo hesap: <code>ayse@okul.edu.tr</code> / <code>demo</code></p>
-            </form>
-          ) : (
-            <form onSubmit={handleTeacherRegister} className="space-y-3">
-              <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="email" value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="tel" value={tPhone} onChange={(e) => setTPhone(e.target.value)} placeholder="Telefon Numarası (05xx...) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Kayıt Ol ve Başla
-              </button>
-            </form>
-          )}
-        </div>
-      )}
+          {/* Right Auth Form Column */}
+          <div className="lg:col-span-6 flex flex-col justify-center bg-white p-6 sm:p-10 space-y-5">
+            <div className="text-center space-y-1">
+              <h1 className="text-2xl font-extrabold text-[#0f2942]">
+                Öğretmen &amp; Öğrenci <span className="text-sky-600">Paneli</span>
+              </h1>
+              <p className="text-xs text-slate-500">
+                Hesabınıza giriş yaparak platforma devam edin.
+              </p>
+            </div>
 
-      {/* Student Login / Self-Register */}
-      {!currentTeacher && !currentStudent && mode === "student" && (
-        <form
-          onSubmit={studentAuthMode === "login" ? handleStudentLogin : handleStudentRegister}
-          className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
-        >
-          <div className="flex gap-3 border-b border-slate-200 pb-3">
-            <button
-              type="button"
-              onClick={() => { setStudentAuthMode("login"); setMsg(""); }}
-              className={`text-sm font-bold ${studentAuthMode === "login" ? "text-emerald-600 underline" : "text-slate-500"}`}
-            >
-              Giriş Yap
-            </button>
-            <button
-              type="button"
-              onClick={() => { setStudentAuthMode("register"); setMsg(""); }}
-              className={`text-sm font-bold ${studentAuthMode === "register" ? "text-emerald-600 underline" : "text-slate-500"}`}
-            >
-              Yeni Öğrenci Kayıt
-            </button>
+            {/* Segmented Mode Switch */}
+            <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => { setMode("teacher"); setMsg(""); }}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-bold transition ${
+                  mode === "teacher" ? "bg-sky-600 text-white shadow" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <GraduationCap className="h-4 w-4" /> Öğretmen Girişi
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("student"); setMsg(""); }}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-bold transition ${
+                  mode === "student" ? "bg-sky-600 text-white shadow" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <UserCheck className="h-4 w-4" /> Öğrenci Girişi
+              </button>
+            </div>
+
+            {msg && (
+              <p className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700">
+                {msg}
+              </p>
+            )}
+
+            {/* Teacher Auth */}
+            {mode === "teacher" && (
+              <div className="space-y-4">
+                {authMode === "login" ? (
+                  <form onSubmit={handleTeacherLogin} className="space-y-3.5">
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        value={tEmail}
+                        onChange={(e) => setTEmail(e.target.value)}
+                        placeholder="E-posta adresiniz"
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                      <input
+                        type="password"
+                        value={tPass}
+                        onChange={(e) => setTPass(e.target.value)}
+                        placeholder="Şifreniz"
+                        className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full rounded-xl bg-sky-600 py-3 text-sm font-extrabold text-white shadow-md shadow-sky-600/20 hover:bg-sky-700 transition"
+                    >
+                      Giriş Yap
+                    </button>
+                    <p className="text-[11px] text-center text-slate-500">
+                      Demo öğretmen: <code>ayse@okul.edu.tr</code> / <code>demo</code>
+                    </p>
+                  </form>
+                ) : (
+                  <form onSubmit={handleTeacherRegister} className="space-y-3">
+                    <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                    <input value={tSchool} onChange={(e) => setTSchool(e.target.value)} placeholder="Okul / Kurum Adı *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                    <input type="email" value={tEmail} onChange={(e) => setTEmail(e.target.value)} placeholder="E-posta *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                    <input type="tel" value={tPhone} onChange={(e) => setTPhone(e.target.value)} placeholder="Telefon Numarası (05xx...) *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                    <input type="password" value={tPass} onChange={(e) => setTPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                    <button type="submit" className="w-full rounded-xl bg-sky-600 py-3 text-sm font-extrabold text-white shadow-md hover:bg-sky-700 transition">
+                      Kayıt Ol ve Başla
+                    </button>
+                  </form>
+                )}
+                <div className="border-t border-slate-100 pt-3 text-center text-xs text-slate-500">
+                  {authMode === "login" ? (
+                    <>
+                      Hesabınız yok mu?{" "}
+                      <button type="button" onClick={() => { setAuthMode("register"); setMsg(""); }} className="font-bold text-sky-600 hover:underline">
+                        Kayıt Olun
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Zaten hesabınız var mı?{" "}
+                      <button type="button" onClick={() => { setAuthMode("login"); setMsg(""); }} className="font-bold text-sky-600 hover:underline">
+                        Giriş Yapın
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Student Auth */}
+            {mode === "student" && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={studentAuthMode === "login" ? handleStudentLogin : handleStudentRegister}
+                  className="space-y-3.5"
+                >
+                  {studentAuthMode === "login" ? (
+                    <>
+                      <div className="relative">
+                        <UserCheck className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          value={slUser}
+                          onChange={(e) => setSlUser(e.target.value)}
+                          placeholder="Kullanıcı adınız"
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                      <div className="relative">
+                        <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                        <input
+                          type="password"
+                          value={slPass}
+                          onChange={(e) => setSlPass(e.target.value)}
+                          placeholder="Şifreniz"
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full rounded-xl bg-sky-600 py-3 text-sm font-extrabold text-white shadow-md shadow-sky-600/20 hover:bg-sky-700 transition"
+                      >
+                        Giriş Yap &amp; Başla
+                      </button>
+                      <p className="text-[11px] text-center text-slate-500">
+                        Demo öğrenci: <code>elif.demir</code> / <code>1234</code>
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <input value={srName} onChange={(e) => setSrName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input value={srSchool} onChange={(e) => setSrSchool(e.target.value)} placeholder="Okul Adı" className="rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+                        <input type="tel" value={srPhone} onChange={(e) => setSrPhone(e.target.value)} placeholder="Telefon (İsteğe bağlı)" className="rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input value={srClass} onChange={(e) => setSrClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
+                        <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 px-3 py-2.5 text-sm">
+                          <option>Okul Öncesi</option>
+                          <option>İlkokul</option>
+                          <option>Ortaokul</option>
+                          <option>Lise</option>
+                        </select>
+                      </div>
+                      <input value={srUser} onChange={(e) => setSrUser(e.target.value)} placeholder="Kullanıcı adı (örn. ali.yilmaz) *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                      <input type="password" value={srPass} onChange={(e) => setSrPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-sm" />
+                      <button type="submit" className="w-full rounded-xl bg-sky-600 py-3 text-sm font-extrabold text-white shadow-md hover:bg-sky-700 transition">
+                        Kayıt Ol &amp; Puanı Kaydet
+                      </button>
+                    </>
+                  )}
+                </form>
+                <div className="border-t border-slate-100 pt-3 text-center text-xs text-slate-500">
+                  {studentAuthMode === "login" ? (
+                    <>
+                      Hesabınız yok mu?{" "}
+                      <button type="button" onClick={() => { setStudentAuthMode("register"); setMsg(""); }} className="font-bold text-sky-600 hover:underline">
+                        Yeni Öğrenci Kayıt
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Zaten hesabınız var mı?{" "}
+                      <button type="button" onClick={() => { setStudentAuthMode("login"); setMsg(""); }} className="font-bold text-sky-600 hover:underline">
+                        Giriş Yapın
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-
-          {studentAuthMode === "login" ? (
-            <>
-              <p className="text-xs text-slate-500">Öğretmeninin verdiği kullanıcı adı ve şifre ile giriş yap.</p>
-              <input value={slUser} onChange={(e) => setSlUser(e.target.value)} placeholder="Kullanıcı adı" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="password" value={slPass} onChange={(e) => setSlPass(e.target.value)} placeholder="Şifre" className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
-                Giriş Yap &amp; Başla
-              </button>
-              <p className="text-[11px] text-slate-500">Demo öğrenci: <code>elif.demir</code> / <code>1234</code></p>
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-slate-500">Hemen kayıt ol ve Haftanın En İyileri tablosuna gir!</p>
-              <input value={srName} onChange={(e) => setSrName(e.target.value)} placeholder="Ad Soyad *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <div className="grid grid-cols-2 gap-2">
-                <input value={srSchool} onChange={(e) => setSrSchool(e.target.value)} placeholder="Okul Adı" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-                <input type="tel" value={srPhone} onChange={(e) => setSrPhone(e.target.value)} placeholder="Telefon (İsteğe bağlı)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input value={srClass} onChange={(e) => setSrClass(e.target.value)} placeholder="Sınıf (örn. 3-A)" className="rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-                <select value={srLevel} onChange={(e) => setSrLevel(e.target.value as StudentAccount["level"])} className="rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2.5 text-sm">
-                  <option>Okul Öncesi</option>
-                  <option>İlkokul</option>
-                  <option>Ortaokul</option>
-                  <option>Lise</option>
-                </select>
-              </div>
-              <input value={srUser} onChange={(e) => setSrUser(e.target.value)} placeholder="Kullanıcı adı (örn. ali.yilmaz) *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <input type="password" value={srPass} onChange={(e) => setSrPass(e.target.value)} placeholder="Şifre *" required className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 py-2.5 text-sm" />
-              <button type="submit" className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-                Kayıt Ol &amp; Puanı Kaydet
-              </button>
-            </>
-          )}
-        </form>
+        </div>
       )}
 
       {/* Logged-in Student Welcome */}
