@@ -163,10 +163,11 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Link
                   href="/haftalik-plan"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#0f2942] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-amber-400 hover:to-orange-400"
                 >
-                  <CalendarDays className="h-4 w-4 text-sky-300" />
+                  <Trophy className="h-4 w-4 text-yellow-100" />
                   Haftalık Kodlama Ligi
+                  <span className="h-2 w-2 rounded-full bg-yellow-200 animate-pulse" />
                 </Link>
                 <Link
                   href="/okul-oncesi"

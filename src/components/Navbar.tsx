@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, User, X } from "lucide-react";
+import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, Trophy, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "./BrandLogo";
 import {
@@ -90,10 +90,27 @@ export function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <BrandLogo />
 
-        {/* Desktop clean text nav */}
+        {/* Desktop clean text nav with vibrant League trophy pill */}
         <nav className="hidden md:flex items-center gap-6">
           {navItems.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            if (item.href === "/haftalik-plan") {
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-extrabold text-white shadow-sm shadow-orange-500/25 transition hover:-translate-y-0.5 ${
+                    active
+                      ? "bg-gradient-to-r from-orange-600 to-amber-500 ring-2 ring-orange-300"
+                      : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400"
+                  }`}
+                >
+                  <Trophy className="h-4 w-4 text-yellow-100" />
+                  <span>Haftalık Kodlama Ligi</span>
+                  <span className="h-2 w-2 rounded-full bg-yellow-200 animate-pulse" />
+                </Link>
+              );
+            }
             return (
               <Link
                 key={item.href}
@@ -104,7 +121,7 @@ export function Navbar() {
                     : "text-slate-700 hover:text-[#0f2942]"
                 }`}
               >
-                {item.href === "/haftalik-plan" ? "Haftalık Kodlama Ligi" : item.label}
+                {item.label}
               </Link>
             );
           })}
