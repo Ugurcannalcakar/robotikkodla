@@ -82,14 +82,14 @@ export function LiseArenaHub() {
 
   const liseRank =
     xp >= 4000
-      ? "Principal Architect"
+      ? "Baş Sistem Mimarı"
       : xp >= 2200
-        ? "AI Engineer"
+        ? "Yapay Zekâ Mühendisi"
         : xp >= 1200
-          ? "Full-Stack Dev"
+          ? "Yazılım Geliştirici"
           : xp >= 500
-            ? "Junior Dev"
-            : "Engineering Intern";
+            ? "Genç Mühendis"
+            : "Stajyer Mühendis";
 
   // AI Lab states
   const [temp, setTemp] = useState(22);

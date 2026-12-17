@@ -173,13 +173,14 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
     }
   };
 
-  const isNight = mission.id === 1 && tested;
-  const isRaining = mission.id === 3 && tested;
-  const carNear = mission.id === 4 && tested;
-  const lightOn = isRight && mission.id === 1;
-  const acOn = isRight && mission.id === 2;
-  const awningOpen = isRight && mission.id === 3;
-  const garageOpen = isRight && mission.id === 4;
+  const sceneType = ((mission.id - 1) % 4) + 1;
+  const isNight = sceneType === 1 && tested;
+  const isRaining = sceneType === 3 && tested;
+  const carNear = sceneType === 4 && tested;
+  const lightOn = isRight && sceneType === 1;
+  const acOn = isRight && sceneType === 2;
+  const awningOpen = isRight && sceneType === 3;
+  const garageOpen = isRight && sceneType === 4;
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">

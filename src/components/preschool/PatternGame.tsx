@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
@@ -52,6 +52,16 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<string | null>(null);
   const puzzle = PUZZLES[idx];
+  const [shuffledOpts, setShuffledOpts] = useState<string[]>(puzzle.options);
+
+  useEffect(() => {
+    const arr = [...puzzle.options];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    setShuffledOpts(arr);
+  }, [idx, puzzle.options]);
 
   const choose = (opt: string) => {
     setPickedOpt(opt);
@@ -115,7 +125,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4">
-        {puzzle.options.map((opt) => {
+        {shuffledOpts.map((opt) => {
           const isPicked = pickedOpt === opt;
           const isRight = isPicked && feedback === "right";
           const isWrong = isPicked && feedback === "wrong";

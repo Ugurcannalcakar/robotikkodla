@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
@@ -52,6 +52,16 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedLabel, setPickedLabel] = useState<string | null>(null);
   const quiz = QUIZZES[idx];
+  const [shuffledOpts, setShuffledOpts] = useState(quiz.options);
+
+  useEffect(() => {
+    const arr = [...quiz.options];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    setShuffledOpts(arr);
+  }, [idx, quiz.options]);
 
   const pick = (correct: boolean, label: string) => {
     setPickedLabel(label);
@@ -103,7 +113,7 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
-        {quiz.options.map((opt) => {
+        {shuffledOpts.map((opt) => {
           const isPicked = pickedLabel === opt.label;
           const isRight = isPicked && status === "right";
           const isWrong = isPicked && status === "wrong";
