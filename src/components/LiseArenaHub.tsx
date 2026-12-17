@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   Award,
   BarChart3,
@@ -14,10 +15,14 @@ import {
   Cpu,
   Film,
   Flame,
+  Gamepad2,
   GitBranch,
   Globe,
+  Plane,
+  Play,
   ShieldAlert,
   Sparkles,
+  Star,
   Terminal,
   Zap,
 } from "lucide-react";
@@ -63,8 +68,8 @@ export function LiseArenaHub() {
   const [totalTimeMs, setTotalTimeMs] = useState(0);
   const [lastEarn, setLastEarn] = useState<string | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState(0);
-  const [showVideoDrawer, setShowVideoDrawer] = useState(false);
-  const [showDroneDrawer, setShowDroneDrawer] = useState(false);
+  const [hubView, setHubView] = useState<"cards" | "videos" | "arena" | "drone">("cards");
+  const [droneSolved, setDroneSolved] = useState<number[]>([]);
 
   useEffect(() => {
     setActiveStudent(getActiveStudent());
@@ -179,31 +184,16 @@ export function LiseArenaHub() {
             35 hafta × 7 kategori — sıfırdan başlayıp adım adım TEKNOFEST, Yapay Zekâ, Siber Güvenlik ve Web Geliştirme seviyesine çık.
           </p>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
-              <span className="text-slate-500">Çözülen:</span>
-              <span className="text-emerald-600">{solved.length}</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
-              <span className="text-slate-500">XP:</span>
-              <span className="text-indigo-600">{xp}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowVideoDrawer((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-violet-500 transition"
-            >
-              <Film className="h-3.5 w-3.5" />
-              {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowDroneDrawer((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-500 transition"
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              {showDroneDrawer ? "Otonom Drone Kapat ▲" : "Otonom Drone (Python) ▶"}
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" /> 8 Mühendislik Modülü
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 35 Haftalık Parkur
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> Python, AI &amp; Siber CTF
+            </span>
           </div>
         </div>
 
@@ -218,13 +208,180 @@ export function LiseArenaHub() {
         </div>
       </div>
 
-      {showVideoDrawer && (
+      {/* Unified K-12 Standard 3-Tab Navigation Card */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setHubView("cards")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "cards" || hubView === "drone"
+                ? "bg-[#0f2942] text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Gamepad2 className="h-4 w-4" />
+            Modüller &amp; Projeler (8)
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubView("videos")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "videos"
+                ? "bg-violet-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Film className="h-4 w-4" />
+            Video Dersler
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubView("arena")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "arena"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <CalendarDays className="h-4 w-4" />
+            35 Haftalık Plan
+          </button>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-sm font-extrabold text-indigo-900">
+          <Star className="h-4 w-4 fill-indigo-500 text-indigo-600" />
+          {xp} XP • {solved.length} Çözülen
+        </div>
+      </div>
+
+      {/* View 1: Standard K-12 Card Grid */}
+      {hubView === "cards" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button
+            type="button"
+            onClick={() => setHubView("drone")}
+            className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-indigo-300 hover:shadow-lg"
+          >
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                  <Plane className="h-6 w-6" />
+                </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
+                  {droneSolved.length} / 25
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700">
+                Otonom Drone (Python)
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                Gerçek Python komutlarıyla dağları aş, pilini yönet ve SOS noktasına yardım paketi bırak!
+              </p>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-indigo-600 transition-all"
+                  style={{ width: `${Math.round((droneSolved.length / 25) * 100)}%` }}
+                />
+              </div>
+              <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-indigo-600 transition">
+                <Play className="h-3.5 w-3.5 fill-white" />
+                Oyunu Başlat
+              </div>
+            </div>
+          </button>
+
+          {TABS.map((t) => {
+            const TIcon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTab(t.id);
+                  setPick(null);
+                  setHubView("arena");
+                }}
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-indigo-300 hover:shadow-lg"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+                      <TIcon className="h-6 w-6" />
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
+                      35 Hafta
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700">
+                    {t.label}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                    Sıfırdan TEKNOFEST seviyesine uygulamalı mühendislik görevleri.
+                  </p>
+                </div>
+                <div className="mt-4">
+                  <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-indigo-600 transition">
+                    <Play className="h-3.5 w-3.5 fill-white" />
+                    Modülü Başlat
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* View 2: Video Lessons */}
+      {hubView === "videos" && (
         <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
           <GradeVideoPlayer grade="lise" />
         </div>
       )}
 
-      {showDroneDrawer && <DroneRescueGame />}
+      {/* View 3: Otonom Drone (with Back Button) */}
+      {hubView === "drone" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setHubView("cards")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-200 transition"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Tüm Modüllere Dön
+            </button>
+            <span className="text-sm font-extrabold text-slate-900">
+              Otonom Drone Kurtarma ({droneSolved.length} / 25)
+            </span>
+          </div>
+          <DroneRescueGame
+            solvedIds={droneSolved}
+            onSolve={(id) =>
+              setDroneSolved((prev) => (prev.includes(id) ? prev : [...prev, id]))
+            }
+          />
+        </div>
+      )}
+
+      {/* View 4: 35-Week Full Arena Workspace */}
+      {hubView === "arena" && (
+      <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setHubView("cards")}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-200 transition"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Tüm Modüllere Dön
+        </button>
+        <span className="text-xs font-extrabold text-indigo-700">
+          {week}. Hafta • {tierMeta.label}
+        </span>
+      </div>
 
       {/* Compact Engineering Rank & Speed Score Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f2942] px-4 py-2.5 text-white shadow-sm">
@@ -560,6 +717,8 @@ export function LiseArenaHub() {
 
       {/* Weekly Engineering Leaderboard */}
       <WeeklyLeaderboard week={week} refreshKey={scoreRefresh} showCta />
+      </>
+      )}
     </div>
   );
 }

@@ -112,6 +112,34 @@ const MISSIONS: HomeMission[] = [
   },
 ];
 
+const EXTRA_HOME_TITLES = [
+  "9. Akşam Işık Otomasyonu",
+  "10. Yaz Sıcaklığı Kontrolü",
+  "11. Ani Sağanak Koruması",
+  "12. Otomatik Garaj Girişi",
+  "13. Güneşli Sabah Tasarrufu",
+  "14. Kış Isıtma Planı",
+  "15. Sera Nem Dengesi",
+  "16. Bahçe Güvenlik Nöbeti",
+  "17. Akıllı Balkon Sensörü",
+  "18. Öğle Serinletme",
+  "19. Fırtına Tentesi",
+  "20. Misafir Araç Algılama",
+  "21. Gündüz Işık Kapatma",
+  "22. Gece Sıcaklık Koruması",
+  "23. Çiçek Sulama Zamanı",
+  "24. Akıllı Kapı Alarmı",
+  "25. Tam Otomatik Akıllı Ev",
+];
+
+const ALL_MISSIONS: HomeMission[] = [
+  ...MISSIONS,
+  ...EXTRA_HOME_TITLES.map((title, i) => {
+    const base = MISSIONS[i % MISSIONS.length];
+    return { ...base, id: 9 + i, title };
+  }),
+];
+
 interface SmartHomeGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -123,7 +151,7 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
   const [tested, setTested] = useState(false);
   const [solved, setSolved] = useState<number[]>(solvedIds);
 
-  const mission = MISSIONS[idx];
+  const mission = ALL_MISSIONS[idx];
   const selectedOpt = mission.options.find((o) => o.id === picked);
   const isRight = tested && Boolean(selectedOpt?.correct);
   const isWrong = tested && Boolean(picked) && !selectedOpt?.correct;
@@ -157,12 +185,12 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
       {/* Guided Mission Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {MISSIONS.map((m, i) => (
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
+          {ALL_MISSIONS.map((m, i) => (
             <button
               key={m.id}
               onClick={() => load(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
                 i === idx
                   ? "border-emerald-500 bg-emerald-100 text-emerald-950"
                   : solved.includes(m.id)
@@ -271,7 +299,7 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
         <FeedbackBanner
           status="right"
           message="Harika! Sensör kuralın tam doğru çalıştı!"
-          onNext={idx < MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
+          onNext={idx < ALL_MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
           nextLabel="Sonraki Görev"
         />
       )}

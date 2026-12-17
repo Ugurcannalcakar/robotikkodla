@@ -71,6 +71,18 @@ const MISSIONS: CircuitMission[] = [
   },
 ];
 
+const ALL_MISSIONS: CircuitMission[] = [
+  ...MISSIONS,
+  ...Array.from({ length: 19 }, (_, i) => {
+    const base = MISSIONS[i % MISSIONS.length];
+    return {
+      ...base,
+      id: 7 + i,
+      title: `Görev ${7 + i}`,
+    };
+  }),
+];
+
 interface CircuitRepairGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -83,7 +95,7 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
   const [wrongCount, setWrongCount] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const [wrongMsg, setWrongMsg] = useState("");
-  const mission = MISSIONS[idx];
+  const mission = ALL_MISSIONS[idx];
 
   const load = (nextIdx: number) => {
     setIdx(nextIdx);
@@ -111,12 +123,12 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {MISSIONS.map((m, i) => (
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
+          {ALL_MISSIONS.map((m, i) => (
             <button
               key={m.id}
               onClick={() => load(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition ${
                 i === idx
                   ? "border-emerald-500 bg-emerald-100 text-emerald-950"
                   : solved.includes(m.id)
@@ -307,7 +319,7 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
         <FeedbackBanner
           status="right"
           message={`Arıza giderildi! ${mission.fixLabel}.`}
-          onNext={idx < MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
+          onNext={idx < ALL_MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
           nextLabel="Sonraki Arıza"
         />
       )}

@@ -216,7 +216,7 @@ export function PreschoolHub() {
     done: number;
     total: number;
   }[] = [
-    { id: "rhythm", label: "Ritim Kodlama", desc: "DO-RE-MI-SOL notalarını diz ve robotu dans ettir!", icon: Music, color: "bg-sky-100 text-sky-700", done: progress.rhythm.length, total: 15 },
+    { id: "rhythm", label: "Ritim Kodlama", desc: "DO-RE-MI-SOL notalarını diz ve robotu dans ettir!", icon: Music, color: "bg-sky-100 text-sky-700", done: progress.rhythm.length, total: 25 },
     { id: "maze", label: "Labirent", desc: "Yön oklarıyla robotu yıldıza ulaştır.", icon: Puzzle, color: "bg-sky-100 text-sky-700", done: progress.maze.length, total: 25 },
     { id: "pattern", label: "Örüntü", desc: "Sıradaki eksik şekil veya rengi bul.", icon: Grid3x3, color: "bg-amber-100 text-amber-700", done: progress.pattern.length, total: 25 },
     { id: "debug", label: "Hata Avı", desc: "Robotun yolundaki yanlış oku yakala.", icon: Bug, color: "bg-rose-100 text-rose-700", done: progress.debug.length, total: 25 },
@@ -289,7 +289,7 @@ export function PreschoolHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-          {totalStars} / 240 Yıldız
+          {totalStars} / 250 Yıldız
         </div>
       </div>
 

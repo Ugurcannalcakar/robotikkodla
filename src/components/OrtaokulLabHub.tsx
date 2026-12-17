@@ -16,6 +16,7 @@ import {
   Code2,
   Cpu,
   Film,
+  Gamepad2,
   Gauge,
   Lock,
   Play,
@@ -23,10 +24,12 @@ import {
   Shield,
   Sliders,
   Sparkles,
+  Star,
   Sun,
   Terminal,
   Thermometer,
   Volume2,
+  Wrench,
   X,
   Zap,
 } from "lucide-react";
@@ -213,8 +216,8 @@ export function OrtaokulLabHub() {
   const [points, setPoints] = useState(0);
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [showLessonModal, setShowLessonModal] = useState(false);
-  const [showVideoDrawer, setShowVideoDrawer] = useState(false);
-  const [showCircuitDrawer, setShowCircuitDrawer] = useState(false);
+  const [hubView, setHubView] = useState<"cards" | "videos" | "lab" | "circuit">("cards");
+  const [circuitSolved, setCircuitSolved] = useState<number[]>([]);
   const [seedOffset, setSeedOffset] = useState(0);
   const [startedMods, setStartedMods] = useState<Partial<Record<LabModule, boolean>>>({});
 
@@ -562,31 +565,16 @@ export function OrtaokulLabHub() {
             37 hafta × {TOTAL_WEEK_TASKS} deney = <strong className="text-slate-900">{ORTAOKUL_TOTAL_WEEKS * TOTAL_WEEK_TASKS}</strong> uygulamalı sensör, mantık devresi, Arduino/Python ve robotik görevi.
           </p>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
-              <span className="text-slate-500">{week}. Hafta:</span>
-              <span className="text-emerald-600">{weekDoneCount} / {TOTAL_WEEK_TASKS}</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 shadow-sm">
-              <span className="text-slate-500">Lab Puanı:</span>
-              <span className="text-amber-600">{points}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowVideoDrawer((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-rose-500 transition"
-            >
-              <Film className="h-3.5 w-3.5" />
-              {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCircuitDrawer((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500 transition"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              {showCircuitDrawer ? "Devre Tamircisini Kapat ▲" : "Devre Tamircisi (6 Arıza) ▶"}
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 10 Modül &amp; Oyun
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> 37 Haftalık MEB Planı
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+              <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> Video Dersler &amp; Lab
+            </span>
           </div>
         </div>
 
@@ -601,13 +589,179 @@ export function OrtaokulLabHub() {
         </div>
       </div>
 
-      {showVideoDrawer && (
+      {/* Unified K-12 Standard 3-Tab Navigation Card */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setHubView("cards")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "cards" || hubView === "circuit"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Gamepad2 className="h-4 w-4" />
+            Oyunlar &amp; Modüller (10)
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubView("videos")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "videos"
+                ? "bg-rose-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <Film className="h-4 w-4" />
+            Video Dersler
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubView("lab")}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${
+              hubView === "lab"
+                ? "bg-sky-600 text-white shadow-sm"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200/80"
+            }`}
+          >
+            <CalendarDays className="h-4 w-4" />
+            37 Haftalık Plan
+          </button>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
+          <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
+          {points} Lab Puanı
+        </div>
+      </div>
+
+      {/* View 1: Standard K-12 Card Grid */}
+      {hubView === "cards" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button
+            type="button"
+            onClick={() => setHubView("circuit")}
+            className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg"
+          >
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                  <Wrench className="h-6 w-6" />
+                </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
+                  {circuitSolved.length} / 25
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700">
+                Devre Tamircisi
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                Arduino UNO devresindeki ters LED, eksik direnç ve kopuk kablo arızalarını bul!
+              </p>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${Math.round((circuitSolved.length / 25) * 100)}%` }}
+                />
+              </div>
+              <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-emerald-600 transition">
+                <Play className="h-3.5 w-3.5 fill-white" />
+                Oyunu Başlat
+              </div>
+            </div>
+          </button>
+
+          {MODULE_ORDER.map((m) => {
+            const MIcon = m.icon;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setMod(m.id);
+                  setHubView("lab");
+                }}
+                className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                      <MIcon className="h-6 w-6" />
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
+                      37 Hafta
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700">
+                    {m.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                    {m.sub} — Seviyeli canlı deney ve uygulamalar.
+                  </p>
+                </div>
+                <div className="mt-4">
+                  <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-emerald-600 transition">
+                    <Play className="h-3.5 w-3.5 fill-white" />
+                    Modülü Başlat
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* View 2: Video Lessons */}
+      {hubView === "videos" && (
         <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
           <GradeVideoPlayer grade="ortaokul" />
         </div>
       )}
 
-      {showCircuitDrawer && <CircuitRepairGame />}
+      {/* View 3: Devre Tamircisi (with Back Button) */}
+      {hubView === "circuit" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setHubView("cards")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-200 transition"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Tüm Modüllere Dön
+            </button>
+            <span className="text-sm font-extrabold text-slate-900">
+              Devre Tamircisi ({circuitSolved.length} / 25)
+            </span>
+          </div>
+          <CircuitRepairGame
+            solvedIds={circuitSolved}
+            onSolve={(id) =>
+              setCircuitSolved((prev) => (prev.includes(id) ? prev : [...prev, id]))
+            }
+          />
+        </div>
+      )}
+
+      {/* View 4: 37-Week Full Lab Workspace */}
+      {hubView === "lab" && (
+      <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setHubView("cards")}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-200 transition"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Tüm Modüllere Dön
+        </button>
+        <span className="text-xs font-extrabold text-emerald-700">
+          {week}. Hafta • {weekDoneCount} / {TOTAL_WEEK_TASKS} Tamamlandı
+        </span>
+      </div>
 
       {/* 37-Week Selector */}
       <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
@@ -1532,6 +1686,8 @@ export function OrtaokulLabHub() {
           </div>
         );
       })()}
+      </>
+      )}
     </div>
   );
 }

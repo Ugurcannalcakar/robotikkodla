@@ -37,6 +37,16 @@ const LEVELS: { id: number; title: string; target: NoteId[] }[] = [
   { id: 13, title: "13. Gökkuşağı", target: ["DO", "RE", "MI", "RE", "MI", "SOL"] },
   { id: 14, title: "14. Süper DJ", target: ["SOL", "MI", "SOL", "RE", "MI", "DO"] },
   { id: 15, title: "15. Final Konseri", target: ["DO", "MI", "SOL", "MI", "RE", "MI", "DO"] },
+  { id: 16, title: "16. Sabah Melodisi", target: ["DO", "RE", "MI", "DO", "SOL", "MI"] },
+  { id: 17, title: "17. Robot Marşı", target: ["SOL", "SOL", "MI", "SOL", "RE", "DO"] },
+  { id: 18, title: "18. Hızlı Adımlar", target: ["DO", "MI", "RE", "SOL", "MI", "DO"] },
+  { id: 19, title: "19. İkili Yankı", target: ["RE", "RE", "SOL", "SOL", "MI", "DO"] },
+  { id: 20, title: "20. Yıldız Yağmuru", target: ["SOL", "MI", "RE", "MI", "SOL", "DO"] },
+  { id: 21, title: "21. Koro Şefi", target: ["DO", "RE", "MI", "SOL", "SOL", "MI", "DO"] },
+  { id: 22, title: "22. Dans Pistinde", target: ["MI", "SOL", "MI", "RE", "DO", "RE", "MI"] },
+  { id: 23, title: "23. Roket Kalkışı", target: ["DO", "DO", "RE", "MI", "SOL", "SOL", "MI"] },
+  { id: 24, title: "24. Usta Besteci", target: ["SOL", "MI", "RE", "DO", "RE", "MI", "SOL"] },
+  { id: 25, title: "25. Büyük Senfoni", target: ["DO", "RE", "MI", "SOL", "MI", "RE", "MI", "DO"] },
 ];
 
 interface RhythmCodingGameProps {

@@ -125,8 +125,8 @@ export function PrimaryHub() {
     done: number;
     total: number;
   }[] = [
-    { id: "line", label: "Çizgi İzleyen Pist", desc: "2 sensörlü robotu virajlı MEB pistinde yarıştır.", icon: Route, color: "bg-sky-100 text-sky-700", done: progress.line.length, total: 8 },
-    { id: "smarthome", label: "Akıllı Ev Mimarı", desc: "Sensör kurallarıyla akıllı evi otomatik yönet.", icon: Home, color: "bg-emerald-100 text-emerald-700", done: progress.smarthome.length, total: 8 },
+    { id: "line", label: "Çizgi İzleyen Pist", desc: "2 sensörlü robotu virajlı MEB pistinde yarıştır.", icon: Route, color: "bg-sky-100 text-sky-700", done: progress.line.length, total: 25 },
+    { id: "smarthome", label: "Akıllı Ev Mimarı", desc: "Sensör kurallarıyla akıllı evi otomatik yönet.", icon: Home, color: "bg-emerald-100 text-emerald-700", done: progress.smarthome.length, total: 25 },
     { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: progress.blocks.length, total: 25 },
     { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: progress.numbers.length, total: 25 },
     { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: progress.cond.length, total: 25 },
@@ -206,7 +206,7 @@ export function PrimaryHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
           <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
-          {totalStars} / 316 Yıldız
+          {totalStars} / 350 Yıldız
         </div>
       </div>
 

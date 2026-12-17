@@ -28,10 +28,10 @@ export default function IlkokulPage() {
           </p>
           <div className="flex flex-wrap gap-2.5 pt-1 text-xs font-bold text-slate-700">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> 12 Oyun Kategorisi
+              <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> 14 Oyun Kategorisi
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 300 Benzersiz Görev
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 350 Benzersiz Görev
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> Video Dersler &amp; Karne

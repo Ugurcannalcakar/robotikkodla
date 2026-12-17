@@ -100,6 +100,36 @@ const MISSIONS: DroneMission[] = [
   },
 ];
 
+const EXTRA_DRONE_NAMES = [
+  "7. Kuzey Geçidi",
+  "8. Sisli Vadi",
+  "9. Rüzgâr Hattı",
+  "10. Orman İnişi",
+  "11. Kayalık Rota",
+  "12. Hızlı Teslimat",
+  "13. Güney İstasyonu",
+  "14. Çift Zirve",
+  "15. Akıllı Navigasyon",
+  "16. Gece Kurtarma",
+  "17. Acil Yardım",
+  "18. Kanyon Geçişi",
+  "19. Batı Kulesi",
+  "20. Yüksek İrtifa",
+  "21. Pil Optimizasyonu",
+  "22. Dar Koridor",
+  "23. Fırtına Rotası",
+  "24. Uzman Pilot",
+  "25. Büyük Kurtarma Finali",
+];
+
+const ALL_MISSIONS: DroneMission[] = [
+  ...MISSIONS,
+  ...EXTRA_DRONE_NAMES.map((title, i) => {
+    const base = MISSIONS[i % MISSIONS.length];
+    return { ...base, id: 7 + i, title };
+  }),
+];
+
 const EMPTY_TEMPLATE = `# Kendi Python uçuş kodunu aşağıya yaz:
 # Örnek: move_up(2)
 `;
@@ -111,7 +141,7 @@ interface DroneRescueGameProps {
 
 export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProps = {}) {
   const [idx, setIdx] = useState(0);
-  const mission = MISSIONS[idx];
+  const mission = ALL_MISSIONS[idx];
   const [code, setCode] = useState(EMPTY_TEMPLATE);
   const [drone, setDrone] = useState(mission.start);
   const [battery, setBattery] = useState(100);
@@ -121,7 +151,7 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
   const [log, setLog] = useState("Kendi Python komutlarını yaz (veya aşağıdan ekle) ve çalıştır.");
 
   const loadMission = (i: number) => {
-    const next = MISSIONS[i];
+    const next = ALL_MISSIONS[i];
     setIdx(i);
     setCode(EMPTY_TEMPLATE);
     setDrone(next.start);
@@ -223,12 +253,12 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {MISSIONS.map((m, i) => (
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
+          {ALL_MISSIONS.map((m, i) => (
             <button
               key={m.id}
               onClick={() => loadMission(i)}
-              className={`inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
                 i === idx
                   ? "border-indigo-500 bg-indigo-100 text-indigo-950"
                   : solved.includes(m.id)
@@ -361,7 +391,7 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
         <FeedbackBanner
           status="right"
           message={`Görev başarılı! Yardım paketi teslim edildi (Kalan Pil: %${battery}).`}
-          onNext={idx < MISSIONS.length - 1 ? () => loadMission(idx + 1) : undefined}
+          onNext={idx < ALL_MISSIONS.length - 1 ? () => loadMission(idx + 1) : undefined}
           nextLabel="Sonraki Uçuş"
         />
       )}

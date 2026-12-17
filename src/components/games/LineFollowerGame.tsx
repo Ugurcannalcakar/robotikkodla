@@ -130,6 +130,43 @@ const TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[
   },
 ];
 
+const EXTRA_TRACK_NAMES = [
+  "9. Kanyon Virajı",
+  "10. Kuzey Rüzgârı",
+  "11. Hız Tüneli",
+  "12. Çift Köprü",
+  "13. Zikzak Arena",
+  "14. Turbo Kıvrım",
+  "15. Akıllı Kavşak",
+  "16. Yıldız Pisti",
+  "17. Gece Yarışı",
+  "18. Robot Rallisi",
+  "19. Keskin U-Viraj",
+  "20. Mühendis Parkuru",
+  "21. Sensör Maratonu",
+  "22. Süper Slalom",
+  "23. Altın Etap",
+  "24. Yarı Final Pisti",
+  "25. Büyük MEB Finali",
+];
+
+const ALL_TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[] = [
+  ...TRACKS,
+  ...EXTRA_TRACK_NAMES.map((title, i) => {
+    const base = TRACKS[(i + 1) % TRACKS.length];
+    return {
+      id: 9 + i,
+      title,
+      desc: base.desc,
+      points: base.points.map((p, idx) => ({
+        x: p.x,
+        y: Math.max(45, Math.min(180, p.y + ((i + idx) % 2 === 0 ? -8 : 8))),
+        curve: p.curve,
+      })),
+    };
+  }),
+];
+
 function MiniSensorDiagram({ mode }: { mode: "both" | "left" | "right" }) {
   return (
     <svg viewBox="0 0 80 40" className="h-9 w-16 shrink-0 rounded-lg border border-slate-200 bg-white">
@@ -151,7 +188,7 @@ interface LineFollowerGameProps {
 
 export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGameProps = {}) {
   const [trackIdx, setTrackIdx] = useState(0);
-  const track = TRACKS[trackIdx];
+  const track = ALL_TRACKS[trackIdx];
 
   const [bothBlack, setBothBlack] = useState<Action>("FWD");
   const [leftBlack, setLeftBlack] = useState<Action>("RIGHT");
@@ -240,7 +277,7 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {TRACKS.map((t, i) => (
+          {ALL_TRACKS.map((t, i) => (
             <button
               key={t.id}
               onClick={() => loadTrack(i)}
@@ -385,7 +422,7 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
         <FeedbackBanner
           status="right"
           message="Harika! Robot tüm virajları sensörleriyle hatasız tamamladı!"
-          onNext={trackIdx < TRACKS.length - 1 ? () => loadTrack(trackIdx + 1) : undefined}
+          onNext={trackIdx < ALL_TRACKS.length - 1 ? () => loadTrack(trackIdx + 1) : undefined}
           nextLabel="Sonraki Pist"
         />
       )}
