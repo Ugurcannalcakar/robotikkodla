@@ -31,7 +31,7 @@ export default function IlkokulPage() {
               <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> 14 Oyun Kategorisi
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 350 Benzersiz Görev
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 15 Temel Bölüm + Seviye Arenası
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> Video Dersler &amp; Karne

@@ -39,12 +39,22 @@ export interface GamificationState {
   unlockedItems: string[];
 }
 
+export type XpDifficulty = "basic" | "kolay" | "orta" | "zor" | "ultra";
+
+export const DIFFICULTY_XP: Record<XpDifficulty, number> = {
+  basic: 35,
+  kolay: 50,
+  orta: 90,
+  zor: 150,
+  ultra: 250,
+};
+
 export const LEVELS: LevelDef[] = [
   { name: "Çırak", minXp: 0, icon: "🌱", color: "from-slate-500 to-slate-600" },
-  { name: "Kod Kaşifi", minXp: 500, icon: "🧭", color: "from-emerald-500 to-teal-600" },
-  { name: "Devre Ustası", minXp: 1500, icon: "⚡", color: "from-sky-500 to-indigo-600" },
-  { name: "Sensör Mühendisi", minXp: 3500, icon: "📡", color: "from-violet-500 to-purple-600" },
-  { name: "Robotik Efsanesi", minXp: 7000, icon: "👑", color: "from-amber-500 to-orange-600" },
+  { name: "Kod Kaşifi", minXp: 1000, icon: "🧭", color: "from-emerald-500 to-teal-600" },
+  { name: "Devre Ustası", minXp: 3500, icon: "⚡", color: "from-sky-500 to-indigo-600" },
+  { name: "Sensör Mühendisi", minXp: 8000, icon: "📡", color: "from-violet-500 to-purple-600" },
+  { name: "Robotik Efsanesi", minXp: 18000, icon: "👑", color: "from-amber-500 to-orange-600" },
 ];
 
 export const BADGES: BadgeDef[] = [
@@ -55,7 +65,7 @@ export const BADGES: BadgeDef[] = [
   { id: "streak_5", icon: "💥", title: "Süper Kombo", desc: "Art arda 5 doğru yap!" },
   { id: "daily_3", icon: "📅", title: "3 Günlük Ateş", desc: "3 gün üst üste gel." },
   { id: "speed_ace", icon: "⚡", title: "Şimşek Hız", desc: "Tek görevde 900+ puan al." },
-  { id: "level_up", icon: "🚀", title: "Kod Kaşifi", desc: "500 XP'ye ulaş!" },
+  { id: "level_up", icon: "🚀", title: "Kod Kaşifi", desc: "1.000 XP'ye ulaş!" },
 ];
 
 const GAMIFY_KEY = "rk_gamification_v1";
@@ -110,6 +120,7 @@ export function saveGamification(state: GamificationState) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(GAMIFY_KEY, JSON.stringify(state));
+    window.dispatchEvent(new Event("rk-gamification-changed"));
   } catch {
     // ignore
   }
@@ -133,6 +144,7 @@ export function getLevelInfo(xp: number) {
 export function recordGamificationWin(params: {
   points: number;
   streak: number;
+  difficulty?: XpDifficulty;
 }): { state: GamificationState; newBadges: BadgeDef[]; leveledUp: boolean } {
   const prev = loadGamification();
   const prevLevel = getLevelInfo(prev.xp).current.name;
@@ -147,7 +159,10 @@ export function recordGamificationWin(params: {
     nextDaily = 1;
   }
 
-  const nextXp = prev.xp + Math.max(50, Math.round(params.points / 5)); // e.g. 900 pts -> +180 XP
+  const earnedXp = params.difficulty
+    ? DIFFICULTY_XP[params.difficulty]
+    : Math.max(30, Math.round(params.points / 15));
+  const nextXp = prev.xp + earnedXp;
   const nextSolved = prev.totalSolved + 1;
   const nextBestStreak = Math.max(prev.bestStreak, params.streak);
 
@@ -168,7 +183,7 @@ export function recordGamificationWin(params: {
   check(params.streak >= 5, "streak_5");
   check(nextDaily >= 3, "daily_3");
   check(params.points >= 900, "speed_ace");
-  check(nextXp >= 500, "level_up");
+  check(nextXp >= 1000, "level_up");
 
   const nextState: GamificationState = {
     ...prev,
@@ -233,32 +248,32 @@ export interface ShopItem {
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
-  // Colors (higher XP thresholds for real progression & competition)
+  // Colors (rebalanced for long-term progression & difficulty-scaled XP)
   { id: "color:sky", slot: "color", value: "sky", label: "Mavi", cost: 0 },
-  { id: "color:emerald", slot: "color", value: "emerald", label: "Yeşil", cost: 400 },
-  { id: "color:amber", slot: "color", value: "amber", label: "Altın", cost: 900 },
-  { id: "color:violet", slot: "color", value: "violet", label: "Mor", cost: 1500 },
-  { id: "color:rose", slot: "color", value: "rose", label: "Mercan", cost: 2200 },
-  { id: "color:slate", slot: "color", value: "slate", label: "Siber Gece", cost: 3500 },
-  { id: "color:flame", slot: "color", value: "flame", label: "Alev", cost: 4800 },
-  { id: "color:neon", slot: "color", value: "neon", label: "Neon Pembe", cost: 6000 },
-  { id: "color:teal", slot: "color", value: "teal", label: "Zümrüt", cost: 7500 },
+  { id: "color:emerald", slot: "color", value: "emerald", label: "Yeşil", cost: 800 },
+  { id: "color:amber", slot: "color", value: "amber", label: "Altın", cost: 1800 },
+  { id: "color:violet", slot: "color", value: "violet", label: "Mor", cost: 3200 },
+  { id: "color:rose", slot: "color", value: "rose", label: "Mercan", cost: 5000 },
+  { id: "color:slate", slot: "color", value: "slate", label: "Siber Gece", cost: 7500 },
+  { id: "color:flame", slot: "color", value: "flame", label: "Alev", cost: 11000 },
+  { id: "color:neon", slot: "color", value: "neon", label: "Neon Pembe", cost: 15500 },
+  { id: "color:teal", slot: "color", value: "teal", label: "Zümrüt", cost: 21000 },
   // Hats / Antennas
   { id: "hat:star", slot: "hat", value: "star", label: "Yıldız", cost: 0 },
-  { id: "hat:bolt", slot: "hat", value: "bolt", label: "Şimşek", cost: 600 },
-  { id: "hat:antenna", slot: "hat", value: "antenna", label: "Çift Anten", cost: 1200 },
-  { id: "hat:cap", slot: "hat", value: "cap", label: "Mühendis Kepi", cost: 1800 },
-  { id: "hat:astro", slot: "hat", value: "astro", label: "Astronot", cost: 2800 },
-  { id: "hat:crown", slot: "hat", value: "crown", label: "Altın Taç", cost: 4500 },
-  { id: "hat:halo", slot: "hat", value: "halo", label: "Efsane Halo", cost: 7000 },
+  { id: "hat:bolt", slot: "hat", value: "bolt", label: "Şimşek", cost: 1200 },
+  { id: "hat:antenna", slot: "hat", value: "antenna", label: "Çift Anten", cost: 2600 },
+  { id: "hat:cap", slot: "hat", value: "cap", label: "Mühendis Kepi", cost: 4500 },
+  { id: "hat:astro", slot: "hat", value: "astro", label: "Astronot", cost: 7200 },
+  { id: "hat:crown", slot: "hat", value: "crown", label: "Altın Taç", cost: 12500 },
+  { id: "hat:halo", slot: "hat", value: "halo", label: "Efsane Halo", cost: 20000 },
   // Glasses
   { id: "glasses:none", slot: "glasses", value: "none", label: "Yok", cost: 0 },
-  { id: "glasses:cool", slot: "glasses", value: "cool", label: "Güneş", cost: 500 },
-  { id: "glasses:round", slot: "glasses", value: "round", label: "Bilgin", cost: 950 },
-  { id: "glasses:visor", slot: "glasses", value: "visor", label: "Siber Vizör", cost: 1600 },
-  { id: "glasses:laser", slot: "glasses", value: "laser", label: "Lazer Göz", cost: 2600 },
-  { id: "glasses:vr", slot: "glasses", value: "vr", label: "VR Gözlük", cost: 4000 },
-  { id: "glasses:diamond", slot: "glasses", value: "diamond", label: "Elmas Vizör", cost: 6500 },
+  { id: "glasses:cool", slot: "glasses", value: "cool", label: "Güneş", cost: 1000 },
+  { id: "glasses:round", slot: "glasses", value: "round", label: "Bilgin", cost: 2200 },
+  { id: "glasses:visor", slot: "glasses", value: "visor", label: "Siber Vizör", cost: 4200 },
+  { id: "glasses:laser", slot: "glasses", value: "laser", label: "Lazer Göz", cost: 7800 },
+  { id: "glasses:vr", slot: "glasses", value: "vr", label: "VR Gözlük", cost: 13500 },
+  { id: "glasses:diamond", slot: "glasses", value: "diamond", label: "Elmas Vizör", cost: 22000 },
 ];
 
 export function purchaseOrEquipItem(item: ShopItem): {
@@ -306,7 +321,7 @@ export function completeDailySurprise(): GamificationState {
   if (prev.dailyChallengeDate === today) return prev;
   const next: GamificationState = {
     ...prev,
-    xp: prev.xp + 250,
+    xp: prev.xp + 120,
     dailyChallengeDate: today,
   };
   saveGamification(next);

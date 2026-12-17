@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Lightbulb } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Lightbulb } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 const WEIGHTS = [16, 8, 4, 2, 1];
 const TARGETS = [
@@ -11,23 +14,45 @@ const TARGETS = [
   21, 24, 25, 27, 31,
 ];
 
+const TARGET_ITEMS = TARGETS.map((val, i) => ({ id: i + 1, val }));
+
+function generateArenaBinary(tier: ArenaTier, seed: number): { id: number; val: number } {
+  const [min, max] =
+    tier === "kolay" ? [1, 10] : tier === "orta" ? [11, 18] : tier === "zor" ? [19, 25] : [26, 31];
+  const hash = Math.abs((seed * 2654435761) >>> 0);
+  return { id: 10000 + seed, val: min + (hash % (max - min + 1)) };
+}
+
 interface BinaryGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
 }
 
 export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_binary",
+    returnPath: "/ilkokul?game=binary&arena=1",
+    allItems: TARGET_ITEMS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaBinary(tier, seed),
+  });
   const [bits, setBits] = useState<number[]>([0, 0, 0, 0, 0]);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
 
-  const target = TARGETS[idx];
+  const target = arena.currentItem.val;
   const currentSum = bits.reduce((acc, b, i) => acc + b * WEIGHTS[i], 0);
 
-  const loadLevel = (i: number) => {
-    setIdx(i);
+  useEffect(() => {
     setBits([0, 0, 0, 0, 0]);
     setStatus("idle");
+  }, [arena.currentItem.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const loadLevel = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      setBits([0, 0, 0, 0, 0]);
+      setStatus("idle");
+    }
   };
 
   const toggleBit = (i: number) => {
@@ -40,7 +65,7 @@ export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
   const check = () => {
     if (currentSum === target) {
       setStatus("right");
-      onSolve?.(idx + 1);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -48,24 +73,23 @@ export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
 
   return (
     <div className="rounded-3xl border border-violet-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {TARGETS.map((t, i) => (
-          <button
-            key={i}
-            onClick={() => loadLevel(i)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-violet-500 bg-violet-100 text-violet-950"
-                : solvedIds.includes(i + 1)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(i + 1) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {i + 1}. ({t})
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={loadLevel}
+          getLabel={(item) => `${item.id}. (${item.val})`}
+          accent="purple"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası • İkili Kod #{arena.infSeed}</p>
+      )}
 
       <div className="text-center space-y-1">
         <p className="text-sm font-semibold text-slate-600">
@@ -112,12 +136,19 @@ export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
         <FeedbackBanner
           status="right"
           message={`Harika! ${target} sayısının ikili kodu: ${bits.join("")}`}
-          onNext={idx < TARGETS.length - 1 ? () => loadLevel(idx + 1) : undefined}
-          nextLabel="Sonraki Sayı"
+          onNext={() =>
+            arena.handleNext(() => {
+              setBits([0, 0, 0, 0, 0]);
+              setStatus("idle");
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && (
         <FeedbackBanner status="wrong" message={`Toplam ${currentSum} oldu, hedefimiz ${target}. Tekrar dene!`} />
+      )}
+      </>
       )}
     </div>
   );

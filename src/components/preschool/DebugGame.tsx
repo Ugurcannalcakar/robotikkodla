@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bug, CheckCircle2, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bug, Play } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GoalFlagSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 type Dir = "UP" | "DOWN" | "LEFT" | "RIGHT";
 
@@ -107,20 +109,28 @@ interface DebugGameProps {
 }
 
 export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
-  const [idx, setIdx] = useState(0);
-  const level = DEBUG_LEVELS[idx];
+  const arena = useGameArena({
+    gameKey: "preschool_debug",
+    returnPath: "/okul-oncesi?game=debug&arena=1",
+    allItems: DEBUG_LEVELS,
+    solvedIds,
+    onSolve,
+  });
+  const level = arena.currentItem;
   const [cmds, setCmds] = useState<Dir[]>([...level.buggy]);
   const [robotPos, setRobotPos] = useState(level.start);
   const [status, setStatus] = useState<"idle" | "won" | "fail">("idle");
   const [running, setRunning] = useState(false);
 
-  const load = (nextIdx: number) => {
-    const next = DEBUG_LEVELS[nextIdx];
-    setIdx(nextIdx);
-    setCmds([...next.buggy]);
-    setRobotPos(next.start);
+  useEffect(() => {
+    setCmds([...level.buggy]);
+    setRobotPos(level.start);
     setStatus("idle");
     setRunning(false);
+  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const load = (nextIdx: number) => {
+    arena.selectBasicIdx(nextIdx);
   };
 
   const cycleCmd = (i: number) => {
@@ -151,7 +161,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
     }
     if (cur.x === level.target.x && cur.y === level.target.y) {
       setStatus("won");
-      onSolve?.(level.id);
+      arena.handleWin();
     } else {
       setStatus("fail");
     }
@@ -160,24 +170,21 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
 
   return (
     <div className="rounded-3xl border border-purple-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {DEBUG_LEVELS.map((l, i) => (
-          <button
-            key={l.id}
-            onClick={() => load(i)}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 text-xs font-bold ${
-              i === idx
-                ? "border-purple-500 bg-purple-100 text-purple-950"
-                : solvedIds.includes(l.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {l.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" && (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={load}
+          getLabel={(l) => l.title}
+          accent="purple"
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 items-center">
         <div className="flex justify-center">
@@ -247,8 +254,8 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
             <FeedbackBanner
               status="right"
               message="Harika dedektif! Hatayı bulup düzelttin!"
-              onNext={idx < DEBUG_LEVELS.length - 1 ? () => load(idx + 1) : undefined}
-              nextLabel="Sonraki Bölüm"
+              onNext={() => arena.handleNext()}
+              nextLabel={arena.nextLabel}
             />
           )}
           {status === "fail" && (
@@ -256,6 +263,8 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

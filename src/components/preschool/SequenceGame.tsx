@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, RotateCcw, Volume2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface SequenceStep {
   id: string;
@@ -69,17 +71,29 @@ interface SequenceGameProps {
 }
 
 export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
-  const [idx, setIdx] = useState(0);
-  const puzzle = PUZZLES[idx];
+  const arena = useGameArena({
+    gameKey: "preschool_sequence",
+    returnPath: "/okul-oncesi?game=sequence&arena=1",
+    allItems: PUZZLES,
+    solvedIds,
+    onSolve,
+  });
+  const puzzle = arena.currentItem;
   const [picked, setPicked] = useState<string[]>([]);
   const [wrongMsg, setWrongMsg] = useState(false);
 
-  const shuffled = shuffle(puzzle.correct, puzzle.id);
-
-  const selectLevel = (i: number) => {
-    setIdx(i);
+  useEffect(() => {
     setPicked([]);
     setWrongMsg(false);
+  }, [puzzle.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const shuffled = shuffle(puzzle.correct, puzzle.id + arena.infSeed);
+
+  const selectLevel = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      setPicked([]);
+      setWrongMsg(false);
+    }
   };
 
   const handlePick = (step: SequenceStep) => {
@@ -92,7 +106,7 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
       speakTr(step.label);
       if (next.length === puzzle.correct.length) {
         speakTr("Harika! Doğru sırayla dizdin!");
-        onSolve?.(puzzle.id);
+        arena.handleWin();
       }
     } else {
       setWrongMsg(true);
@@ -104,25 +118,24 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
 
   return (
     <div className="rounded-3xl border border-sky-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {PUZZLES.map((p, i) => (
-            <button
-              key={p.id}
-              onClick={() => selectLevel(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-sky-500 bg-sky-100 text-sky-950"
-                  : solvedIds.includes(p.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(p.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {p.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={selectLevel}
+            getLabel={(p) => p.title}
+            accent="sky"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {puzzle.title}</span>
+        )}
         <button
           onClick={() => speakTr("Kartlara doğru sırayla dokun!")}
           className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800"
@@ -185,8 +198,13 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
           <FeedbackBanner
             status="right"
             message="Süper! Tüm adımları doğru sırayla dizdin!"
-            onNext={idx < PUZZLES.length - 1 ? () => selectLevel(idx + 1) : undefined}
-            nextLabel="Sonraki Bölüm"
+            onNext={() =>
+              arena.handleNext(() => {
+                setPicked([]);
+                setWrongMsg(false);
+              })
+            }
+            nextLabel={arena.nextLabel}
           />
         ) : wrongMsg ? (
           <FeedbackBanner status="wrong" message="Tekrar dene! Önce hangisini yapmalıyız?" />
@@ -205,6 +223,8 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, ListOrdered, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ListOrdered, RotateCcw } from "lucide-react";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface FlowPuzzle {
   id: number;
@@ -52,18 +54,30 @@ interface FlowOrderGameProps {
 }
 
 export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
-  const [idx, setIdx] = useState(0);
-  const flow = FLOWS[idx];
+  const arena = useGameArena({
+    gameKey: "primary_flow",
+    returnPath: "/ilkokul?game=flow&arena=1",
+    allItems: FLOWS,
+    solvedIds,
+    onSolve,
+  });
+  const flow = arena.currentItem;
   const [picked, setPicked] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
 
-  const mixed = mix(flow.steps, flow.id);
+  useEffect(() => {
+    setPicked([]);
+    setWrong(false);
+  }, [flow.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const mixed = mix(flow.steps, flow.id + arena.infSeed);
   const done = picked.length === flow.steps.length;
 
   const select = (i: number) => {
-    setIdx(i);
-    setPicked([]);
-    setWrong(false);
+    if (arena.selectBasicIdx(i)) {
+      setPicked([]);
+      setWrong(false);
+    }
   };
 
   const pickStep = (origIdx: number) => {
@@ -72,7 +86,7 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
       const next = [...picked, origIdx];
       setPicked(next);
       setWrong(false);
-      if (next.length === flow.steps.length) onSolve?.(flow.id);
+      if (next.length === flow.steps.length) arena.handleWin();
     } else {
       setWrong(true);
     }
@@ -80,20 +94,23 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
 
   return (
     <div className="rounded-3xl border border-lime-300 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {FLOWS.map((f, i) => (
-          <button
-            key={f.id}
-            onClick={() => select(i)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx ? "border-lime-600 bg-lime-100 text-lime-950" : solvedIds.includes(f.id) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(f.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {f.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={select}
+          getLabel={(f) => f.title}
+          accent="emerald"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {flow.title}</p>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-lime-50 border border-lime-200 rounded-2xl p-4">
         {flow.steps.map((_, i) => (
@@ -126,21 +143,35 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
         {done ? (
           <div className="flex items-center gap-3 rounded-xl bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">
             <span>🎉 Süper! Akış sırası doğru!</span>
-            {idx < FLOWS.length - 1 && (
-              <button onClick={() => select(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-                Sonraki →
-              </button>
-            )}
+            <button
+              onClick={() =>
+                arena.handleNext(() => {
+                  setPicked([]);
+                  setWrong(false);
+                })
+              }
+              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
+            >
+              {arena.nextLabel}
+            </button>
           </div>
         ) : wrong ? (
           <p className="text-xs font-bold text-rose-600">Önce farklı bir adım olmalı, tekrar dene!</p>
         ) : (
           <span className="text-xs text-slate-500">4 adımı doğru sırayla seç.</span>
         )}
-        <button onClick={() => select(idx)} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">
+        <button
+          onClick={() => {
+            setPicked([]);
+            setWrong(false);
+          }}
+          className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700"
+        >
           <RotateCcw className="h-3.5 w-3.5" /> Sıfırla
         </button>
       </div>
+      </>
+      )}
     </div>
   );
 }

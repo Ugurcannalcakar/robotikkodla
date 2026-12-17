@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Play, RotateCcw } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 type Action = "FWD" | "LEFT" | "RIGHT";
 type TrackPoint = { x: number; y: number; curve: "straight" | "left" | "right" };
@@ -187,8 +189,14 @@ interface LineFollowerGameProps {
 }
 
 export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGameProps = {}) {
-  const [trackIdx, setTrackIdx] = useState(0);
-  const track = ALL_TRACKS[trackIdx];
+  const arena = useGameArena({
+    gameKey: "primary_line",
+    returnPath: "/ilkokul?game=line&arena=1",
+    allItems: ALL_TRACKS,
+    solvedIds,
+    onSolve,
+  });
+  const track = arena.currentItem;
 
   const [bothBlack, setBothBlack] = useState<Action>("FWD");
   const [leftBlack, setLeftBlack] = useState<Action>("RIGHT");
@@ -214,9 +222,14 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
     setFailReason("");
   };
 
-  const loadTrack = (i: number) => {
+  useEffect(() => {
     reset();
-    setTrackIdx(i);
+  }, [track.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const loadTrack = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      reset();
+    }
   };
 
   const runTrack = () => {
@@ -251,7 +264,7 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
       if (i >= track.points.length - 1) {
         setRunning(false);
         setStatus("won");
-        onSolve?.(track.id);
+        arena.handleWin();
         return;
       }
       i += 1;
@@ -275,25 +288,24 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {ALL_TRACKS.map((t, i) => (
-            <button
-              key={t.id}
-              onClick={() => loadTrack(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
-                i === trackIdx
-                  ? "border-amber-500 bg-amber-100 text-amber-950"
-                  : solvedIds.includes(t.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(t.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {t.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={loadTrack}
+            getLabel={(t) => t.title}
+            accent="amber"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {track.title}</span>
+        )}
 
         {/* Live Sensor Dashboard */}
         <div className="flex items-center gap-2 text-xs font-extrabold">
@@ -422,12 +434,14 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
         <FeedbackBanner
           status="right"
           message="Harika! Robot tüm virajları sensörleriyle hatasız tamamladı!"
-          onNext={trackIdx < ALL_TRACKS.length - 1 ? () => loadTrack(trackIdx + 1) : undefined}
-          nextLabel="Sonraki Pist"
+          onNext={() => arena.handleNext(reset)}
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "offtrack" && (
         <FeedbackBanner status="wrong" message={failReason} />
+      )}
+      </>
       )}
     </div>
   );

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, RotateCcw, Volume2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface SortItem {
   emoji: string;
@@ -83,20 +85,29 @@ interface SortingGameProps {
 }
 
 export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
-  const [idx, setIdx] = useState(0);
-  const game = GAMES[idx];
-  const [items, setItems] = useState<SortItem[]>(() => shuffleItems(GAMES[0].items));
+  const arena = useGameArena({
+    gameKey: "preschool_sorting",
+    returnPath: "/okul-oncesi?game=sorting&arena=1",
+    allItems: GAMES,
+    solvedIds,
+    onSolve,
+  });
+  const game = arena.currentItem;
+  const [items, setItems] = useState<SortItem[]>(() => shuffleItems(game.items));
   const [itemIdx, setItemIdx] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
+
+  useEffect(() => {
+    setItems(shuffleItems(game.items));
+    setItemIdx(0);
+    setFeedback("idle");
+  }, [game.id, arena.mode, arena.tier, arena.infSeed]);
 
   const done = itemIdx >= items.length;
   const current = !done ? items[itemIdx] : null;
 
   const selectGame = (i: number) => {
-    setIdx(i);
-    setItems(shuffleItems(GAMES[i].items));
-    setItemIdx(0);
-    setFeedback("idle");
+    arena.selectBasicIdx(i);
   };
 
   const guess = (group: "A" | "B") => {
@@ -110,7 +121,7 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
         setFeedback("idle");
         if (nextIdx >= items.length) {
           speakTr("Hepsini doğru ayırdın, harikasın!");
-          onSolve?.(game.id);
+          arena.handleWin();
         }
       }, 450);
     } else {
@@ -121,25 +132,24 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
 
   return (
     <div className="rounded-3xl border border-rose-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {GAMES.map((g, i) => (
-            <button
-              key={g.id}
-              onClick={() => selectGame(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-rose-500 bg-rose-100 text-rose-950"
-                  : solvedIds.includes(g.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(g.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {g.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={selectGame}
+            getLabel={(g) => g.title}
+            accent="rose"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {game.title}</span>
+        )}
         <button
           onClick={() => speakTr(current ? `${current.label} hangi sepete gitmeli?` : "Harikasın!")}
           className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800"
@@ -187,18 +197,24 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
           <FeedbackBanner
             status="right"
             message="Harika! Hepsini doğru sepete ayırdın!"
-            onNext={idx < GAMES.length - 1 ? () => selectGame(idx + 1) : undefined}
-            nextLabel="Sonraki Oyun"
+            onNext={() => arena.handleNext()}
+            nextLabel={arena.nextLabel}
           />
           <div className="flex justify-center">
             <button
-              onClick={() => selectGame(idx)}
+              onClick={() => {
+                setItems(shuffleItems(game.items));
+                setItemIdx(0);
+                setFeedback("idle");
+              }}
               className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
             >
               <RotateCcw className="h-4 w-4" /> Tekrar Oyna
             </button>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );

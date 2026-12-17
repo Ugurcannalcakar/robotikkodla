@@ -31,7 +31,15 @@ interface Level {
 }
 
 import { speakTr } from "@/lib/preschoolAudio";
+import { getActiveStudent } from "@/lib/platformStore";
 import { FeedbackBanner } from "./FeedbackBanner";
+import {
+  InfiniteModeBar,
+  isArenaPermanentlyUnlocked,
+  markArenaUnlocked,
+  recordArenaWin,
+  type InfiniteTier,
+} from "./InfiniteModeBar";
 import {
   GoalFlagSprite,
   GoldStarSprite,
@@ -263,12 +271,107 @@ interface PreschoolMazeGameProps {
 
 const MAZE_STARS_KEY = "rk_preschool_maze_stars_v1";
 
+function hasMazePath(
+  size: number,
+  start: { x: number; y: number },
+  target: { x: number; y: number },
+  obstacles: { x: number; y: number }[]
+): boolean {
+  const blocked = new Set(obstacles.map((o) => `${o.x},${o.y}`));
+  const seen = new Set<string>([`${start.x},${start.y}`]);
+  const q = [start];
+  while (q.length > 0) {
+    const cur = q.shift()!;
+    if (cur.x === target.x && cur.y === target.y) return true;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const key = `${nx},${ny}`;
+      if (nx >= 0 && nx < size && ny >= 0 && ny < size && !blocked.has(key) && !seen.has(key)) {
+        seen.add(key);
+        q.push({ x: nx, y: ny });
+      }
+    }
+  }
+  return false;
+}
+
+function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
+  let s = (seed * 1664525 + 1013904223) >>> 0;
+  const rand = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const size = tier === "ultra" ? 5 : 4;
+  const obsCount = tier === "kolay" ? 2 : tier === "orta" ? 3 : tier === "zor" ? 4 : 6;
+  const starCount = tier === "kolay" ? 1 : tier === "ultra" ? 3 : 2;
+  const start = { x: 0, y: size - 1 };
+  const target = { x: size - 1, y: 0 };
+
+  const obstacles: { x: number; y: number }[] = [];
+  for (let tries = 0; tries < 80 && obstacles.length < obsCount; tries++) {
+    const x = Math.floor(rand() * size);
+    const y = Math.floor(rand() * size);
+    if ((x === start.x && y === start.y) || (x === target.x && y === target.y)) continue;
+    if (obstacles.some((o) => o.x === x && o.y === y)) continue;
+    const nextObs = [...obstacles, { x, y }];
+    if (hasMazePath(size, start, target, nextObs)) {
+      obstacles.push({ x, y });
+    }
+  }
+
+  const stars: { x: number; y: number }[] = [];
+  for (let tries = 0; tries < 60 && stars.length < starCount; tries++) {
+    const x = Math.floor(rand() * size);
+    const y = Math.floor(rand() * size);
+    if ((x === start.x && y === start.y) || (x === target.x && y === target.y)) continue;
+    if (obstacles.some((o) => o.x === x && o.y === y)) continue;
+    if (stars.some((st) => st.x === x && st.y === y)) continue;
+    if (hasMazePath(size, start, { x, y }, obstacles)) {
+      stars.push({ x, y });
+    }
+  }
+
+  const tierTitle =
+    tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  return {
+    id: 1000 + seed,
+    title: `Seviye Arenası • ${tierTitle} #${seed}`,
+    hint: `Engellere çarpmadan yıldızları topla ve bayrağa ulaş! (${tierTitle})`,
+    size,
+    start,
+    target,
+    obstacles,
+    stars,
+    allowRepeat: tier !== "kolay",
+    maxCmds: tier === "ultra" ? 12 : 10,
+  };
+}
+
+const GAME_KEY = "preschool_maze";
+const RETURN_PATH = "/okul-oncesi?game=maze&arena=1";
+
 export function PreschoolMazeGame({
   completedLevels = [],
   onCompleteLevel,
 }: PreschoolMazeGameProps) {
+  const basicLevels = LEVELS.slice(0, 15);
+  const [mode, setMode] = useState<"basic" | "infinite">("basic");
+  const [tier, setTier] = useState<InfiniteTier>("kolay");
+  const [infSeed, setInfSeed] = useState(1);
+  const [infSolved, setInfSolved] = useState(0);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [modalSignal, setModalSignal] = useState(0);
+
+  const firstUnsolvedIdx = basicLevels.findIndex((l) => !completedLevels.includes(l.id));
+  const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicLevels.length - 1 : firstUnsolvedIdx;
+
   const [levelIdx, setLevelIdx] = useState(0);
-  const level = LEVELS[levelIdx];
+  const level =
+    mode === "infinite"
+      ? generateInfiniteMaze(tier, infSeed)
+      : basicLevels[levelIdx] ?? basicLevels[0];
 
   const [commands, setCommands] = useState<Command[]>([]);
   const [robotPos, setRobotPos] = useState(level.start);
@@ -281,6 +384,16 @@ export function PreschoolMazeGame({
   const [starMap, setStarMap] = useState<Record<number, number>>({});
 
   useEffect(() => {
+    const hasStudent = Boolean(getActiveStudent());
+    setLoggedIn(hasStudent);
+    const params = new URLSearchParams(window.location.search);
+    const wantsArena = params.get("arena") === "1";
+    const permUnlocked = isArenaPermanentlyUnlocked(GAME_KEY);
+    if (hasStudent && (wantsArena || permUnlocked)) {
+      setMode("infinite");
+      const next = generateInfiniteMaze("kolay", 1);
+      setRobotPos(next.start);
+    }
     try {
       const raw = localStorage.getItem(MAZE_STARS_KEY);
       if (raw) setStarMap(JSON.parse(raw) as Record<number, number>);
@@ -289,9 +402,7 @@ export function PreschoolMazeGame({
     }
   }, []);
 
-  const selectLevel = (idx: number) => {
-    const next = LEVELS[idx];
-    setLevelIdx(idx);
+  const resetBoardForLevel = (next: Level) => {
     setCommands([]);
     setRobotPos(next.start);
     setCollected([]);
@@ -299,7 +410,21 @@ export function PreschoolMazeGame({
     setIsRunning(false);
     setRepeatNext(false);
     setFailCount(0);
+  };
+
+  const selectLevel = (idx: number) => {
+    if (idx > maxUnlockedIdx) return;
+    const next = basicLevels[idx];
+    setLevelIdx(idx);
+    resetBoardForLevel(next);
     speakTurkish(`${next.title}. ${next.hint}`);
+  };
+
+  const nextInfiniteLevel = (nextTier: InfiniteTier = tier, nextSeed: number = infSeed + 1) => {
+    setTier(nextTier);
+    setInfSeed(nextSeed);
+    const next = generateInfiniteMaze(nextTier, nextSeed);
+    resetBoardForLevel(next);
   };
 
   const addCommand = (dir: Direction) => {
@@ -377,7 +502,15 @@ export function PreschoolMazeGame({
         });
         setStatus("won");
         speakTurkish("Harika! Bölümü başarıyla tamamladın!");
-        onCompleteLevel?.(level.id);
+        if (mode === "infinite") {
+          setInfSolved((n) => n + 1);
+          recordArenaWin(GAME_KEY, tier);
+        } else {
+          onCompleteLevel?.(level.id);
+          if (levelIdx === basicLevels.length - 1) {
+            markArenaUnlocked(GAME_KEY);
+          }
+        }
         setIsRunning(false);
         return;
       }
@@ -391,7 +524,30 @@ export function PreschoolMazeGame({
 
   return (
     <div className="space-y-5">
-      {/* Clean Compact Level Picker (Great on Mobile!) */}
+      <InfiniteModeBar
+        gameKey={GAME_KEY}
+        returnPath={RETURN_PATH}
+        mode={mode}
+        onModeChange={(nextMode) => {
+          setMode(nextMode);
+          if (nextMode === "infinite") {
+            const next = generateInfiniteMaze(tier, infSeed);
+            resetBoardForLevel(next);
+          } else {
+            resetBoardForLevel(basicLevels[levelIdx] ?? basicLevels[0]);
+          }
+        }}
+        tier={tier}
+        onTierChange={(nextTier) => nextInfiniteLevel(nextTier, infSeed + 1)}
+        basicDoneCount={completedLevels.filter((id) => id <= 15).length}
+        basicTotal={15}
+        infiniteSolvedCount={infSolved}
+        externalModalSignal={modalSignal}
+      />
+
+      {mode === "infinite" && !loggedIn ? null : (
+      <>
+      {mode === "basic" && (
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-white p-2.5 shadow-xs">
         <button
           onClick={() => levelIdx > 0 && selectLevel(levelIdx - 1)}
@@ -406,11 +562,12 @@ export function PreschoolMazeGame({
           onChange={(e) => selectLevel(Number(e.target.value))}
           className="flex-1 min-w-0 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs sm:text-sm font-extrabold text-amber-950 focus:outline-none"
         >
-          {LEVELS.map((l, idx) => {
+          {basicLevels.map((l, idx) => {
+            const locked = idx > maxUnlockedIdx;
             const st = starMap[l.id] ?? (completedLevels.includes(l.id) ? 3 : 0);
             return (
-              <option key={l.id} value={idx}>
-                {completedLevels.includes(l.id) ? "✓ " : ""}
+              <option key={l.id} value={idx} disabled={locked}>
+                {locked ? "🔒 " : completedLevels.includes(l.id) ? "✓ " : ""}
                 {l.title}
                 {st > 0 ? ` (${"★".repeat(st)})` : ""}
               </option>
@@ -419,13 +576,14 @@ export function PreschoolMazeGame({
         </select>
 
         <button
-          onClick={() => levelIdx < LEVELS.length - 1 && selectLevel(levelIdx + 1)}
-          disabled={levelIdx === LEVELS.length - 1}
+          onClick={() => levelIdx < maxUnlockedIdx && selectLevel(levelIdx + 1)}
+          disabled={levelIdx >= maxUnlockedIdx}
           className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-40 shrink-0"
         >
           Sonraki →
         </button>
       </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 rounded-3xl border border-amber-200 bg-white p-4 sm:p-8 shadow-sm">
         {/* Grid */}
@@ -434,7 +592,11 @@ export function PreschoolMazeGame({
             {level.hint}
           </p>
 
-          <div className="grid grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-emerald-100/90 via-teal-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-emerald-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[440px]">
+          <div
+            className={`grid ${
+              level.size === 5 ? "grid-cols-5" : "grid-cols-4"
+            } gap-2 sm:gap-2.5 bg-gradient-to-br from-emerald-100/90 via-teal-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-emerald-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[440px]`}
+          >
             {Array.from({ length: level.size * level.size }).map((_, idx) => {
               const x = idx % level.size;
               const y = Math.floor(idx / level.size);
@@ -501,8 +663,23 @@ export function PreschoolMazeGame({
               <FeedbackBanner
                 status="right"
                 message="Doğru! Bölümü tamamladın!"
-                onNext={levelIdx < LEVELS.length - 1 ? () => selectLevel(levelIdx + 1) : undefined}
-                nextLabel="Sonraki Bölüm"
+                onNext={
+                  mode === "infinite"
+                    ? () => nextInfiniteLevel(tier, infSeed + 1)
+                    : levelIdx < basicLevels.length - 1
+                    ? () => selectLevel(levelIdx + 1)
+                    : () => {
+                        markArenaUnlocked(GAME_KEY);
+                        setModalSignal((s) => s + 1);
+                      }
+                }
+                nextLabel={
+                  mode === "infinite"
+                    ? "Yeni Oyun"
+                    : levelIdx < basicLevels.length - 1
+                    ? "Sonraki Bölüm"
+                    : "Seviye Arenası'na Geç →"
+                }
               />
             </div>
           )}
@@ -630,6 +807,8 @@ export function PreschoolMazeGame({
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

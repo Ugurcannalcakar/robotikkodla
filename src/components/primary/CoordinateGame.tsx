@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Crosshair } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Crosshair } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 const COORD_LEVELS: { id: number; title: string; x: number; y: number; emoji: string }[] = [
   { id: 1, title: "1. İlk Robot", x: 0, y: 0, emoji: "🤖" },
@@ -38,20 +41,42 @@ interface CoordinateGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaCoord(tier: ArenaTier, seed: number) {
+  const icons = ["🤖", "⭐", "🚀", "💎", "🏆", "🔑", "🔋", "🎯", "⚡", "💡"];
+  const h1 = Math.abs((seed * 2654435761 + tier.charCodeAt(0) * 97) >>> 0);
+  const h2 = Math.abs((seed * 1664525 + 1013904223) >>> 0);
+  const x = h1 % 5;
+  const y = h2 % 5;
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, x, y, emoji: icons[h1 % icons.length] };
+}
+
 export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps) {
-  const [idx, setIdx] = useState(0);
-  const level = COORD_LEVELS[idx];
+  const arena = useGameArena({
+    gameKey: "primary_coord",
+    returnPath: "/ilkokul?game=coord&arena=1",
+    allItems: COORD_LEVELS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaCoord(tier, seed),
+  });
+  const level = arena.currentItem;
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
 
-  const loadLevel = (i: number) => {
-    setIdx(i);
+  useEffect(() => {
     setStatus("idle");
+  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const loadLevel = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      setStatus("idle");
+    }
   };
 
   const clickCell = (cx: number, cy: number) => {
     if (cx === level.x && cy === level.y) {
       setStatus("right");
-      onSolve?.(level.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -59,24 +84,23 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
 
   return (
     <div className="rounded-3xl border border-sky-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {COORD_LEVELS.map((l, i) => (
-          <button
-            key={l.id}
-            onClick={() => loadLevel(i)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-sky-500 bg-sky-100 text-sky-950"
-                : solvedIds.includes(l.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {l.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={loadLevel}
+          getLabel={(l) => l.title}
+          accent="sky"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {level.title}</p>
+      )}
 
       <div className="text-center space-y-1">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
@@ -129,8 +153,8 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
         <FeedbackBanner
           status="right"
           message={`Tam isabet! Hedef (x: ${level.x}, y: ${level.y}) noktasında!`}
-          onNext={idx < COORD_LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
-          nextLabel="Sonraki Bölüm"
+          onNext={() => arena.handleNext(() => setStatus("idle"))}
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && (
@@ -138,6 +162,8 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
           status="wrong"
           message={`Yanlış kare! Önce yatayda (x=${level.x}), sonra dikeyde (y=${level.y}) bak.`}
         />
+      )}
+      </>
       )}
     </div>
   );

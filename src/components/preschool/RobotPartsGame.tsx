@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Volume2 } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { RobotSprite } from "@/components/GameSprites";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface PartQuiz {
   id: number;
@@ -48,10 +50,16 @@ interface RobotPartsGameProps {
 }
 
 export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "preschool_parts",
+    returnPath: "/okul-oncesi?game=parts&arena=1",
+    allItems: QUIZZES,
+    solvedIds,
+    onSolve,
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedLabel, setPickedLabel] = useState<string | null>(null);
-  const quiz = QUIZZES[idx];
+  const quiz = arena.currentItem;
   const [shuffledOpts, setShuffledOpts] = useState(quiz.options);
 
   useEffect(() => {
@@ -61,14 +69,16 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
     setShuffledOpts(arr);
-  }, [idx, quiz.options]);
+    setStatus("idle");
+    setPickedLabel(null);
+  }, [quiz.id, arena.mode, arena.tier, arena.infSeed, quiz.options]);
 
   const pick = (correct: boolean, label: string) => {
     setPickedLabel(label);
     if (correct) {
       setStatus("right");
       speakTr(`Harika! Doğru cevap ${label}!`);
-      onSolve?.(quiz.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
       speakTr(`Tekrar dene! ${quiz.hint}`);
@@ -77,28 +87,29 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
 
   return (
     <div className="rounded-3xl border border-cyan-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {QUIZZES.map((q, i) => (
-            <button
-              key={q.id}
-              onClick={() => {
-                setIdx(i);
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={(i) => {
+              if (arena.selectBasicIdx(i)) {
                 setStatus("idle");
-              }}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-cyan-500 bg-cyan-100 text-cyan-950"
-                  : solvedIds.includes(q.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(q.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {q.title}
-            </button>
-          ))}
-        </div>
+                setPickedLabel(null);
+              }
+            }}
+            getLabel={(q) => q.title}
+            accent="cyan"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {quiz.title}</span>
+        )}
         <button
           onClick={() => speakTr(quiz.question)}
           className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-3 py-1 text-xs font-bold text-cyan-800"
@@ -142,11 +153,19 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
         <FeedbackBanner
           status="right"
           message="Doğru! Robot parçasını tanıdın!"
-          onNext={idx < QUIZZES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedLabel(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedLabel(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && (
         <FeedbackBanner status="wrong" message={`Yanlış! ${quiz.hint}`} />
+      )}
+      </>
       )}
     </div>
   );

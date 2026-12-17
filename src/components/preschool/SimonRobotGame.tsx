@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Play, Volume2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Play, Volume2 } from "lucide-react";
 import { playTone, unlockMobileAudio } from "@/lib/preschoolAudio";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 type ColorId = "red" | "blue" | "green" | "yellow";
 
@@ -27,13 +30,37 @@ interface SimonRobotGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaSimon(tier: ArenaTier, seed: number): { id: number; title: string; seq: ColorId[] } {
+  const len = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const seq: ColorId[] = [];
+  for (let i = 0; i < len; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    seq.push(COLOR_IDS[s % COLOR_IDS.length]);
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} (${len} Renk)`, seq };
+}
+
 export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps) {
-  const [idx, setIdx] = useState(0);
-  const level = LEVELS[idx];
+  const arena = useGameArena({
+    gameKey: "preschool_simon",
+    returnPath: "/okul-oncesi?game=simon&arena=1",
+    allItems: LEVELS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaSimon(tier, seed),
+  });
+  const level = arena.currentItem;
   const [playing, setPlaying] = useState(false);
   const [lit, setLit] = useState<ColorId | null>(null);
   const [userSeq, setUserSeq] = useState<ColorId[]>([]);
   const [status, setStatus] = useState<"idle" | "won" | "wrong">("idle");
+
+  useEffect(() => {
+    setUserSeq([]);
+    setStatus("idle");
+  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
 
   const playSequence = async (targetSeq: ColorId[] = level.seq) => {
     unlockMobileAudio();
@@ -70,35 +97,34 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
     setUserSeq(next);
     if (next.length === level.seq.length) {
       setStatus("won");
-      onSolve?.(level.id);
+      arena.handleWin();
     }
   };
 
   return (
     <div className="rounded-3xl border border-orange-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {LEVELS.map((l, i) => (
-            <button
-              key={l.id}
-              onClick={() => {
-                setIdx(i);
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={(i) => {
+              if (arena.selectBasicIdx(i)) {
                 setUserSeq([]);
                 setStatus("idle");
-              }}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-orange-500 bg-orange-100 text-orange-950"
-                  : solvedIds.includes(l.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {l.id}
-            </button>
-          ))}
-        </div>
+              }
+            }}
+            accent="orange"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ {level.title}</span>
+        )}
         <button
           onClick={() => playSequence()}
           disabled={playing}
@@ -131,24 +157,25 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
       {status === "won" && (
         <div className="flex items-center justify-center gap-3 rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-800">
           <span>🎉 Harika! Tüm renkleri doğru tekrarladın!</span>
-          {idx < LEVELS.length - 1 && (
-            <button
-              onClick={() => {
-                setIdx(idx + 1);
+          <button
+            onClick={() =>
+              arena.handleNext(() => {
                 setUserSeq([]);
                 setStatus("idle");
-              }}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
-            >
-              Sonraki →
-            </button>
-          )}
+              })
+            }
+            className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
+          >
+            {arena.nextLabel}
+          </button>
         </div>
       )}
       {status === "wrong" && (
         <p className="text-center text-sm font-bold text-rose-600">
           Yanlış renk! &quot;Sırayı Çal&quot;a basıp tekrar dene.
         </p>
+      )}
+      </>
       )}
     </div>
   );

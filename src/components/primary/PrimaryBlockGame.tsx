@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, CheckCircle2, GripVertical, Lightbulb, Play, Repeat, RotateCcw, Star, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, CheckCircle2, GripVertical, Lightbulb, Lock, Play, Repeat, RotateCcw, Star, Trash2 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import {
+  InfiniteModeBar,
+  isArenaPermanentlyUnlocked,
+  markArenaUnlocked,
+  recordArenaWin,
+  type InfiniteTier,
+} from "@/components/InfiniteModeBar";
+import { getActiveStudent } from "@/lib/platformStore";
 import {
   GemSprite,
   GoalFlagSprite,
@@ -75,7 +83,120 @@ const HEADING_NAME: Record<Heading, string> = {
   3: "Yukarı (↑)",
 };
 
+const BASIC_LIMIT = 15;
 const STARS_KEY = "rk_primary_block_stars_v1";
+
+function seededRand(seed: number) {
+  let s = (seed * 1664525 + 1013904223) >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function hasBlockPath(
+  start: { x: number; y: number },
+  goal: { x: number; y: number },
+  walls: { x: number; y: number }[]
+): number {
+  const blocked = new Set(walls.map((w) => `${w.x},${w.y}`));
+  const visited = new Set<string>([`${start.x},${start.y}`]);
+  const queue: { x: number; y: number; d: number }[] = [{ ...start, d: 0 }];
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (cur.x === goal.x && cur.y === goal.y) return cur.d;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const key = `${nx},${ny}`;
+      if (nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !blocked.has(key) && !visited.has(key)) {
+        visited.add(key);
+        queue.push({ x: nx, y: ny, d: cur.d + 1 });
+      }
+    }
+  }
+  return -1;
+}
+
+function generateInfiniteBlockLevel(tier: InfiniteTier, seed: number): BlockLevel {
+  const rng = seededRand(seed * 97 + tier.charCodeAt(0) * 53);
+  const cfg =
+    tier === "kolay"
+      ? { walls: 2, gems: 1, minDist: 3, maxBlocks: 8, allowLoops: true, label: "Kolay" }
+      : tier === "orta"
+      ? { walls: 4, gems: 1, minDist: 4, maxBlocks: 8, allowLoops: true, label: "Orta" }
+      : tier === "zor"
+      ? { walls: 6, gems: 2, minDist: 5, maxBlocks: 9, allowLoops: true, label: "Zor" }
+      : { walls: 8, gems: 2, minDist: 6, maxBlocks: 9, allowLoops: true, label: "Ultra Zor" };
+
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const start = {
+      x: Math.floor(rng() * 5),
+      y: Math.floor(rng() * 5),
+      h: Math.floor(rng() * 4) as Heading,
+    };
+    const goal = { x: Math.floor(rng() * 5), y: Math.floor(rng() * 5) };
+    if (start.x === goal.x && start.y === goal.y) continue;
+    const manhattan = Math.abs(start.x - goal.x) + Math.abs(start.y - goal.y);
+    if (manhattan < cfg.minDist) continue;
+
+    const walls: { x: number; y: number }[] = [];
+    const used = new Set<string>([`${start.x},${start.y}`, `${goal.x},${goal.y}`]);
+    let tries = 0;
+    while (walls.length < cfg.walls && tries < 60) {
+      tries++;
+      const wx = Math.floor(rng() * 5);
+      const wy = Math.floor(rng() * 5);
+      const k = `${wx},${wy}`;
+      if (!used.has(k)) {
+        used.add(k);
+        walls.push({ x: wx, y: wy });
+      }
+    }
+
+    const dist = hasBlockPath(start, goal, walls);
+    if (dist < cfg.minDist) continue;
+
+    const gems: { x: number; y: number }[] = [];
+    let gTries = 0;
+    while (gems.length < cfg.gems && gTries < 40) {
+      gTries++;
+      const gx = Math.floor(rng() * 5);
+      const gy = Math.floor(rng() * 5);
+      const k = `${gx},${gy}`;
+      if (!used.has(k) && hasBlockPath(start, { x: gx, y: gy }, walls) > 0) {
+        used.add(k);
+        gems.push({ x: gx, y: gy });
+      }
+    }
+
+    return {
+      id: 10000 + seed,
+      title: `Seviye Arenası • ${cfg.label} #${seed}`,
+      story: `${cfg.label} Arena görevi: Engelleri aş, ${gems.length} elması topla ve bayrağa ulaş!`,
+      start,
+      goal,
+      walls,
+      gems,
+      maxBlocks: cfg.maxBlocks,
+      allowLoops: cfg.allowLoops,
+    };
+  }
+
+  return {
+    ...LEVELS[14],
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${cfg.label} #${seed}`,
+  };
+}
+
+const GAME_KEY = "primary_blocks";
+const RETURN_PATH = "/ilkokul?game=blocks&arena=1";
 
 interface PrimaryBlockGameProps {
   solvedIds?: number[];
@@ -83,8 +204,22 @@ interface PrimaryBlockGameProps {
 }
 
 export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGameProps) {
+  const basicLevels = useMemo(() => LEVELS.slice(0, BASIC_LIMIT), []);
+  const [mode, setMode] = useState<"basic" | "infinite">("basic");
+  const [tier, setTier] = useState<InfiniteTier>("kolay");
+  const [infSeed, setInfSeed] = useState(1);
+  const [infSolved, setInfSolved] = useState(0);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [modalSignal, setModalSignal] = useState(0);
+
+  const firstUnsolvedIdx = basicLevels.findIndex((l) => !solvedIds.includes(l.id));
+  const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicLevels.length - 1 : firstUnsolvedIdx;
+
   const [idx, setIdx] = useState(0);
-  const level = LEVELS[idx];
+  const level = useMemo(
+    () => (mode === "basic" ? basicLevels[idx] : generateInfiniteBlockLevel(tier, infSeed)),
+    [mode, basicLevels, idx, tier, infSeed]
+  );
   const [blocks, setBlocks] = useState<BlockItem[]>([]);
   const [repeat, setRepeat] = useState<RepeatCount>(1);
   const [pos, setPos] = useState({ x: level.start.x, y: level.start.y, h: level.start.h });
@@ -98,6 +233,27 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   const [starMap, setStarMap] = useState<Record<number, number>>({});
 
   useEffect(() => {
+    const syncAuth = () => {
+      const hasStudent = Boolean(getActiveStudent());
+      setLoggedIn(hasStudent);
+      const params = new URLSearchParams(window.location.search);
+      const wantsArena = params.get("arena") === "1";
+      if (hasStudent && (wantsArena || isArenaPermanentlyUnlocked(GAME_KEY))) {
+        setMode("infinite");
+        const generated = generateInfiniteBlockLevel("kolay", 1);
+        setPos({ x: generated.start.x, y: generated.start.y, h: generated.start.h });
+      }
+    };
+    syncAuth();
+    window.addEventListener("rk-auth-changed", syncAuth);
+    window.addEventListener("storage", syncAuth);
+    return () => {
+      window.removeEventListener("rk-auth-changed", syncAuth);
+      window.removeEventListener("storage", syncAuth);
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       const raw = localStorage.getItem(STARS_KEY);
       if (raw) setStarMap(JSON.parse(raw) as Record<number, number>);
@@ -105,6 +261,17 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
       // ignore
     }
   }, []);
+
+  const resetBoardFor = (next: BlockLevel) => {
+    setBlocks([]);
+    setRepeat(1);
+    setPos({ x: next.start.x, y: next.start.y, h: next.start.h });
+    setCollected([]);
+    setRunning(false);
+    setStatus("idle");
+    setActiveId(null);
+    setFailCount(0);
+  };
 
   const moveBlock = (from: number, to: number) => {
     if (running || from === to || to < 0 || to >= blocks.length) return;
@@ -117,16 +284,17 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   };
 
   const loadLevel = (i: number) => {
-    const next = LEVELS[i];
+    if (i > maxUnlockedIdx) return;
+    const next = basicLevels[i];
     setIdx(i);
-    setBlocks([]);
-    setRepeat(1);
-    setPos({ x: next.start.x, y: next.start.y, h: next.start.h });
-    setCollected([]);
-    setRunning(false);
-    setStatus("idle");
-    setActiveId(null);
-    setFailCount(0);
+    resetBoardFor(next);
+  };
+
+  const nextInfiniteLevel = (nextTier: InfiniteTier = tier, nextSeed: number = infSeed + 1) => {
+    const generated = generateInfiniteBlockLevel(nextTier, nextSeed);
+    setTier(nextTier);
+    setInfSeed(nextSeed);
+    resetBoardFor(generated);
   };
 
   const addBlock = (cmd: Cmd) => {
@@ -185,17 +353,25 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           ? 2
           : 1;
       setLastEarnedStars(earned);
-      setStarMap((prev) => {
-        const next = { ...prev, [level.id]: Math.max(prev[level.id] ?? 0, earned) };
-        try {
-          localStorage.setItem(STARS_KEY, JSON.stringify(next));
-        } catch {
-          // ignore
+      if (mode === "basic") {
+        setStarMap((prev) => {
+          const next = { ...prev, [level.id]: Math.max(prev[level.id] ?? 0, earned) };
+          try {
+            localStorage.setItem(STARS_KEY, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+        onSolve?.(level.id);
+        if (idx === basicLevels.length - 1) {
+          markArenaUnlocked(GAME_KEY);
         }
-        return next;
-      });
+      } else {
+        setInfSolved((c) => c + 1);
+        recordArenaWin(GAME_KEY, tier);
+      }
       setStatus("won");
-      onSolve?.(level.id);
     } else {
       setFailCount((f) => f + 1);
       setStatus("miss");
@@ -213,24 +389,57 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
     }`;
   })();
 
+  const basicCompletedCount = solvedIds.filter((id) => id <= BASIC_LIMIT).length;
+
   return (
     <div className="space-y-4">
+      <InfiniteModeBar
+        gameKey={GAME_KEY}
+        returnPath={RETURN_PATH}
+        mode={mode}
+        onModeChange={(m) => {
+          setMode(m);
+          if (m === "basic") {
+            resetBoardFor(basicLevels[idx]);
+          } else {
+            nextInfiniteLevel(tier, infSeed);
+          }
+        }}
+        tier={tier}
+        onTierChange={(t) => nextInfiniteLevel(t, infSeed + 1)}
+        basicTotal={BASIC_LIMIT}
+        basicDoneCount={basicCompletedCount}
+        infiniteSolvedCount={infSolved}
+        externalModalSignal={modalSignal}
+      />
+
+      {mode === "infinite" && !loggedIn ? null : (
+      <>
+      {mode === "basic" && (
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {LEVELS.map((l, i) => {
+        {basicLevels.map((l, i) => {
+          const locked = i > maxUnlockedIdx;
           const earned = starMap[l.id] ?? (solvedIds.includes(l.id) ? 3 : 0);
           return (
             <button
               key={l.id}
+              disabled={locked}
               onClick={() => loadLevel(i)}
               className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
+                locked
+                  ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed opacity-65"
+                  : i === idx
                   ? "border-emerald-500 bg-emerald-100 text-emerald-950"
                   : solvedIds.includes(l.id)
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                   : "border-slate-200 bg-white text-slate-600"
               }`}
             >
-              {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+              {locked ? (
+                <Lock className="h-3 w-3" />
+              ) : solvedIds.includes(l.id) ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : null}
               <span>{l.title}</span>
               {earned > 0 && (
                 <span className="inline-flex items-center text-amber-500">
@@ -243,6 +452,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           );
         })}
       </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 rounded-3xl border border-emerald-200 bg-white p-4 sm:p-6 shadow-sm">
         {/* 5x5 Board */}
@@ -318,8 +528,23 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
               <FeedbackBanner
                 status="right"
                 message="Görev tamam! Robot bayrağa ulaştı!"
-                onNext={idx < LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
-                nextLabel="Sonraki Bölüm"
+                onNext={
+                  mode === "infinite"
+                    ? () => nextInfiniteLevel(tier, infSeed + 1)
+                    : idx < basicLevels.length - 1
+                    ? () => loadLevel(idx + 1)
+                    : () => {
+                        markArenaUnlocked(GAME_KEY);
+                        setModalSignal((s) => s + 1);
+                      }
+                }
+                nextLabel={
+                  mode === "infinite"
+                    ? "Yeni Oyun"
+                    : idx < basicLevels.length - 1
+                    ? "Sonraki Bölüm"
+                    : "Seviye Arenası'na Geç →"
+                }
               />
             </div>
           )}
@@ -465,12 +690,17 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
             <button onClick={run} disabled={running || blocks.length === 0} className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-800 bg-emerald-600 py-3 text-sm font-extrabold text-white hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition">
               <Play className="h-4 w-4 fill-white" /> Kodu Çalıştır
             </button>
-            <button onClick={() => loadLevel(idx)} className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50 active:translate-y-0.5 transition">
+            <button
+              onClick={() => (mode === "basic" ? loadLevel(idx) : resetBoardFor(level))}
+              className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50 active:translate-y-0.5 transition"
+            >
               <RotateCcw className="h-4 w-4" /> Sıfırla
             </button>
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

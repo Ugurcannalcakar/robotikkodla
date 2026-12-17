@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Grid3x3 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Grid3x3 } from "lucide-react";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface PixelLevel {
   id: number;
@@ -42,16 +45,46 @@ interface PixelArtGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaPixel(tier: ArenaTier, seed: number): PixelLevel {
+  const count = tier === "kolay" ? 4 : tier === "orta" ? 6 : tier === "zor" ? 8 : 10;
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const cells = Array(16).fill("0");
+  let placed = 0;
+  while (placed < count) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const pos = s % 16;
+    if (cells[pos] === "0") {
+      cells[pos] = "1";
+      placed++;
+    }
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, target: cells.join("") };
+}
+
 export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_pixel",
+    returnPath: "/ilkokul?game=pixel&arena=1",
+    allItems: LEVELS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaPixel(tier, seed),
+  });
   const [grid, setGrid] = useState<string>("0000000000000000");
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
-  const level = LEVELS[idx];
+  const level = arena.currentItem;
 
-  const load = (i: number) => {
-    setIdx(i);
+  useEffect(() => {
     setGrid("0000000000000000");
     setStatus("idle");
+  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const load = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      setGrid("0000000000000000");
+      setStatus("idle");
+    }
   };
 
   const toggle = (k: number) => {
@@ -61,7 +94,7 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
     setGrid(next);
     if (next === level.target) {
       setStatus("right");
-      onSolve?.(level.id);
+      arena.handleWin();
     } else {
       setStatus("idle");
     }
@@ -69,20 +102,23 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
 
   return (
     <div className="rounded-3xl border border-pink-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {LEVELS.map((l, i) => (
-          <button
-            key={l.id}
-            onClick={() => load(i)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx ? "border-pink-500 bg-pink-100 text-pink-950" : solvedIds.includes(l.id) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {l.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={load}
+          getLabel={(l) => l.title}
+          accent="rose"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {level.title}</p>
+      )}
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
         {/* Target Preview */}
@@ -119,12 +155,20 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
       {status === "right" && (
         <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
           <span>🎉 Harika! Pikselleri birebir kodladın!</span>
-          {idx < LEVELS.length - 1 && (
-            <button onClick={() => load(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
+          <button
+            onClick={() =>
+              arena.handleNext(() => {
+                setGrid("0000000000000000");
+                setStatus("idle");
+              })
+            }
+            className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
+          >
+            {arena.nextLabel}
+          </button>
         </div>
+      )}
+      </>
       )}
     </div>
   );

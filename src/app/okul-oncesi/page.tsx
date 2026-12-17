@@ -31,7 +31,7 @@ export default function OkulOncesiPage() {
               <Volume2 className="h-3.5 w-3.5 text-sky-600" /> Türkçe Sesli Yönlendirme
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 9 Oyun • 225 Bölüm
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 10 Oyun • 15 Temel + Seviye Arenası
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> Otomatik PDF Karne

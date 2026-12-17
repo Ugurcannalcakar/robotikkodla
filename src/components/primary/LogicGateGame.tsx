@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Zap } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface LogicPuzzle {
   id: number;
@@ -46,16 +48,27 @@ interface LogicGateGameProps {
 }
 
 export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_logic",
+    returnPath: "/ilkokul?game=logic&arena=1",
+    allItems: PUZZLES,
+    solvedIds,
+    onSolve,
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedBit, setPickedBit] = useState<0 | 1 | null>(null);
-  const p = PUZZLES[idx];
+  const p = arena.currentItem;
+
+  useEffect(() => {
+    setStatus("idle");
+    setPickedBit(null);
+  }, [p.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (v: 0 | 1) => {
     setPickedBit(v);
     if (v === p.answer) {
       setStatus("right");
-      onSolve?.(p.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -63,20 +76,28 @@ export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
 
   return (
     <div className="rounded-3xl border border-fuchsia-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {PUZZLES.map((item, i) => (
-          <button
-            key={item.id}
-            onClick={() => { setIdx(i); setStatus("idle"); }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx ? "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-950" : solvedIds.includes(item.id) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(item.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {item.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
+              setStatus("idle");
+              setPickedBit(null);
+            }
+          }}
+          getLabel={(item) => item.title}
+          accent="purple"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {p.title}</p>
+      )}
 
       <div className="rounded-2xl bg-slate-900 p-6 text-center text-white space-y-2">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-fuchsia-400">
@@ -116,10 +137,18 @@ export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
         <FeedbackBanner
           status="right"
           message={`Doğru! Sonuç = ${p.answer}`}
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedBit(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedBit(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! VE ikisi de 1 ise 1, VEYA biri 1 ise 1 verir." />}
+      </>
+      )}
     </div>
   );
 }

@@ -148,6 +148,20 @@ export function PreschoolHub() {
 
   useEffect(() => {
     try {
+      const g = new URLSearchParams(window.location.search).get("game") as TabId | null;
+      if (
+        g &&
+        ["maze", "pattern", "debug", "sequence", "sorting", "memory", "odd", "parts", "simon", "rhythm"].includes(g)
+      ) {
+        setTab(g);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<ProgressState>;
@@ -172,7 +186,7 @@ export function PreschoolHub() {
   const markDone = (key: keyof ProgressState, id: number) => {
     setProgress((prev) => {
       if (prev[key].includes(id)) return prev;
-      const g = recordGamificationWin({ points: 600, streak: 1 });
+      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic" });
       setGamifyRefresh((r) => r + 1);
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
@@ -195,17 +209,18 @@ export function PreschoolHub() {
     });
   };
 
+  const basicCount = (arr: number[]) => Math.min(15, arr.filter((id) => id <= 15).length);
   const totalStars =
-    progress.maze.length +
-    progress.pattern.length +
-    progress.debug.length +
-    progress.sequence.length +
-    progress.sorting.length +
-    progress.memory.length +
-    progress.odd.length +
-    progress.parts.length +
-    progress.simon.length +
-    progress.rhythm.length;
+    basicCount(progress.maze) +
+    basicCount(progress.pattern) +
+    basicCount(progress.debug) +
+    basicCount(progress.sequence) +
+    basicCount(progress.sorting) +
+    basicCount(progress.memory) +
+    basicCount(progress.odd) +
+    basicCount(progress.parts) +
+    basicCount(progress.simon) +
+    basicCount(progress.rhythm);
 
   const gameCards: {
     id: keyof ProgressState;
@@ -216,16 +231,16 @@ export function PreschoolHub() {
     done: number;
     total: number;
   }[] = [
-    { id: "rhythm", label: "Ritim Kodlama", desc: "DO-RE-MI-SOL notalarını diz ve robotu dans ettir!", icon: Music, color: "bg-sky-100 text-sky-700", done: progress.rhythm.length, total: 25 },
-    { id: "maze", label: "Labirent", desc: "Yön oklarıyla robotu yıldıza ulaştır.", icon: Puzzle, color: "bg-sky-100 text-sky-700", done: progress.maze.length, total: 25 },
-    { id: "pattern", label: "Örüntü", desc: "Sıradaki eksik şekil veya rengi bul.", icon: Grid3x3, color: "bg-amber-100 text-amber-700", done: progress.pattern.length, total: 25 },
-    { id: "debug", label: "Hata Avı", desc: "Robotun yolundaki yanlış oku yakala.", icon: Bug, color: "bg-rose-100 text-rose-700", done: progress.debug.length, total: 25 },
-    { id: "sequence", label: "Sıralama", desc: "Günlük adımları doğru sıraya diz.", icon: ListOrdered, color: "bg-emerald-100 text-emerald-700", done: progress.sequence.length, total: 25 },
-    { id: "sorting", label: "Ayırma", desc: "Nesneleri özelliğine göre grupla.", icon: Layers, color: "bg-indigo-100 text-indigo-700", done: progress.sorting.length, total: 25 },
-    { id: "memory", label: "Hafıza", desc: "Aynı kartları aklında tutup eşleştir.", icon: Brain, color: "bg-violet-100 text-violet-700", done: progress.memory.length, total: 25 },
-    { id: "odd", label: "Farklıyı Bul", desc: "Gruba uymayan farklı nesneyi seç.", icon: Eye, color: "bg-orange-100 text-orange-700", done: progress.odd.length, total: 25 },
-    { id: "parts", label: "Robot Parçaları", desc: "Robotun sensör ve parçalarını tanı.", icon: Cpu, color: "bg-teal-100 text-teal-700", done: progress.parts.length, total: 25 },
-    { id: "simon", label: "Renk Sırası", desc: "Yanan renk ve ses sırasını tekrar et.", icon: Music, color: "bg-pink-100 text-pink-700", done: progress.simon.length, total: 25 },
+    { id: "rhythm", label: "Ritim Kodlama", desc: "DO-RE-MI-SOL notalarını diz ve robotu dans ettir!", icon: Music, color: "bg-sky-100 text-sky-700", done: basicCount(progress.rhythm), total: 15 },
+    { id: "maze", label: "Labirent", desc: "Yön oklarıyla robotu yıldıza ulaştır.", icon: Puzzle, color: "bg-sky-100 text-sky-700", done: basicCount(progress.maze), total: 15 },
+    { id: "pattern", label: "Örüntü", desc: "Sıradaki eksik şekil veya rengi bul.", icon: Grid3x3, color: "bg-amber-100 text-amber-700", done: basicCount(progress.pattern), total: 15 },
+    { id: "debug", label: "Hata Avı", desc: "Robotun yolundaki yanlış oku yakala.", icon: Bug, color: "bg-rose-100 text-rose-700", done: basicCount(progress.debug), total: 15 },
+    { id: "sequence", label: "Sıralama", desc: "Günlük adımları doğru sıraya diz.", icon: ListOrdered, color: "bg-emerald-100 text-emerald-700", done: basicCount(progress.sequence), total: 15 },
+    { id: "sorting", label: "Ayırma", desc: "Nesneleri özelliğine göre grupla.", icon: Layers, color: "bg-indigo-100 text-indigo-700", done: basicCount(progress.sorting), total: 15 },
+    { id: "memory", label: "Hafıza", desc: "Aynı kartları aklında tutup eşleştir.", icon: Brain, color: "bg-violet-100 text-violet-700", done: basicCount(progress.memory), total: 15 },
+    { id: "odd", label: "Farklıyı Bul", desc: "Gruba uymayan farklı nesneyi seç.", icon: Eye, color: "bg-orange-100 text-orange-700", done: basicCount(progress.odd), total: 15 },
+    { id: "parts", label: "Robot Parçaları", desc: "Robotun sensör ve parçalarını tanı.", icon: Cpu, color: "bg-teal-100 text-teal-700", done: basicCount(progress.parts), total: 15 },
+    { id: "simon", label: "Renk Sırası", desc: "Yanan renk ve ses sırasını tekrar et.", icon: Music, color: "bg-pink-100 text-pink-700", done: basicCount(progress.simon), total: 15 },
   ];
 
   const isPlayingGame = gameCards.some((g) => g.id === tab);
@@ -289,7 +304,7 @@ export function PreschoolHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-          {totalStars} / 250 Yıldız
+          {totalStars} / 150 Temel Yıldız
         </div>
       </div>
 

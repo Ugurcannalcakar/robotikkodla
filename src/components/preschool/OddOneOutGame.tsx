@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Volume2 } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface OddLevel {
   id: number;
@@ -57,15 +59,23 @@ function shuffleOrder(len: number): number[] {
 }
 
 export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "preschool_odd",
+    returnPath: "/okul-oncesi?game=odd&arena=1",
+    allItems: LEVELS,
+    solvedIds,
+    onSolve,
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
   const [order, setOrder] = useState<number[]>([0, 1, 2, 3]);
-  const level = LEVELS[idx];
+  const level = arena.currentItem;
 
   useEffect(() => {
     setOrder(shuffleOrder(level.items.length));
-  }, [idx, level.items.length]);
+    setStatus("idle");
+    setPickedIdx(null);
+  }, [level.id, arena.mode, arena.tier, arena.infSeed, level.items.length]);
 
   const pick = (displayIdx: number) => {
     const origIdx = order[displayIdx] ?? displayIdx;
@@ -73,7 +83,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
     if (origIdx === level.answerIdx) {
       setStatus("right");
       speakTr("Harika! Farklı olanı hemen buldun!");
-      onSolve?.(level.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
       speakTr("Tekrar bak! " + level.hint);
@@ -82,28 +92,28 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
 
   return (
     <div className="rounded-3xl border border-teal-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {LEVELS.map((l, i) => (
-            <button
-              key={l.id}
-              onClick={() => {
-                setIdx(i);
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={(i) => {
+              if (arena.selectBasicIdx(i)) {
                 setStatus("idle");
-              }}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-teal-500 bg-teal-100 text-teal-950"
-                  : solvedIds.includes(l.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {l.id}
-            </button>
-          ))}
-        </div>
+                setPickedIdx(null);
+              }
+            }}
+            accent="teal"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {level.title}</span>
+        )}
         <button
           onClick={() => speakTr(`Hangisi farklı? ${level.hint}`)}
           className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-3 py-1 text-xs font-bold text-teal-800"
@@ -146,10 +156,18 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
         <FeedbackBanner
           status="right"
           message="Doğru! Farklı olanı buldun!"
-          onNext={idx < LEVELS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedIdx(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedIdx(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message={`Yanlış! ${level.hint}`} />}
+      </>
+      )}
     </div>
   );
 }

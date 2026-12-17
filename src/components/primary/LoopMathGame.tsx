@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Repeat } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Repeat } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface LoopPuzzle {
   id: number;
@@ -46,18 +49,59 @@ interface LoopMathGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaLoop(tier: ArenaTier, seed: number): LoopPuzzle {
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const reps = tier === "kolay" ? 2 + (rnd() % 4) : tier === "orta" ? 3 + (rnd() % 5) : tier === "zor" ? 4 + (rnd() % 5) : 5 + (rnd() % 6);
+  const step = tier === "kolay" ? 2 + (rnd() % 3) : tier === "orta" ? 3 + (rnd() % 5) : 4 + (rnd() % 6);
+  const base = tier === "kolay" ? 0 : tier === "orta" ? 2 + (rnd() % 8) : 5 + (rnd() % 15);
+  const sub = tier === "ultra" ? 1 + (rnd() % 2) : 0;
+  const answer = base + reps * (step - sub);
+  const code =
+    sub > 0
+      ? `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan + ${step}, sonra ${sub} çıkar`
+      : base > 0
+      ? `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan + ${step}`
+      : `TEKRARLA ${reps} KEZ:\n  ${step} adım ileri git`;
+  const question = base > 0 || sub > 0 ? "Döngü sonunda puan kaç olur?" : "Robot toplam kaç adım ileri gitti?";
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${tName} #${seed}`,
+    code,
+    question,
+    options: [answer, answer + 2, Math.max(1, answer - 3)],
+    answer,
+  };
+}
+
 export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_loop",
+    returnPath: "/ilkokul?game=loop&arena=1",
+    allItems: PUZZLES,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaLoop(tier, seed),
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
-  const puzzle = PUZZLES[idx];
+  const puzzle = arena.currentItem;
   const displayOptions = [0, 1, 2].map((o) => puzzle.options[(puzzle.id * 2 + o) % 3]);
+
+  useEffect(() => {
+    setStatus("idle");
+    setPickedOpt(null);
+  }, [puzzle.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (val: number) => {
     setPickedOpt(val);
     if (val === puzzle.answer) {
       setStatus("right");
-      onSolve?.(puzzle.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -65,27 +109,28 @@ export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
 
   return (
     <div className="rounded-3xl border border-orange-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {PUZZLES.map((p, i) => (
-          <button
-            key={p.id}
-            onClick={() => {
-              setIdx(i);
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
               setStatus("idle");
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-orange-500 bg-orange-100 text-orange-950"
-                : solvedIds.includes(p.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(p.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {p.title}
-          </button>
-        ))}
-      </div>
+              setPickedOpt(null);
+            }
+          }}
+          getLabel={(p) => p.title}
+          accent="orange"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {puzzle.title}</p>
+      )}
 
       <div className="rounded-2xl bg-slate-900 p-5 text-white space-y-2">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-400">
@@ -125,10 +170,18 @@ export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
         <FeedbackBanner
           status="right"
           message="Doğru hesapladın!"
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOpt(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedOpt(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Tekrar sayıp dene." />}
+      </>
+      )}
     </div>
   );
 }

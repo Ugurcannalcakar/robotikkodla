@@ -226,6 +226,14 @@ export function TeacherPortal() {
     setActiveStudent(found);
     claimPendingScore(found);
     setMsg("");
+    try {
+      const rt = new URLSearchParams(window.location.search).get("returnTo");
+      if (rt && rt.startsWith("/") && !rt.startsWith("//")) {
+        window.location.href = rt;
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const handleStudentRegister = (e: React.FormEvent) => {
@@ -261,6 +269,14 @@ export function TeacherPortal() {
     setActiveStudent(newS);
     claimPendingScore(newS);
     setMsg("");
+    try {
+      const rt = new URLSearchParams(window.location.search).get("returnTo");
+      if (rt && rt.startsWith("/") && !rt.startsWith("//")) {
+        window.location.href = rt;
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const levelHref = (lvl: StudentAccount["level"]) =>

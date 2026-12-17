@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, GitBranch } from "lucide-react";
+import { useEffect, useState } from "react";
+import { GitBranch } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface CondScenario {
   id: number;
@@ -47,16 +49,27 @@ interface ConditionQuizGameProps {
 }
 
 export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_cond",
+    returnPath: "/ilkokul?game=cond&arena=1",
+    allItems: SCENARIOS,
+    solvedIds,
+    onSolve,
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
-  const sc = SCENARIOS[idx];
+  const sc = arena.currentItem;
+
+  useEffect(() => {
+    setStatus("idle");
+    setPickedIdx(null);
+  }, [sc.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (i: number) => {
     setPickedIdx(i);
     if (i === sc.answerIdx) {
       setStatus("right");
-      onSolve?.(sc.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -64,27 +77,28 @@ export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGame
 
   return (
     <div className="rounded-3xl border border-amber-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {SCENARIOS.map((s, i) => (
-          <button
-            key={s.id}
-            onClick={() => {
-              setIdx(i);
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
               setStatus("idle");
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-amber-500 bg-amber-100 text-amber-950"
-                : solvedIds.includes(s.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(s.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {s.title}
-          </button>
-        ))}
-      </div>
+              setPickedIdx(null);
+            }
+          }}
+          getLabel={(s) => s.title}
+          accent="amber"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {sc.title}</p>
+      )}
 
       <div className="rounded-2xl bg-slate-900 text-white p-5 space-y-3">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400">
@@ -125,10 +139,18 @@ export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGame
         <FeedbackBanner
           status="right"
           message="Doğru! Harika mantık!"
-          onNext={idx < SCENARIOS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedIdx(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedIdx(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Kuralı tekrar oku." />}
+      </>
+      )}
     </div>
   );
 }

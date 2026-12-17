@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Bug, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bug } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface DebugQ {
   id: number;
@@ -47,20 +49,31 @@ interface PrimaryDebugGameProps {
 }
 
 export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_debug",
+    returnPath: "/ilkokul?game=debug&arena=1",
+    allItems: BUGS,
+    solvedIds,
+    onSolve,
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOrig, setPickedOrig] = useState<number | null>(null);
-  const bug = BUGS[idx];
+  const bug = arena.currentItem;
   const displayOptions = [0, 1, 2].map((offset) => {
     const origIdx = (bug.id + offset) % 3;
     return { text: bug.options[origIdx], origIdx };
   });
 
+  useEffect(() => {
+    setStatus("idle");
+    setPickedOrig(null);
+  }, [bug.id, arena.mode, arena.tier, arena.infSeed]);
+
   const pick = (origIdx: number) => {
     setPickedOrig(origIdx);
     if (origIdx === bug.answerIdx) {
       setStatus("right");
-      onSolve?.(bug.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -68,27 +81,28 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
 
   return (
     <div className="rounded-3xl border border-rose-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {BUGS.map((b, i) => (
-          <button
-            key={b.id}
-            onClick={() => {
-              setIdx(i);
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
               setStatus("idle");
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-rose-500 bg-rose-100 text-rose-950"
-                : solvedIds.includes(b.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(b.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {b.title}
-          </button>
-        ))}
-      </div>
+              setPickedOrig(null);
+            }
+          }}
+          getLabel={(b) => b.title}
+          accent="rose"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {bug.title}</p>
+      )}
 
       <div className="rounded-2xl bg-rose-50 border border-rose-200 p-5 text-center space-y-2">
         <Bug className="h-8 w-8 text-rose-600 mx-auto" />
@@ -124,10 +138,18 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
         <FeedbackBanner
           status="right"
           message={`Doğru! ${bug.explain}`}
-          onNext={idx < BUGS.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOrig(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedOrig(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Tekrar incele." />}
+      </>
+      )}
     </div>
   );
 }

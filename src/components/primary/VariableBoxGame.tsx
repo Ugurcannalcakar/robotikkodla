@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Box, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Box } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface VarPuzzle {
   id: number;
@@ -46,18 +49,71 @@ interface VariableBoxGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaVar(tier: ArenaTier, seed: number): VarPuzzle {
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const a = 2 + (rnd() % 12);
+  const b = 2 + (rnd() % 9);
+  const c = 1 + (rnd() % 6);
+  let code = "";
+  let answer = 0;
+  if (tier === "kolay") {
+    code = `x = ${a}\nx = x + ${b}`;
+    answer = a + b;
+  } else if (tier === "orta") {
+    code = `x = ${a + 5}\nx = x + ${b}\nx = x - ${c}`;
+    answer = a + 5 + b - c;
+  } else if (tier === "zor") {
+    const m = 2 + (rnd() % 3);
+    code = `x = ${2 + (rnd() % 6)}\nx = x × ${m}\nx = x + ${b}`;
+    answer = (2 + (s % 6)) * m + b;
+    const x0 = 2 + (rnd() % 6);
+    code = `x = ${x0}\nx = x × ${m}\nx = x + ${b}`;
+    answer = x0 * m + b;
+  } else {
+    const x0 = 3 + (rnd() % 6);
+    const m = 2 + (rnd() % 3);
+    code = `x = ${x0}\nx = x + ${b}\nx = x × ${m}\nx = x - ${c}`;
+    answer = (x0 + b) * m - c;
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${tName} #${seed}`,
+    code,
+    varName: "x",
+    options: [answer, answer + 2, Math.max(1, answer - 3)],
+    answer,
+  };
+}
+
 export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_vars",
+    returnPath: "/ilkokul?game=vars&arena=1",
+    allItems: PUZZLES,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaVar(tier, seed),
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
-  const p = PUZZLES[idx];
+  const p = arena.currentItem;
   const displayOptions = [0, 1, 2].map((o) => p.options[(p.id + o) % 3]);
+
+  useEffect(() => {
+    setStatus("idle");
+    setPickedOpt(null);
+  }, [p.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (v: number) => {
     setPickedOpt(v);
     if (v === p.answer) {
       setStatus("right");
-      onSolve?.(p.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -65,20 +121,28 @@ export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProp
 
   return (
     <div className="rounded-3xl border border-teal-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {PUZZLES.map((item, i) => (
-          <button
-            key={item.id}
-            onClick={() => { setIdx(i); setStatus("idle"); }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx ? "border-teal-500 bg-teal-100 text-teal-950" : solvedIds.includes(item.id) ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(item.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {item.title}
-          </button>
-        ))}
-      </div>
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
+              setStatus("idle");
+              setPickedOpt(null);
+            }
+          }}
+          getLabel={(item) => item.title}
+          accent="teal"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {p.title}</p>
+      )}
 
       <div className="rounded-2xl bg-slate-900 p-5 text-white space-y-2">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-400">
@@ -118,10 +182,18 @@ export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProp
         <FeedbackBanner
           status="right"
           message={`Doğru! ${p.varName} = ${p.answer}`}
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOpt(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedOpt(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message="Yanlış! Satır satır tekrar takip et." />}
+      </>
+      )}
     </div>
   );
 }

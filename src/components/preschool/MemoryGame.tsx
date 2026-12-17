@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface MemoryTheme {
   id: number;
@@ -55,20 +57,28 @@ interface MemoryGameProps {
 }
 
 export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
-  const [idx, setIdx] = useState(0);
-  const theme = THEMES[idx];
+  const arena = useGameArena({
+    gameKey: "preschool_memory",
+    returnPath: "/okul-oncesi?game=memory&arena=1",
+    allItems: THEMES,
+    solvedIds,
+    onSolve,
+  });
+  const theme = arena.currentItem;
   const [deck, setDeck] = useState<string[]>(() => buildDeck(theme.pairs));
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [locked, setLocked] = useState(false);
 
-  const selectTheme = (i: number) => {
-    const next = THEMES[i];
-    setIdx(i);
-    setDeck(buildDeck(next.pairs));
+  useEffect(() => {
+    setDeck(buildDeck(theme.pairs));
     setFlipped([]);
     setMatched([]);
     setLocked(false);
+  }, [theme.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const selectTheme = (i: number) => {
+    arena.selectBasicIdx(i);
   };
 
   const flipCard = (cardIdx: number) => {
@@ -85,7 +95,7 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
         speakTr("Eşleştirdin!");
         if (nextMatched.length === deck.length) {
           speakTr("Harika! Tüm çiftleri buldun!");
-          onSolve?.(theme.id);
+          arena.handleWin();
         }
       } else {
         setLocked(true);
@@ -101,27 +111,30 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
 
   return (
     <div className="rounded-3xl border border-indigo-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {THEMES.map((t, i) => (
-            <button
-              key={t.id}
-              onClick={() => selectTheme(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-indigo-500 bg-indigo-100 text-indigo-950"
-                  : solvedIds.includes(t.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(t.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {t.id}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={selectTheme}
+            accent="indigo"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {theme.title}</span>
+        )}
         <button
-          onClick={() => selectTheme(idx)}
+          onClick={() => {
+            setDeck(buildDeck(theme.pairs));
+            setFlipped([]);
+            setMatched([]);
+            setLocked(false);
+          }}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RotateCcw className="h-3.5 w-3.5" /> Karıştır
@@ -161,9 +174,11 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
         <FeedbackBanner
           status="right"
           message="Harika! Tüm çiftleri başarıyla eşleştirdin!"
-          onNext={idx < THEMES.length - 1 ? () => selectTheme(idx + 1) : undefined}
-          nextLabel="Sonraki Tema"
+          onNext={() => arena.handleNext()}
+          nextLabel={arena.nextLabel}
         />
+      )}
+      </>
       )}
     </div>
   );

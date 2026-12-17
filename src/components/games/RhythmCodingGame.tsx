@@ -1,10 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Music, Play, RotateCcw, Trash2, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, Music, Play, RotateCcw, Trash2, Volume2 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { RobotSprite } from "@/components/GameSprites";
 import { IosAudioHint } from "@/components/IosAudioHint";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 type NoteId = "DO" | "RE" | "MI" | "SOL";
 
@@ -54,8 +57,28 @@ interface RhythmCodingGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaMelody(tier: ArenaTier, seed: number): { id: number; title: string; target: NoteId[] } {
+  const pool: NoteId[] = ["DO", "RE", "MI", "SOL"];
+  const len = tier === "kolay" ? 4 : tier === "orta" ? 5 : tier === "zor" ? 6 : 8;
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const target: NoteId[] = [];
+  for (let i = 0; i < len; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    target.push(pool[s % pool.length]);
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, target };
+}
+
 export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "preschool_rhythm",
+    returnPath: "/okul-oncesi?game=rhythm&arena=1",
+    allItems: LEVELS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaMelody(tier, seed),
+  });
   const [seq, setSeq] = useState<NoteId[]>([]);
   const [playingNote, setPlayingNote] = useState<NoteId | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +86,12 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
   const [earMode, setEarMode] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  const level = LEVELS[idx];
+  const level = arena.currentItem;
+
+  useEffect(() => {
+    setSeq([]);
+    setStatus("idle");
+  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
 
   const playTone = (noteId: NoteId) => {
     try {
@@ -114,37 +142,37 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
       seq.length === level.target.length &&
       seq.every((n, i) => n === level.target[i]);
     setStatus(ok ? "right" : "wrong");
-    if (ok) onSolve?.(level.id);
+    if (ok) arena.handleWin();
   };
 
   const loadLevel = (nextIdx: number) => {
-    setIdx(nextIdx);
-    setSeq([]);
-    setStatus("idle");
+    if (arena.selectBasicIdx(nextIdx)) {
+      setSeq([]);
+      setStatus("idle");
+    }
   };
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
       <IosAudioHint />
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {LEVELS.map((l, i) => (
-            <button
-              key={l.id}
-              onClick={() => loadLevel(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
-                i === idx
-                  ? "border-sky-500 bg-sky-100 text-sky-900"
-                  : solvedIds.includes(l.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-              }`}
-            >
-              {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {l.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={loadLevel}
+            getLabel={(l) => l.title}
+            accent="sky"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ {level.title}</span>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -288,8 +316,13 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
         <FeedbackBanner
           status="right"
           message="Harika ritim! Robotun dansına bayıldı!"
-          onNext={idx < LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
-          nextLabel="Sonraki Melodi"
+          onNext={() =>
+            arena.handleNext(() => {
+              setSeq([]);
+              setStatus("idle");
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && (
@@ -297,6 +330,8 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
           status="wrong"
           message="Notalar biraz farklı oldu. Hedef Melodiyi Dinle butonuna basıp tekrar dene!"
         />
+      )}
+      </>
       )}
     </div>
   );

@@ -76,6 +76,23 @@ export function PrimaryHub() {
 
   useEffect(() => {
     try {
+      const g = new URLSearchParams(window.location.search).get("game") as TabId | null;
+      if (
+        g &&
+        [
+          "blocks", "numbers", "cond", "quiz", "binary", "coord",
+          "loop", "debug", "vars", "logic", "pixel", "flow", "line", "smarthome",
+        ].includes(g)
+      ) {
+        setTab(g);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const p = JSON.parse(raw) as Partial<ProgressState>;
@@ -95,7 +112,7 @@ export function PrimaryHub() {
   const markDone = (key: keyof ProgressState, id: number) => {
     setProgress((prev) => {
       if (prev[key].includes(id)) return prev;
-      const g = recordGamificationWin({ points: 650, streak: 1 });
+      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic" });
       setGamifyRefresh((r) => r + 1);
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
@@ -114,7 +131,8 @@ export function PrimaryHub() {
     });
   };
 
-  const totalStars = Object.values(progress).reduce((s, a) => s + a.length, 0);
+  const basicCount = (arr: number[]) => Math.min(15, arr.filter((id) => id <= 15).length);
+  const totalStars = Object.values(progress).reduce((s, a) => s + basicCount(a), 0);
 
   const gameCards: {
     id: keyof ProgressState;
@@ -125,20 +143,20 @@ export function PrimaryHub() {
     done: number;
     total: number;
   }[] = [
-    { id: "line", label: "Çizgi İzleyen Pist", desc: "2 sensörlü robotu virajlı MEB pistinde yarıştır.", icon: Route, color: "bg-sky-100 text-sky-700", done: progress.line.length, total: 25 },
-    { id: "smarthome", label: "Akıllı Ev Mimarı", desc: "Sensör kurallarıyla akıllı evi otomatik yönet.", icon: Home, color: "bg-emerald-100 text-emerald-700", done: progress.smarthome.length, total: 25 },
-    { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: progress.blocks.length, total: 25 },
-    { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: progress.numbers.length, total: 25 },
-    { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: progress.cond.length, total: 25 },
-    { id: "quiz", label: "Robotik Bilgi", desc: "Sensör ve donanım sorularını çöz.", icon: Cpu, color: "bg-indigo-100 text-indigo-700", done: progress.quiz.length, total: 25 },
-    { id: "binary", label: "İkili Kod (0/1)", desc: "Bilgisayarların 0 ve 1 dilini çöz.", icon: Binary, color: "bg-violet-100 text-violet-700", done: progress.binary.length, total: 25 },
-    { id: "coord", label: "Koordinat Avı", desc: "X ve Y ekseninde gizli hedefi bul.", icon: Crosshair, color: "bg-rose-100 text-rose-700", done: progress.coord.length, total: 25 },
-    { id: "loop", label: "Döngü Matematiği", desc: "Tekrar bloklarıyla kısa kod yaz.", icon: Repeat, color: "bg-teal-100 text-teal-700", done: progress.loop.length, total: 25 },
-    { id: "debug", label: "Hata Avı", desc: "Bozuk kod satırındaki hatayı düzelt.", icon: Bug, color: "bg-orange-100 text-orange-700", done: progress.debug.length, total: 25 },
-    { id: "vars", label: "Değişken Kutuları", desc: "Kutuların içindeki değerleri takip et.", icon: Box, color: "bg-blue-100 text-blue-700", done: progress.vars.length, total: 25 },
-    { id: "logic", label: "Mantık Kapısı", desc: "VE / VEYA kapılarıyla devreyi yak.", icon: Zap, color: "bg-yellow-100 text-yellow-700", done: progress.logic.length, total: 25 },
-    { id: "pixel", label: "Piksel Kodlama", desc: "Kareleri kodlayarak dijital resim çiz.", icon: Grid3x3, color: "bg-pink-100 text-pink-700", done: progress.pixel.length, total: 25 },
-    { id: "flow", label: "Akış Sırası", desc: "Algoritma adımlarını sıraya diz.", icon: ListOrdered, color: "bg-cyan-100 text-cyan-700", done: progress.flow.length, total: 25 },
+    { id: "line", label: "Çizgi İzleyen Pist", desc: "2 sensörlü robotu virajlı MEB pistinde yarıştır.", icon: Route, color: "bg-sky-100 text-sky-700", done: basicCount(progress.line), total: 15 },
+    { id: "smarthome", label: "Akıllı Ev Mimarı", desc: "Sensör kurallarıyla akıllı evi otomatik yönet.", icon: Home, color: "bg-emerald-100 text-emerald-700", done: basicCount(progress.smarthome), total: 15 },
+    { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: basicCount(progress.blocks), total: 15 },
+    { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: basicCount(progress.numbers), total: 15 },
+    { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: basicCount(progress.cond), total: 15 },
+    { id: "quiz", label: "Robotik Bilgi", desc: "Sensör ve donanım sorularını çöz.", icon: Cpu, color: "bg-indigo-100 text-indigo-700", done: basicCount(progress.quiz), total: 15 },
+    { id: "binary", label: "İkili Kod (0/1)", desc: "Bilgisayarların 0 ve 1 dilini çöz.", icon: Binary, color: "bg-violet-100 text-violet-700", done: basicCount(progress.binary), total: 15 },
+    { id: "coord", label: "Koordinat Avı", desc: "X ve Y ekseninde gizli hedefi bul.", icon: Crosshair, color: "bg-rose-100 text-rose-700", done: basicCount(progress.coord), total: 15 },
+    { id: "loop", label: "Döngü Matematiği", desc: "Tekrar bloklarıyla kısa kod yaz.", icon: Repeat, color: "bg-teal-100 text-teal-700", done: basicCount(progress.loop), total: 15 },
+    { id: "debug", label: "Hata Avı", desc: "Bozuk kod satırındaki hatayı düzelt.", icon: Bug, color: "bg-orange-100 text-orange-700", done: basicCount(progress.debug), total: 15 },
+    { id: "vars", label: "Değişken Kutuları", desc: "Kutuların içindeki değerleri takip et.", icon: Box, color: "bg-blue-100 text-blue-700", done: basicCount(progress.vars), total: 15 },
+    { id: "logic", label: "Mantık Kapısı", desc: "VE / VEYA kapılarıyla devreyi yak.", icon: Zap, color: "bg-yellow-100 text-yellow-700", done: basicCount(progress.logic), total: 15 },
+    { id: "pixel", label: "Piksel Kodlama", desc: "Kareleri kodlayarak dijital resim çiz.", icon: Grid3x3, color: "bg-pink-100 text-pink-700", done: basicCount(progress.pixel), total: 15 },
+    { id: "flow", label: "Akış Sırası", desc: "Algoritma adımlarını sıraya diz.", icon: ListOrdered, color: "bg-cyan-100 text-cyan-700", done: basicCount(progress.flow), total: 15 },
   ];
 
   const isPlayingGame = gameCards.some((g) => g.id === tab);
@@ -206,7 +224,7 @@ export function PrimaryHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
           <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
-          {totalStars} / 350 Yıldız
+          {totalStars} / 210 Temel Yıldız
         </div>
       </div>
 

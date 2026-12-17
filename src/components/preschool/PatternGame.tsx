@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Volume2 } from "lucide-react";
+import { CheckCircle2, Lock, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { getActiveStudent } from "@/lib/platformStore";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
+import {
+  InfiniteModeBar,
+  isArenaPermanentlyUnlocked,
+  markArenaUnlocked,
+  recordArenaWin,
+  type InfiniteTier,
+} from "@/components/InfiniteModeBar";
 
 interface PatternPuzzle {
   id: number;
@@ -47,12 +55,67 @@ interface PatternGameProps {
   onSolve?: (id: number) => void;
 }
 
+const TOKEN_POOL = ["🍎", "⭐", "🔴", "🔵", "🟢", "🟡", "🟣", "🔺", "🔷", "🌙", "☀️", "☁️", "🚀", "🚗", "💡", "🔋", "🌸", "🌳", "🎈"];
+
+function generateInfinitePattern(tier: InfiniteTier, seed: number): PatternPuzzle {
+  let s = (seed * 1664525 + 1013904223) >>> 0;
+  const pickIdx = (max: number) => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s % max;
+  };
+  const pool = [...TOKEN_POOL];
+  const chosen: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const k = pickIdx(pool.length);
+    chosen.push(pool.splice(k, 1)[0]);
+  }
+  const [a, b, c, d] = chosen;
+
+  if (tier === "kolay") {
+    return { id: 1000 + seed, title: `Sonsuz Örüntü • Kolay #${seed}`, sequence: [a, b, a, b], options: [a, b, c], answer: a };
+  }
+  if (tier === "orta") {
+    return { id: 1000 + seed, title: `Sonsuz Örüntü • Orta #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
+  }
+  if (tier === "zor") {
+    return { id: 1000 + seed, title: `Sonsuz Örüntü • Zor #${seed}`, sequence: [a, b, c, a, b], options: [a, b, c], answer: c };
+  }
+  return { id: 1000 + seed, title: `Sonsuz Örüntü • Ultra Zor #${seed}`, sequence: [a, b, c, d, a, b], options: [a, b, c, d], answer: c };
+}
+
+const GAME_KEY = "preschool_pattern";
+const RETURN_PATH = "/okul-oncesi?game=pattern&arena=1";
+
 export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
+  const basicPuzzles = PUZZLES.slice(0, 15);
+  const [mode, setMode] = useState<"basic" | "infinite">("basic");
+  const [tier, setTier] = useState<InfiniteTier>("kolay");
+  const [infSeed, setInfSeed] = useState(1);
+  const [infSolved, setInfSolved] = useState(0);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [modalSignal, setModalSignal] = useState(0);
+
+  const firstUnsolvedIdx = basicPuzzles.findIndex((p) => !solvedIds.includes(p.id));
+  const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicPuzzles.length - 1 : firstUnsolvedIdx;
+
   const [idx, setIdx] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<string | null>(null);
-  const puzzle = PUZZLES[idx];
+  const puzzle =
+    mode === "infinite"
+      ? generateInfinitePattern(tier, infSeed)
+      : basicPuzzles[idx] ?? basicPuzzles[0];
   const [shuffledOpts, setShuffledOpts] = useState<string[]>(puzzle.options);
+
+  useEffect(() => {
+    const hasStudent = Boolean(getActiveStudent());
+    setLoggedIn(hasStudent);
+    const params = new URLSearchParams(window.location.search);
+    const wantsArena = params.get("arena") === "1";
+    if (hasStudent && (wantsArena || isArenaPermanentlyUnlocked(GAME_KEY))) {
+      setMode("infinite");
+    }
+  }, []);
 
   useEffect(() => {
     const arr = [...puzzle.options];
@@ -61,14 +124,22 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
     setShuffledOpts(arr);
-  }, [idx, puzzle.options]);
+  }, [idx, mode, tier, infSeed]);
 
   const choose = (opt: string) => {
     setPickedOpt(opt);
     if (opt === puzzle.answer) {
       setFeedback("right");
       speakTr("Harika! Doğru örüntüyü buldun!");
-      onSolve?.(puzzle.id);
+      if (mode === "infinite") {
+        setInfSolved((n) => n + 1);
+        recordArenaWin(GAME_KEY, tier);
+      } else {
+        onSolve?.(puzzle.id);
+        if (idx === basicPuzzles.length - 1) {
+          markArenaUnlocked(GAME_KEY);
+        }
+      }
     } else {
       setFeedback("wrong");
       speakTr("Hmm, bir daha bakalım. Sıradaki hangisi olmalı?");
@@ -77,28 +148,66 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
 
   return (
     <div className="rounded-3xl border border-emerald-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar
+        gameKey={GAME_KEY}
+        returnPath={RETURN_PATH}
+        mode={mode}
+        onModeChange={(m) => {
+          setMode(m);
+          setFeedback("idle");
+          setPickedOpt(null);
+        }}
+        tier={tier}
+        onTierChange={(t) => {
+          setTier(t);
+          setInfSeed((s) => s + 1);
+          setFeedback("idle");
+          setPickedOpt(null);
+        }}
+        basicDoneCount={solvedIds.filter((id) => id <= 15).length}
+        basicTotal={15}
+        infiniteSolvedCount={infSolved}
+        externalModalSignal={modalSignal}
+      />
+
+      {mode === "infinite" && !loggedIn ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {mode === "basic" ? (
         <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {PUZZLES.map((p, i) => (
-            <button
-              key={p.id}
-              onClick={() => {
-                setIdx(i);
-                setFeedback("idle");
-              }}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-                i === idx
-                  ? "border-emerald-500 bg-emerald-100 text-emerald-950"
-                  : solvedIds.includes(p.id)
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solvedIds.includes(p.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {p.id}
-            </button>
-          ))}
+          {basicPuzzles.map((p, i) => {
+            const locked = i > maxUnlockedIdx;
+            return (
+              <button
+                key={p.id}
+                disabled={locked}
+                onClick={() => {
+                  if (locked) return;
+                  setIdx(i);
+                  setFeedback("idle");
+                  setPickedOpt(null);
+                }}
+                className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+                  locked
+                    ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed opacity-65"
+                    : i === idx
+                    ? "border-emerald-500 bg-emerald-100 text-emerald-950"
+                    : solvedIds.includes(p.id)
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-white text-slate-600"
+                }`}
+              >
+                {locked ? (
+                  <Lock className="h-3 w-3" />
+                ) : solvedIds.includes(p.id) ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : null}
+                {p.id}
+              </button>
+            );
+          })}
         </div>
+        ) : <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası Aktif</span>}
         <button
           onClick={() => speakTr("Sıradaki şekil hangisi olmalı? Aşağıdan seç!")}
           className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800"
@@ -153,11 +262,37 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
         <FeedbackBanner
           status="right"
           message="Doğru! Örüntüyü buldun!"
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setFeedback("idle"); setPickedOpt(null); } : undefined}
+          onNext={
+            mode === "infinite"
+              ? () => {
+                  setInfSeed((s) => s + 1);
+                  setFeedback("idle");
+                  setPickedOpt(null);
+                }
+              : idx < basicPuzzles.length - 1
+              ? () => {
+                  setIdx(idx + 1);
+                  setFeedback("idle");
+                  setPickedOpt(null);
+                }
+              : () => {
+                  markArenaUnlocked(GAME_KEY);
+                  setModalSignal((s) => s + 1);
+                }
+          }
+          nextLabel={
+            mode === "infinite"
+              ? "Yeni Oyun"
+              : idx < basicPuzzles.length - 1
+              ? "Sonraki Bölüm"
+              : "Seviye Arenası'na Geç →"
+          }
         />
       )}
       {feedback === "wrong" && (
         <FeedbackBanner status="wrong" message="Yanlış! Tekrar deneyelim." />
+      )}
+      </>
       )}
     </div>
   );

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface NumPuzzle {
   id: number;
@@ -46,18 +48,85 @@ interface NumberPatternGameProps {
   onSolve?: (id: number) => void;
 }
 
+function generateArenaNumPuzzle(tier: ArenaTier, seed: number): NumPuzzle {
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  let seq: (number | "?")[] = [];
+  let answer = 0;
+  let rule = "";
+  if (tier === "kolay") {
+    const step = 2 + (rnd() % 5);
+    const start = 1 + (rnd() % 8);
+    seq = [start, start + step, start + step * 2, start + step * 3, "?"];
+    answer = start + step * 4;
+    rule = `Her adımda +${step} artıyor`;
+  } else if (tier === "orta") {
+    const step = 4 + (rnd() % 8);
+    const desc = rnd() % 2 === 0;
+    const start = desc ? 40 + (rnd() % 40) : 5 + (rnd() % 15);
+    const delta = desc ? -step : step;
+    seq = [start, start + delta, start + delta * 2, start + delta * 3, "?"];
+    answer = start + delta * 4;
+    rule = desc ? `Her adımda -${step} azalıyor` : `Her adımda +${step} artıyor`;
+  } else if (tier === "zor") {
+    const base = 1 + (rnd() % 5);
+    const d0 = 1 + (rnd() % 3);
+    const a1 = base;
+    const a2 = a1 + d0;
+    const a3 = a2 + d0 + 1;
+    const a4 = a3 + d0 + 2;
+    answer = a4 + d0 + 3;
+    seq = [a1, a2, a3, a4, "?"];
+    rule = `Artış her adımda +1 büyüyor (+${d0}, +${d0 + 1}, +${d0 + 2}, +${d0 + 3})`;
+  } else {
+    const a1 = 1 + (rnd() % 4);
+    const a2 = a1 + 1 + (rnd() % 4);
+    const a3 = a1 + a2;
+    const a4 = a2 + a3;
+    answer = a3 + a4;
+    seq = [a1, a2, a3, a4, "?"];
+    rule = "Son iki sayıyı toplayarak bir sonraki sayıyı bul!";
+  }
+  const d1 = answer + (1 + (rnd() % 4));
+  const d2 = Math.max(1, answer - (1 + (rnd() % 4)));
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${tName} #${seed}`,
+    rule,
+    seq,
+    options: [answer, d1 === answer ? answer + 2 : d1, d2 === answer || d2 === d1 ? answer + 5 : d2],
+    answer,
+  };
+}
+
 export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGameProps) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_numbers",
+    returnPath: "/ilkokul?game=numbers&arena=1",
+    allItems: PUZZLES,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaNumPuzzle(tier, seed),
+  });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
-  const puzzle = PUZZLES[idx];
+  const puzzle = arena.currentItem;
   const displayOptions = [0, 1, 2].map((o) => puzzle.options[(puzzle.id * 2 + o) % 3]);
+
+  useEffect(() => {
+    setStatus("idle");
+    setPickedOpt(null);
+  }, [puzzle.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (val: number) => {
     setPickedOpt(val);
     if (val === puzzle.answer) {
       setStatus("right");
-      onSolve?.(puzzle.id);
+      arena.handleWin();
     } else {
       setStatus("wrong");
     }
@@ -65,27 +134,28 @@ export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGame
 
   return (
     <div className="rounded-3xl border border-indigo-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {PUZZLES.map((p, i) => (
-          <button
-            key={p.id}
-            onClick={() => {
-              setIdx(i);
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
+      {arena.mode === "basic" ? (
+        <BasicLevelStrip
+          items={arena.basicItems}
+          activeIdx={arena.idx}
+          maxUnlockedIdx={arena.maxUnlockedIdx}
+          solvedIds={solvedIds}
+          onSelect={(i) => {
+            if (arena.selectBasicIdx(i)) {
               setStatus("idle");
-            }}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-indigo-500 bg-indigo-100 text-indigo-950"
-                : solvedIds.includes(p.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(p.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {p.title}
-          </button>
-        ))}
-      </div>
+              setPickedOpt(null);
+            }
+          }}
+          getLabel={(p) => p.title}
+          accent="indigo"
+        />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {puzzle.title}</p>
+      )}
 
       <p className="text-center text-sm font-bold text-indigo-800">İpucu: {puzzle.rule}</p>
 
@@ -133,10 +203,18 @@ export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGame
         <FeedbackBanner
           status="right"
           message="Doğru! Kuralı çözdün!"
-          onNext={idx < PUZZLES.length - 1 ? () => { setIdx(idx + 1); setStatus("idle"); setPickedOpt(null); } : undefined}
+          onNext={() =>
+            arena.handleNext(() => {
+              setStatus("idle");
+              setPickedOpt(null);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {status === "wrong" && <FeedbackBanner status="wrong" message={`Yanlış! İpucu: ${puzzle.rule}`} />}
+      </>
+      )}
     </div>
   );
 }

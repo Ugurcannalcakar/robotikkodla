@@ -9,11 +9,14 @@ import {
   BarChart3,
   CalendarDays,
   CheckCircle2,
+  Gamepad2,
   Gauge,
   GraduationCap,
+  Lock,
   LogOut,
   Printer,
   Star,
+  Swords,
   Trophy,
   User,
 } from "lucide-react";
@@ -24,6 +27,10 @@ import {
   loadPlatformData,
   setActiveStudent,
 } from "@/lib/platformStore";
+import {
+  getAllDetailedGameProgress,
+  type DetailedGameProgress,
+} from "@/lib/arenaStore";
 import { GamificationHUD } from "@/components/GamificationHUD";
 
 const LEVEL_ROUTE: Record<StudentAccount["level"], string> = {
@@ -37,6 +44,9 @@ export default function StudentProfilePage() {
   const router = useRouter();
   const [student, setStudent] = useState<StudentAccount | null>(null);
   const [scores, setScores] = useState<WeeklyScoreEntry[]>([]);
+  const [allWeeklyScores, setAllWeeklyScores] = useState<WeeklyScoreEntry[]>([]);
+  const [gameStats, setGameStats] = useState<DetailedGameProgress[]>([]);
+  const [catFilter, setCatFilter] = useState<"all" | "Okul Öncesi" | "İlkokul">("all");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -44,10 +54,15 @@ export default function StudentProfilePage() {
     setStudent(active);
     if (active) {
       const data = loadPlatformData();
+      setAllWeeklyScores(data.weeklyScores);
       const mine = data.weeklyScores
         .filter((w) => w.studentId === active.id)
         .sort((a, b) => a.week - b.week);
       setScores(mine);
+      setGameStats(getAllDetailedGameProgress(active.id));
+      if (active.level === "Okul Öncesi" || active.level === "İlkokul") {
+        setCatFilter(active.level);
+      }
     }
     setLoaded(true);
   }, []);
@@ -103,6 +118,32 @@ export default function StudentProfilePage() {
   const highestWeek =
     scores.length > 0 ? Math.max(...scores.map((s) => s.week)) : 0;
   const targetRoute = LEVEL_ROUTE[student.level] ?? "/haftalik-plan";
+
+  // Compute Haftalık Kodlama Ligi overall rank & per-week rank
+  const overallTotals = new Map<string, number>();
+  allWeeklyScores.forEach((w) => {
+    overallTotals.set(w.studentId, (overallTotals.get(w.studentId) ?? 0) + w.points);
+  });
+  const sortedOverall = Array.from(overallTotals.entries()).sort((a, b) => b[1] - a[1]);
+  const myOverallRankIdx = sortedOverall.findIndex(([sid]) => sid === student.id);
+  const myOverallRank = myOverallRankIdx >= 0 ? myOverallRankIdx + 1 : null;
+  const totalLeaguePlayers = sortedOverall.length;
+
+  const getWeekRank = (week: number): { rank: number; total: number } | null => {
+    const weekEntries = allWeeklyScores
+      .filter((w) => w.week === week)
+      .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
+    const r = weekEntries.findIndex((w) => w.studentId === student.id);
+    return r >= 0 ? { rank: r + 1, total: weekEntries.length } : null;
+  };
+
+  const filteredGames =
+    catFilter === "all"
+      ? gameStats
+      : gameStats.filter((g) => g.item.category === catFilter);
+  const totalArenaUnlocked = gameStats.filter((g) => g.arenaUnlocked).length;
+  const totalArenaPlays = gameStats.reduce((s, g) => s + g.arenaPlays, 0);
+  const totalBasicSolved = gameStats.reduce((s, g) => s + g.basicDone, 0);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
@@ -333,39 +374,187 @@ export default function StudentProfilePage() {
         </div>
       </div>
 
-      {/* Completed Weeks Table */}
+      {/* Detailed Per-Game Progress & Seviye Arenası Stats */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <Gamepad2 className="h-5 w-5 text-sky-600" />
+              Oyun Kategorileri &amp; Seviye Arenası Raporum
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Her kategoride hangi seviyede kaldığın, kaç oyun oynadığın ve Seviye Arenası kilidin.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 print:hidden">
+            {(["all", "Okul Öncesi", "İlkokul"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setCatFilter(f)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                  catFilter === f
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {f === "all" ? "Tümü (24)" : f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5">
+            <div className="text-[11px] font-bold text-sky-800">Temel Parkur Çözülen</div>
+            <div className="mt-0.5 text-xl font-black text-sky-950">{totalBasicSolved} Bölüm</div>
+          </div>
+          <div className="rounded-2xl border border-violet-100 bg-violet-50/70 p-3.5">
+            <div className="text-[11px] font-bold text-violet-800">Açılan Seviye Arenası</div>
+            <div className="mt-0.5 text-xl font-black text-violet-950">
+              {totalArenaUnlocked} / {gameStats.length} Kategori
+            </div>
+          </div>
+          <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-3.5">
+            <div className="text-[11px] font-bold text-amber-800">Seviye Arenası Oyunları</div>
+            <div className="mt-0.5 text-xl font-black text-amber-950">{totalArenaPlays} Oyun</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredGames.map((g) => {
+            const pct = Math.round((g.basicDone / g.basicTotal) * 100);
+            const nextLevelNum = Math.min(g.basicTotal, g.basicDone + 1);
+            return (
+              <div
+                key={g.item.gameKey}
+                className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      {g.item.category}
+                    </span>
+                    <h3 className="text-sm font-extrabold text-slate-900">{g.item.label}</h3>
+                  </div>
+                  {g.arenaUnlocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 border border-violet-200 px-2.5 py-0.5 text-[11px] font-extrabold text-violet-800">
+                      <Swords className="h-3 w-3" />
+                      Arena Açık ({g.arenaPlays} Oyun)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                      <Lock className="h-3 w-3" />
+                      {g.basicDone === 0 ? "Başlanmadı" : `${nextLevelNum}. Seviyede`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                    <span>Temel Parkur: {g.basicDone} / {g.basicTotal}</span>
+                    <span>Toplam: {g.totalPlays} kez oynandı</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        g.arenaUnlocked
+                          ? "bg-gradient-to-r from-emerald-500 to-violet-600"
+                          : "bg-sky-500"
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {g.arenaUnlocked && g.arenaPlays > 0 && (
+                  <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                    <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-800">
+                      Kolay: {g.tierPlays.kolay}
+                    </span>
+                    <span className="rounded-lg bg-sky-50 border border-sky-200 px-2 py-0.5 text-sky-800">
+                      Orta: {g.tierPlays.orta}
+                    </span>
+                    <span className="rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-900">
+                      Zor: {g.tierPlays.zor}
+                    </span>
+                    <span className="rounded-lg bg-violet-50 border border-violet-200 px-2 py-0.5 text-violet-900">
+                      Ultra: {g.tierPlays.ultra}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-end print:hidden">
+                  <Link
+                    href={g.arenaUnlocked ? `${g.item.href}&arena=1` : g.item.href}
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-indigo-600 hover:text-indigo-800"
+                  >
+                    {g.arenaUnlocked ? "Arenaya Gir" : g.basicDone > 0 ? `${nextLevelNum}. Bölüme Devam Et` : "Oyuna Başla"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Completed Weeks & League Rankings Table */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <h2 className="text-base font-extrabold text-slate-900">
-          Haftalık Başarı &amp; Aşama Geçmişim
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <Trophy className="h-5 w-5 text-amber-500" />
+              Haftalık Kodlama Ligi Sıralamam &amp; Puanlarım
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Her haftadaki rekor puanın ve lig sıralaman.
+            </p>
+          </div>
+          {myOverallRank !== null && (
+            <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-4 py-1.5 text-xs font-extrabold text-amber-950">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              Genel Lig Sıran: #{myOverallRank} / {totalLeaguePlayers} • {totalWeeklyPoints.toLocaleString("tr-TR")} Puan
+            </div>
+          )}
+        </div>
 
         {scores.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
             Henüz tamamladığın bir hafta yok. Yukarıdaki{" "}
-            <strong>{student.level} Bölümüne Git</strong> butonuna tıklayarak ilk görevini çözebilirsin!
+            <strong>Haftalık Plan</strong> butonuna tıklayarak ilk lig görevini çözebilirsin!
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {scores.map((entry) => (
-              <div
-                key={`${entry.week}-${entry.updatedAt}`}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    {entry.week}. Hafta
-                  </span>
-                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700">
-                    {entry.points} Puan
-                  </span>
+            {scores.map((entry) => {
+              const wr = getWeekRank(entry.week);
+              return (
+                <div
+                  key={`${entry.week}-${entry.updatedAt}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      {entry.week}. Hafta
+                    </span>
+                    <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700">
+                      {entry.points.toLocaleString("tr-TR")} Puan
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      {wr ? (
+                        <strong className="text-amber-700">🏆 {wr.rank}. Sıra / {wr.total} kişi</strong>
+                      ) : (
+                        "Sıralama yok"
+                      )}
+                    </span>
+                    <span>{Math.round(entry.totalTimeMs / 1000)} sn • {entry.completedCount} görev</span>
+                  </div>
                 </div>
-                <div className="flex justify-between text-xs text-slate-600">
-                  <span>Süre: {Math.round(entry.totalTimeMs / 1000)} sn</span>
-                  <span>Görev: {entry.completedCount}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

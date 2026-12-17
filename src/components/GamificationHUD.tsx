@@ -39,8 +39,17 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(loadGamification());
-    setTodayStr(new Date().toISOString().slice(0, 10));
+    const sync = () => {
+      setState(loadGamification());
+      setTodayStr(new Date().toISOString().slice(0, 10));
+    };
+    sync();
+    window.addEventListener("rk-gamification-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("rk-gamification-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, [refreshKey]);
 
   useEffect(() => {
@@ -105,7 +114,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
             }`}
           >
             <Gift className="h-3.5 w-3.5" />
-            {state.dailyChallengeDate === todayStr && todayStr !== "" ? "Günün ✓" : "Günün +250"}
+            {state.dailyChallengeDate === todayStr && todayStr !== "" ? "Günün ✓" : "Günün +120"}
           </button>
           {state.mistakes.length > 0 && (
             <button

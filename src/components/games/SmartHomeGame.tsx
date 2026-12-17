@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Play } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface HomeMission {
   id: number;
@@ -146,30 +148,38 @@ interface SmartHomeGameProps {
 }
 
 export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = {}) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "primary_smarthome",
+    returnPath: "/ilkokul?game=smarthome&arena=1",
+    allItems: ALL_MISSIONS,
+    solvedIds,
+    onSolve,
+  });
   const [picked, setPicked] = useState<string | null>(null);
   const [tested, setTested] = useState(false);
-  const [solved, setSolved] = useState<number[]>(solvedIds);
 
-  const mission = ALL_MISSIONS[idx];
+  const mission = arena.currentItem;
   const selectedOpt = mission.options.find((o) => o.id === picked);
   const isRight = tested && Boolean(selectedOpt?.correct);
   const isWrong = tested && Boolean(picked) && !selectedOpt?.correct;
 
-  const load = (nextIdx: number) => {
-    setIdx(nextIdx);
+  useEffect(() => {
     setPicked(null);
     setTested(false);
+  }, [mission.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const load = (nextIdx: number) => {
+    if (arena.selectBasicIdx(nextIdx)) {
+      setPicked(null);
+      setTested(false);
+    }
   };
 
   const handleTest = () => {
     if (!picked) return;
     setTested(true);
     if (selectedOpt?.correct) {
-      if (!solved.includes(mission.id)) {
-        setSolved((prev) => [...prev, mission.id]);
-      }
-      onSolve?.(mission.id);
+      arena.handleWin();
     }
   };
 
@@ -184,26 +194,25 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       {/* Guided Mission Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {ALL_MISSIONS.map((m, i) => (
-            <button
-              key={m.id}
-              onClick={() => load(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
-                i === idx
-                  ? "border-emerald-500 bg-emerald-100 text-emerald-950"
-                  : solved.includes(m.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solved.includes(m.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {m.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={load}
+            getLabel={(m) => m.title}
+            accent="emerald"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {mission.title}</span>
+        )}
         <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold text-sky-800">
           Sensör: {mission.sensorName}
         </span>
@@ -300,8 +309,13 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
         <FeedbackBanner
           status="right"
           message="Harika! Sensör kuralın tam doğru çalıştı!"
-          onNext={idx < ALL_MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
-          nextLabel="Sonraki Görev"
+          onNext={() =>
+            arena.handleNext(() => {
+              setPicked(null);
+              setTested(false);
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {isWrong && (
@@ -309,6 +323,8 @@ export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = 
           status="wrong"
           message="Bu kural bu durum için doğru değil. Başka bir eylem seçip tekrar test et!"
         />
+      )}
+      </>
       )}
     </div>
   );
