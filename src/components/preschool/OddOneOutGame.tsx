@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
@@ -47,15 +47,30 @@ interface OddOneOutGameProps {
   onSolve?: (id: number) => void;
 }
 
+function shuffleOrder(len: number): number[] {
+  const arr = Array.from({ length: len }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
+  const [order, setOrder] = useState<number[]>([0, 1, 2, 3]);
   const level = LEVELS[idx];
 
-  const pick = (i: number) => {
-    setPickedIdx(i);
-    if (i === level.answerIdx) {
+  useEffect(() => {
+    setOrder(shuffleOrder(level.items.length));
+  }, [idx, level.items.length]);
+
+  const pick = (displayIdx: number) => {
+    const origIdx = order[displayIdx] ?? displayIdx;
+    setPickedIdx(displayIdx);
+    if (origIdx === level.answerIdx) {
       setStatus("right");
       speakTr("Harika! Farklı olanı hemen buldun!");
       onSolve?.(level.id);
@@ -102,14 +117,15 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
       </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 max-w-2xl mx-auto">
-        {level.items.map((item, i) => {
-          const isPicked = pickedIdx === i;
+        {order.map((origIdx, displayIdx) => {
+          const item = level.items[origIdx];
+          const isPicked = pickedIdx === displayIdx;
           const isRight = isPicked && status === "right";
           const isWrong = isPicked && status === "wrong";
           return (
             <button
-              key={i}
-              onClick={() => pick(i)}
+              key={`${level.id}-${origIdx}`}
+              onClick={() => pick(displayIdx)}
               className={`relative flex h-36 sm:h-40 items-center justify-center rounded-3xl border-2 border-b-4 text-7xl shadow-sm active:translate-y-0.5 transition p-3 ${
                 isRight
                   ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"

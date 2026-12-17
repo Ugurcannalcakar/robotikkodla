@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { RobotSprite } from "@/components/GameSprites";
 
 interface PartQuiz {
   id: number;
@@ -96,8 +97,8 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
         </button>
       </div>
 
-      <div className="rounded-2xl bg-cyan-50 border border-cyan-200 p-5 text-center">
-        <span className="text-5xl block mb-2">🤖</span>
+      <div className="rounded-3xl bg-gradient-to-br from-cyan-50 via-sky-50 to-white border-2 border-cyan-200/80 p-5 text-center flex flex-col items-center">
+        <RobotSprite mood={status === "right" ? "happy" : status === "wrong" ? "dizzy" : "normal"} className="h-16 w-16 mb-2" />
         <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">{quiz.question}</h3>
       </div>
 

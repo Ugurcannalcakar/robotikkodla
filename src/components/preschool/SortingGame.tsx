@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CheckCircle2, RotateCcw, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GameToken } from "@/components/GameIcons";
 
 interface SortItem {
   emoji: string;
@@ -148,47 +150,50 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
 
       {!done && current ? (
         <div className="flex flex-col items-center space-y-6">
-          <div className="flex flex-col items-center rounded-3xl border-4 border-slate-200 bg-slate-50 px-12 py-6 shadow-sm">
-            <span className="text-7xl">{current.emoji}</span>
+          <div className="flex flex-col items-center rounded-3xl border-2 border-slate-200 border-b-4 bg-slate-50 px-12 py-6 shadow-sm">
+            <div className="text-7xl flex items-center justify-center">
+              <GameToken value={current.emoji} className="h-20 w-20" />
+            </div>
             <span className="mt-2 text-lg font-extrabold text-slate-900">{current.label}</span>
-            <span className="text-xs text-slate-500">{itemIdx + 1} / {items.length}</span>
+            <span className="text-xs font-bold text-slate-500">{itemIdx + 1} / {items.length}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4 w-full max-w-lg">
             <button
               onClick={() => guess("A")}
-              className="flex flex-col items-center justify-center rounded-3xl border-2 border-amber-300 bg-amber-50 p-6 hover:bg-amber-100 active:scale-95 transition"
+              className="flex flex-col items-center justify-center rounded-3xl border-2 border-amber-300 border-b-4 bg-amber-50 p-6 hover:bg-amber-100 active:translate-y-0.5 active:border-b-2 transition"
             >
-              <span className="text-4xl mb-1">{game.emojiA}</span>
+              <div className="text-4xl mb-1.5 flex items-center justify-center">
+                <GameToken value={game.emojiA} className="h-12 w-12" />
+              </div>
               <span className="text-lg font-extrabold text-amber-900">{game.labelA}</span>
             </button>
             <button
               onClick={() => guess("B")}
-              className="flex flex-col items-center justify-center rounded-3xl border-2 border-indigo-300 bg-indigo-50 p-6 hover:bg-indigo-100 active:scale-95 transition"
+              className="flex flex-col items-center justify-center rounded-3xl border-2 border-indigo-300 border-b-4 bg-indigo-50 p-6 hover:bg-indigo-100 active:translate-y-0.5 active:border-b-2 transition"
             >
-              <span className="text-4xl mb-1">{game.emojiB}</span>
+              <div className="text-4xl mb-1.5 flex items-center justify-center">
+                <GameToken value={game.emojiB} className="h-12 w-12" />
+              </div>
               <span className="text-lg font-extrabold text-indigo-900">{game.labelB}</span>
             </button>
           </div>
 
-          {feedback === "right" && <p className="text-sm font-bold text-emerald-700">🎉 Doğru!</p>}
-          {feedback === "wrong" && <p className="text-sm font-bold text-rose-600">Tekrar dene!</p>}
+          {feedback === "right" && <FeedbackBanner status="right" message="Doğru sepete koydun!" />}
+          {feedback === "wrong" && <FeedbackBanner status="wrong" message="Bu diğer sepete ait, tekrar dene!" />}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 py-6">
-          <p className="text-xl font-extrabold text-emerald-700">🎉 Hepsini doğru ayırdın!</p>
-          <div className="flex gap-3">
-            {idx < GAMES.length - 1 && (
-              <button
-                onClick={() => selectGame(idx + 1)}
-                className="rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white"
-              >
-                Sonraki Oyun →
-              </button>
-            )}
+        <div className="space-y-4 py-4">
+          <FeedbackBanner
+            status="right"
+            message="Harika! Hepsini doğru sepete ayırdın!"
+            onNext={idx < GAMES.length - 1 ? () => selectGame(idx + 1) : undefined}
+            nextLabel="Sonraki Oyun"
+          />
+          <div className="flex justify-center">
             <button
               onClick={() => selectGame(idx)}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
             >
               <RotateCcw className="h-4 w-4" /> Tekrar Oyna
             </button>

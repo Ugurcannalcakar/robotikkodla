@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { CheckCircle2, Crosshair } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GameToken } from "@/components/GameIcons";
 
 const COORD_LEVELS: { id: number; title: string; x: number; y: number; emoji: string }[] = [
   { id: 1, title: "1. İlk Robot", x: 0, y: 0, emoji: "🤖" },
@@ -80,39 +82,42 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
         <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
           <Crosshair className="h-3.5 w-3.5" /> Koordinat Avı (Scratch x, y Temeli)
         </div>
-        <p className="text-lg sm:text-xl font-extrabold text-slate-900">
-          <span className="text-3xl mr-1">{level.emoji}</span> hedefini bul:{" "}
-          <span className="font-mono text-sky-700">(x: {level.x}, y: {level.y})</span>
-        </p>
+        <div className="flex items-center justify-center gap-2 text-lg sm:text-xl font-extrabold text-slate-900">
+          <span className="inline-flex items-center justify-center text-3xl">
+            <GameToken value={level.emoji} className="h-9 w-9" />
+          </span>
+          <span>hedefini bul:</span>
+          <span className="rounded-xl bg-sky-100 px-2.5 py-0.5 font-mono text-sky-800">(x: {level.x}, y: {level.y})</span>
+        </div>
       </div>
 
-      <div className="max-w-[340px] mx-auto space-y-1">
+      <div className="max-w-[350px] mx-auto space-y-1.5 rounded-3xl border-2 border-sky-100 bg-sky-50/60 p-3.5 shadow-inner">
         {[4, 3, 2, 1, 0].map((y) => (
-          <div key={y} className="flex items-center gap-1">
-            <span className="w-5 text-right text-xs font-mono font-bold text-slate-500">{y}</span>
-            <div className="grid grid-cols-5 gap-1 flex-1">
+          <div key={y} className="flex items-center gap-1.5">
+            <span className="w-5 text-right text-xs font-mono font-extrabold text-sky-700">{y}</span>
+            <div className="grid grid-cols-5 gap-1.5 flex-1">
               {[0, 1, 2, 3, 4].map((x) => {
                 const found = status === "right" && x === level.x && y === level.y;
                 return (
                   <button
                     key={x}
                     onClick={() => clickCell(x, y)}
-                    className={`flex aspect-square items-center justify-center rounded-xl border-2 text-2xl transition ${
+                    className={`flex aspect-square items-center justify-center rounded-xl border-2 text-2xl transition p-1 ${
                       found
-                        ? "border-emerald-500 bg-emerald-100"
-                        : "border-slate-200 bg-slate-50 hover:border-sky-400 hover:bg-sky-50"
+                        ? "border-emerald-500 bg-emerald-100 scale-105 shadow-sm"
+                        : "border-slate-200/90 bg-white shadow-[inset_0_-2px_0_rgba(15,23,42,0.05)] hover:border-sky-400 hover:bg-sky-50 active:translate-y-0.5"
                     }`}
                   >
-                    {found ? level.emoji : ""}
+                    {found ? <GameToken value={level.emoji} className="h-9 w-9" /> : ""}
                   </button>
                 );
               })}
             </div>
           </div>
         ))}
-        <div className="flex items-center gap-1 pt-1">
+        <div className="flex items-center gap-1.5 pt-1">
           <span className="w-5" />
-          <div className="grid grid-cols-5 gap-1 flex-1 text-center text-xs font-mono font-bold text-slate-500">
+          <div className="grid grid-cols-5 gap-1.5 flex-1 text-center text-xs font-mono font-extrabold text-sky-700">
             {[0, 1, 2, 3, 4].map((x) => (
               <span key={x}>{x}</span>
             ))}
@@ -121,19 +126,18 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
-          <span>🎉 Tam isabet! (x: {level.x}, y: {level.y})</span>
-          {idx < COORD_LEVELS.length - 1 && (
-            <button onClick={() => loadLevel(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Tam isabet! Hedef (x: ${level.x}, y: ${level.y}) noktasında!`}
+          onNext={idx < COORD_LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
+          nextLabel="Sonraki Bölüm"
+        />
       )}
       {status === "wrong" && (
-        <p className="text-center text-sm font-bold text-rose-600">
-          Yanlış kare! Önce yatayda (x={level.x}), sonra dikeyde (y={level.y}) bak.
-        </p>
+        <FeedbackBanner
+          status="wrong"
+          message={`Yanlış kare! Önce yatayda (x=${level.x}), sonra dikeyde (y=${level.y}) bak.`}
+        />
       )}
     </div>
   );

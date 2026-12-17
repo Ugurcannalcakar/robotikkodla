@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bug, CheckCircle2, Play } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GoalFlagSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
 
 type Dir = "UP" | "DOWN" | "LEFT" | "RIGHT";
 
@@ -179,7 +181,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 items-center">
         <div className="flex justify-center">
-          <div className="grid grid-cols-4 gap-2 sm:gap-3 bg-purple-50 p-3 sm:p-4 rounded-2xl border border-purple-200 w-full max-w-[360px] sm:max-w-[420px]">
+          <div className="grid grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-purple-100/90 via-indigo-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-purple-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[420px]">
             {Array.from({ length: 16 }).map((_, k) => {
               const x = k % 4;
               const y = Math.floor(k / 4);
@@ -189,17 +191,25 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
               return (
                 <div
                   key={k}
-                  className={`flex aspect-square items-center justify-center rounded-xl border-2 text-4xl ${
+                  className={`flex aspect-square items-center justify-center rounded-2xl p-1.5 transition-all duration-200 ${
                     isR
-                      ? "bg-indigo-600 border-indigo-700 text-white"
+                      ? "bg-sky-100 border-2 border-sky-400 shadow-[0_4px_12px_rgba(2,132,199,0.22)] scale-[1.03]"
                       : isT
-                      ? "bg-emerald-500 border-emerald-600 text-white"
+                      ? "bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-700 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]"
                       : isO
-                      ? "bg-slate-700 border-slate-800"
-                      : "bg-white border-purple-100"
+                      ? "bg-slate-600/20 p-0.5"
+                      : "bg-white/95 border border-purple-200/70 shadow-[inset_0_-3px_0_rgba(15,23,42,0.06)]"
                   }`}
                 >
-                  {isR ? "🤖" : isT ? "🏁" : isO ? "🧱" : ""}
+                  {isR ? (
+                    <RobotSprite mood={status === "won" ? "happy" : status === "fail" ? "dizzy" : "normal"} className="h-full w-full p-0.5" />
+                  ) : isT ? (
+                    <GoalFlagSprite className="h-full w-full p-1" />
+                  ) : isO ? (
+                    <WallSprite className="h-full w-full" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-purple-200/70" />
+                  )}
                 </div>
               );
             })}
@@ -217,7 +227,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
               <button
                 key={i}
                 onClick={() => cycleCmd(i)}
-                className="flex flex-col items-center gap-1 rounded-2xl border-2 border-purple-300 bg-purple-100 px-5 py-3 text-purple-900 font-bold hover:bg-purple-200 active:scale-95 transition"
+                className="flex flex-col items-center gap-1 rounded-2xl border-2 border-purple-300 border-b-4 bg-purple-50 px-5 py-3 text-purple-900 font-extrabold hover:bg-purple-100 active:translate-y-0.5 active:border-b-2 transition"
               >
                 <DirIcon dir={d} />
                 <span className="text-xs">{i + 1}. {LABEL[d]}</span>
@@ -228,16 +238,21 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
           <button
             onClick={run}
             disabled={running}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-2xl border-b-4 border-emerald-800 bg-emerald-600 px-6 py-3.5 text-sm font-extrabold text-white hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition"
           >
-            <Play className="h-4 w-4 fill-white" /> Dene & Kontrol Et
+            <Play className="h-4 w-4 fill-white" /> Dene &amp; Kontrol Et
           </button>
 
           {status === "won" && (
-            <p className="text-sm font-bold text-emerald-700">🎉 Harika dedektif! Hatayı bulup düzelttin!</p>
+            <FeedbackBanner
+              status="right"
+              message="Harika dedektif! Hatayı bulup düzelttin!"
+              onNext={idx < DEBUG_LEVELS.length - 1 ? () => load(idx + 1) : undefined}
+              nextLabel="Sonraki Bölüm"
+            />
           )}
           {status === "fail" && (
-            <p className="text-sm font-bold text-rose-600">💥 Hâlâ yanlış bir ok var, tıklayarak düzelt!</p>
+            <FeedbackBanner status="wrong" message="Hâlâ yanlış bir ok var, tıklayarak düzelt!" />
           )}
         </div>
       </div>

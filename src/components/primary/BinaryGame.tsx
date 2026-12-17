@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Lightbulb } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 const WEIGHTS = [16, 8, 4, 2, 1];
 const TARGETS = [
@@ -80,13 +81,13 @@ export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
             <button
               key={w}
               onClick={() => toggleBit(i)}
-              className={`flex flex-col items-center justify-center rounded-2xl border-2 p-3 sm:p-4 transition active:scale-95 ${
+              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-b-4 p-3 sm:p-4 transition active:translate-y-0.5 active:border-b-2 ${
                 on
-                  ? "border-amber-400 bg-amber-100 text-amber-950 shadow-md"
-                  : "border-slate-200 bg-slate-100 text-slate-500"
+                  ? "border-amber-500 bg-amber-100 text-amber-950 shadow-md"
+                  : "border-slate-300 bg-slate-100 text-slate-500 hover:bg-slate-200/70"
               }`}
             >
-              <Lightbulb className={`h-7 w-7 mb-1 ${on ? "text-amber-500 fill-amber-400" : "text-slate-400"}`} />
+              <Lightbulb className={`h-7 w-7 mb-1 transition ${on ? "text-amber-500 fill-amber-400 scale-110" : "text-slate-400"}`} />
               <span className="text-xl sm:text-2xl font-mono font-extrabold">{bits[i]}</span>
               <span className="text-[11px] font-bold mt-1">+{w}</span>
             </button>
@@ -101,24 +102,22 @@ export function BinaryGame({ solvedIds = [], onSolve }: BinaryGameProps) {
         </p>
         <button
           onClick={check}
-          className="rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-violet-700"
+          className="rounded-2xl border-b-4 border-violet-800 bg-violet-600 px-7 py-2.5 text-sm font-extrabold text-white hover:bg-violet-500 active:translate-y-0.5 active:border-b-0 transition"
         >
           Kontrol Et
         </button>
       </div>
 
       {status === "right" && (
-        <div className="flex items-center justify-center gap-3 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-bold text-emerald-800">
-          <span>🎉 Harika! {target} = {bits.join("")}</span>
-          {idx < TARGETS.length - 1 && (
-            <button onClick={() => loadLevel(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message={`Harika! ${target} sayısının ikili kodu: ${bits.join("")}`}
+          onNext={idx < TARGETS.length - 1 ? () => loadLevel(idx + 1) : undefined}
+          nextLabel="Sonraki Sayı"
+        />
       )}
       {status === "wrong" && (
-        <p className="text-center text-sm font-bold text-rose-600">Toplam {currentSum} oldu, hedefimiz {target}. Tekrar dene!</p>
+        <FeedbackBanner status="wrong" message={`Toplam ${currentSum} oldu, hedefimiz ${target}. Tekrar dene!`} />
       )}
     </div>
   );
