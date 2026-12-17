@@ -152,7 +152,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   const totalWeeks = program === "summer" ? summerWeeks : TOTAL_WEEKS;
   const progressKey = `${track}:${program}:${totalWeeks}:${week}`;
+  const activeLeagueWeek = weekAccess.lockEnabled ? weekAccess.maxUnlockedWeek : week;
   const isWeekLocked = weekAccess.lockEnabled && week > weekAccess.maxUnlockedWeek;
+  const isPracticeWeek = weekAccess.lockEnabled && week < weekAccess.maxUnlockedWeek;
 
   // Deterministic question generation + per-attempt question order shuffle (anti-cheat)
   const tasks = useMemo(() => {
@@ -232,7 +234,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
         }
       }
-      if (activeStudent) {
+      if (activeStudent && !isPracticeWeek && !isWeekLocked) {
         const res = saveBestWeeklyAttempt({
           student: activeStudent,
           week,
@@ -444,7 +446,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
             <div>
               <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0f2942] tracking-tight leading-tight">
-                Haftalık Karma Plan
+                Haftalık Kodlama Ligi
               </h1>
               <div className="mt-2.5 inline-flex items-center rounded-full bg-gradient-to-r from-sky-600 to-blue-700 px-5 py-1.5 text-lg sm:text-2xl font-extrabold text-white shadow-md">
                 ({totalWeeks} Hafta ×{" "}
@@ -453,7 +455,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
-              Hızlı ve doğru cevaplar daha çok puan kazandırır! Her hafta 24 farklı görev ve konu anlatım kartları seni bekliyor.
+              Her hafta açılan yeni görevlerle canlı ligde yarış! Geçmiş haftaları antrenman modunda çözerek kendini geliştir, rekor puanınla zirveye çık.
             </p>
           </div>
 
@@ -609,6 +611,59 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
       </div>
+
+      {/* League Status Banner (Live League vs Practice Mode) */}
+      {weekAccess.lockEnabled && !isWeekLocked && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-xs sm:text-sm font-bold ${
+            isPracticeWeek
+              ? "border-sky-200 bg-sky-50 text-sky-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                isPracticeWeek ? "bg-sky-500" : "bg-emerald-500 animate-pulse"
+              }`}
+            />
+            {isPracticeWeek ? (
+              <span>
+                <strong>{week}. Hafta • Antrenman Modu:</strong> Bu haftanın lig sıralaması kapandı; pratik yaparak kendini geliştirebilirsin!
+              </span>
+            ) : (
+              <span>
+                <strong>{week}. Hafta • CANLI LİG AÇIK:</strong> Puanların haftalık liderlik tablosuna işleniyor!
+              </span>
+            )}
+          </div>
+          {isPracticeWeek ? (
+            <button
+              type="button"
+              onClick={() => {
+                setWeek(activeLeagueWeek);
+                setTaskIdx(0);
+                setShowWeekSummary(false);
+              }}
+              className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
+            >
+              Canlı Lige Git ({activeLeagueWeek}. Hafta) →
+            </button>
+          ) : week > 1 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setWeek(1);
+                setTaskIdx(0);
+                setShowWeekSummary(false);
+              }}
+              className="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition"
+            >
+              Yeni Başlayanlar: 1. Hafta Antrenman →
+            </button>
+          ) : null}
+        </div>
+      )}
 
       {/* Track Switcher + Summer School Toggle (when enabled from admin) + Engine Test */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

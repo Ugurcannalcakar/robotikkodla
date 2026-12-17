@@ -166,7 +166,7 @@ export default function HomePage() {
                   className="inline-flex items-center gap-2 rounded-full bg-[#0f2942] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition hover:bg-slate-800"
                 >
                   <CalendarDays className="h-4 w-4 text-sky-300" />
-                  Haftalık Plan (37 Hafta)
+                  Haftalık Kodlama Ligi
                 </Link>
                 <Link
                   href="/okul-oncesi"

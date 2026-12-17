@@ -1758,11 +1758,11 @@ export default function PrivateAdminPage() {
                         : "bg-slate-800 text-slate-300"
                     }`}
                   >
-                    {data.weekAccess.lockEnabled ? "Kilit Aktif" : "Tüm Haftalar Açık"}
+                    {data.weekAccess.lockEnabled ? "Lig Kilidi Aktif" : "Tüm Haftalar Açık"}
                   </button>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-300">
-                  <span>Açık Son Hafta:</span>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                  <span>Aktif Canlı Lig Haftası:</span>
                   <input
                     type="range"
                     min={1}
@@ -1779,10 +1779,31 @@ export default function PrivateAdminPage() {
                     }
                     className="flex-1 accent-sky-400"
                   />
-                  <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-extrabold text-sky-300">
-                    1–{data.weekAccess.maxUnlockedWeek}. Hafta
+                  <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-extrabold text-emerald-300">
+                    Canlı: {data.weekAccess.maxUnlockedWeek}. Hafta
                   </span>
+                  {data.weekAccess.maxUnlockedWeek < 37 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateStore({
+                          ...data,
+                          weekAccess: {
+                            ...data.weekAccess,
+                            lockEnabled: true,
+                            maxUnlockedWeek: data.weekAccess.maxUnlockedWeek + 1,
+                          },
+                        })
+                      }
+                      className="rounded-lg bg-sky-600 px-2.5 py-1 font-extrabold text-white hover:bg-sky-500 transition"
+                    >
+                      +1 Hafta Aç
+                    </button>
+                  )}
                 </div>
+                <p className="text-[11px] text-slate-400">
+                  Lig Kilidi aktifken: <strong>1–{Math.max(1, data.weekAccess.maxUnlockedWeek - 1)}. haftalar</strong> Antrenman Modu (sıralama dondurulur), <strong>{data.weekAccess.maxUnlockedWeek}. hafta</strong> Canlı Lig, sonraki haftalar Kilitli olur.
+                </p>
               </div>
             </div>
 

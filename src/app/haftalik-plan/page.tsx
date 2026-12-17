@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { WeeklyPlanBeta } from "@/components/WeeklyPlanBeta";
 
 export const metadata: Metadata = {
-  title: "Haftalık Karma Plan (Beta Test)",
+  title: "Haftalık Kodlama Ligi",
   description:
-    "Otomatik oyun motoru ile üretilen, kolaydan zora giden 12 haftalık robotik kodlama ve algoritma planı (Beta).",
-  robots: { index: false, follow: false },
+    "Her hafta açılan yeni görevlerle canlı puan yarışı, geçmiş haftalarda antrenman modu ve kademeli robotik kodlama ligi.",
+  alternates: { canonical: "/haftalik-plan" },
 };
 
 export default function HaftalikPlanPage() {

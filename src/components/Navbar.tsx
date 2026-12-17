@@ -15,8 +15,8 @@ import {
 const navItems = [
   {
     href: "/haftalik-plan",
-    label: "Haftalık Plan",
-    badge: "37 Hf",
+    label: "Haftalık Kodlama Ligi",
+    badge: "Lig",
     icon: CalendarDays,
     activeClass: "bg-indigo-600 text-white shadow-sm",
     idleClass: "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700",
@@ -104,7 +104,7 @@ export function Navbar() {
                     : "text-slate-700 hover:text-[#0f2942]"
                 }`}
               >
-                {item.href === "/haftalik-plan" ? "Haftalık Plan (37 Hafta)" : item.label}
+                {item.href === "/haftalik-plan" ? "Haftalık Kodlama Ligi" : item.label}
               </Link>
             );
           })}
