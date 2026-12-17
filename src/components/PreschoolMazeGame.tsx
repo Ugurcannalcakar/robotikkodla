@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -261,6 +261,8 @@ interface PreschoolMazeGameProps {
   onCompleteLevel?: (levelId: number) => void;
 }
 
+const MAZE_STARS_KEY = "rk_preschool_maze_stars_v1";
+
 export function PreschoolMazeGame({
   completedLevels = [],
   onCompleteLevel,
@@ -274,6 +276,18 @@ export function PreschoolMazeGame({
   const [isRunning, setIsRunning] = useState(false);
   const [status, setStatus] = useState<"idle" | "won" | "crashed" | "incomplete">("idle");
   const [repeatNext, setRepeatNext] = useState(false);
+  const [failCount, setFailCount] = useState(0);
+  const [earnedStars, setEarnedStars] = useState<1 | 2 | 3>(3);
+  const [starMap, setStarMap] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(MAZE_STARS_KEY);
+      if (raw) setStarMap(JSON.parse(raw) as Record<number, number>);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const selectLevel = (idx: number) => {
     const next = LEVELS[idx];
@@ -284,6 +298,7 @@ export function PreschoolMazeGame({
     setStatus("idle");
     setIsRunning(false);
     setRepeatNext(false);
+    setFailCount(0);
     speakTurkish(`${next.title}. ${next.hint}`);
   };
 
@@ -331,6 +346,7 @@ export function PreschoolMazeGame({
 
       if (out || hit) {
         setStatus("crashed");
+        setFailCount((f) => f + 1);
         speakTurkish("Eyvah! Engele çarptık, tekrar deneyelim.");
         setIsRunning(false);
         return;
@@ -346,6 +362,19 @@ export function PreschoolMazeGame({
       }
 
       if (current.x === level.target.x && current.y === level.target.y) {
+        const allStars = level.stars.every((s) => got.has(`${s.x},${s.y}`));
+        const stars: 1 | 2 | 3 =
+          failCount === 0 && allStars ? 3 : failCount <= 1 ? 2 : 1;
+        setEarnedStars(stars);
+        setStarMap((prev) => {
+          const next = { ...prev, [level.id]: Math.max(prev[level.id] ?? 0, stars) };
+          try {
+            localStorage.setItem(MAZE_STARS_KEY, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
         setStatus("won");
         speakTurkish("Harika! Bölümü başarıyla tamamladın!");
         onCompleteLevel?.(level.id);
@@ -355,6 +384,7 @@ export function PreschoolMazeGame({
     }
 
     setStatus("incomplete");
+    setFailCount((f) => f + 1);
     speakTurkish("Hedefe biraz kaldı, birkaç ok daha ekleyelim.");
     setIsRunning(false);
   };
@@ -376,11 +406,16 @@ export function PreschoolMazeGame({
           onChange={(e) => selectLevel(Number(e.target.value))}
           className="flex-1 min-w-0 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs sm:text-sm font-extrabold text-amber-950 focus:outline-none"
         >
-          {LEVELS.map((l, idx) => (
-            <option key={l.id} value={idx}>
-              {completedLevels.includes(l.id) ? "✓ " : ""}{l.title}
-            </option>
-          ))}
+          {LEVELS.map((l, idx) => {
+            const st = starMap[l.id] ?? (completedLevels.includes(l.id) ? 3 : 0);
+            return (
+              <option key={l.id} value={idx}>
+                {completedLevels.includes(l.id) ? "✓ " : ""}
+                {l.title}
+                {st > 0 ? ` (${"★".repeat(st)})` : ""}
+              </option>
+            );
+          })}
         </select>
 
         <button
@@ -443,7 +478,26 @@ export function PreschoolMazeGame({
           </div>
 
           {status === "won" && (
-            <div className="mt-4 w-full">
+            <div className="mt-4 w-full space-y-2.5">
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3].map((n) => (
+                    <Star
+                      key={n}
+                      className={`h-6 w-6 ${
+                        n <= earnedStars ? "fill-amber-400 text-amber-500" : "text-slate-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-xs font-extrabold text-amber-900">
+                  {earnedStars === 3
+                    ? "Mükemmel! 3 Yıldız — Hatasız çözüm!"
+                    : earnedStars === 2
+                    ? "Harika! 2 Yıldız — Tüm yıldızlarla 3 yıldız kazan!"
+                    : "Başardın! 1 Yıldız — Tekrar deneyip yıldızını artır!"}
+                </span>
+              </div>
               <FeedbackBanner
                 status="right"
                 message="Doğru! Bölümü tamamladın!"

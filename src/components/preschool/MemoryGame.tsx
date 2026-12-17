@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GameToken } from "@/components/GameIcons";
 
 interface MemoryTheme {
   id: number;
@@ -135,32 +137,33 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
             <button
               key={i}
               onClick={() => flipCard(i)}
-              className={`flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl sm:text-5xl transition-all ${
+              className={`flex aspect-square items-center justify-center rounded-2xl border-2 border-b-4 text-4xl sm:text-5xl transition-all p-2 ${
                 open
                   ? matched.includes(i)
                     ? "border-emerald-400 bg-emerald-50"
                     : "border-indigo-400 bg-white scale-105 shadow-md"
-                  : "border-indigo-200 bg-indigo-600 text-white hover:bg-indigo-700"
+                  : "border-indigo-700 bg-gradient-to-br from-indigo-500 to-sky-600 text-white hover:from-indigo-400 hover:to-sky-500 active:translate-y-0.5"
               }`}
             >
-              {open ? emoji : "❓"}
+              {open ? (
+                <GameToken value={emoji} className="h-12 w-12 sm:h-16 sm:w-16" />
+              ) : (
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-xl font-extrabold text-white">
+                  ?
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {done && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-800">
-          <span>🎉 Tebrikler! Tüm eşleri buldun!</span>
-          {idx < THEMES.length - 1 && (
-            <button
-              onClick={() => selectTheme(idx + 1)}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white"
-            >
-              Sonraki →
-            </button>
-          )}
-        </div>
+        <FeedbackBanner
+          status="right"
+          message="Harika! Tüm çiftleri başarıyla eşleştirdin!"
+          onNext={idx < THEMES.length - 1 ? () => selectTheme(idx + 1) : undefined}
+          nextLabel="Sonraki Tema"
+        />
       )}
     </div>
   );

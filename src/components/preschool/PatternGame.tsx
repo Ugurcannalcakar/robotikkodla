@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GameToken } from "@/components/GameIcons";
 
 interface PatternPuzzle {
   id: number;
@@ -98,14 +99,18 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
 
       <p className="text-center text-sm font-bold text-emerald-800">{puzzle.title}</p>
 
-      <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 rounded-3xl bg-slate-50 border-2 border-slate-200/80 p-4 sm:p-6">
         {puzzle.sequence.map((item, i) => (
-          <div key={i} className="flex h-[70px] w-[70px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-white border-2 border-slate-200 text-4xl sm:text-5xl shadow-xs">
-            {item}
+          <div key={i} className="flex h-[72px] w-[72px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-white border-2 border-slate-200 border-b-4 text-4xl sm:text-5xl shadow-xs p-2">
+            <GameToken value={item} className="h-12 w-12 sm:h-16 sm:w-16" />
           </div>
         ))}
-        <div className="flex h-[70px] w-[70px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl border-4 border-dashed border-emerald-400 bg-emerald-50 text-4xl sm:text-5xl font-extrabold text-emerald-600">
-          {feedback === "right" ? puzzle.answer : "?"}
+        <div className="flex h-[72px] w-[72px] sm:h-24 sm:w-24 items-center justify-center rounded-2xl border-4 border-dashed border-emerald-400 bg-emerald-50 text-4xl sm:text-5xl font-extrabold text-emerald-600 p-2">
+          {feedback === "right" ? (
+            <GameToken value={puzzle.answer} className="h-12 w-12 sm:h-16 sm:w-16" />
+          ) : (
+            "?"
+          )}
         </div>
       </div>
 
@@ -118,7 +123,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
             <button
               key={opt}
               onClick={() => choose(opt)}
-              className={`relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl border-4 text-6xl shadow-sm active:scale-95 transition ${
+              className={`relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl border-2 border-b-4 text-6xl shadow-sm active:translate-y-0.5 transition p-3 ${
                 isRight
                   ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"
                   : isWrong
@@ -126,7 +131,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
                   : "border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50"
               }`}
             >
-              {opt}
+              <GameToken value={opt} className="h-16 w-16 sm:h-20 sm:w-20" />
               {isRight && <span className="absolute right-2 top-1 text-lg font-extrabold">✓</span>}
               {isWrong && <span className="absolute right-2 top-1 text-lg font-extrabold">✗</span>}
             </button>

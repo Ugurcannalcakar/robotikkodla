@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Play, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, CheckCircle2, GripVertical, Lightbulb, Play, Repeat, RotateCcw, Star, Trash2 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import {
   GemSprite,
@@ -68,6 +68,15 @@ const HEADING_ARROW: Record<Heading, string> = {
   3: "⬆️",
 };
 
+const HEADING_NAME: Record<Heading, string> = {
+  0: "Sağa (→)",
+  1: "Aşağı (↓)",
+  2: "Sola (←)",
+  3: "Yukarı (↑)",
+};
+
+const STARS_KEY = "rk_primary_block_stars_v1";
+
 interface PrimaryBlockGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -83,6 +92,29 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<"idle" | "won" | "crash" | "miss">("idle");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [failCount, setFailCount] = useState(0);
+  const [lastEarnedStars, setLastEarnedStars] = useState<1 | 2 | 3>(3);
+  const [starMap, setStarMap] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STARS_KEY);
+      if (raw) setStarMap(JSON.parse(raw) as Record<number, number>);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const moveBlock = (from: number, to: number) => {
+    if (running || from === to || to < 0 || to >= blocks.length) return;
+    setBlocks((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
 
   const loadLevel = (i: number) => {
     const next = LEVELS[i];
@@ -94,6 +126,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
     setRunning(false);
     setStatus("idle");
     setActiveId(null);
+    setFailCount(0);
   };
 
   const addBlock = (cmd: Cmd) => {
@@ -127,6 +160,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           const ny = cur.y + dy;
           if (nx < 0 || nx >= 5 || ny < 0 || ny >= 5 || level.walls.some((w) => w.x === nx && w.y === ny)) {
             setStatus("crash");
+            setFailCount((f) => f + 1);
             setActiveId(null);
             setRunning(false);
             return;
@@ -143,33 +177,71 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
 
     setActiveId(null);
     if (cur.x === level.goal.x && cur.y === level.goal.y) {
+      const allGems = level.gems.every((g) => got.has(`${g.x},${g.y}`));
+      const earned: 1 | 2 | 3 =
+        failCount === 0 && allGems && blocks.length <= Math.max(2, level.maxBlocks - 1)
+          ? 3
+          : failCount <= 1
+          ? 2
+          : 1;
+      setLastEarnedStars(earned);
+      setStarMap((prev) => {
+        const next = { ...prev, [level.id]: Math.max(prev[level.id] ?? 0, earned) };
+        try {
+          localStorage.setItem(STARS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
       setStatus("won");
       onSolve?.(level.id);
     } else {
+      setFailCount((f) => f + 1);
       setStatus("miss");
     }
     setRunning(false);
   };
 
+  const smartHint = (() => {
+    const dx = level.goal.x - level.start.x;
+    const dy = level.goal.y - level.start.y;
+    const horiz = dx > 0 ? "sağda" : dx < 0 ? "solda" : "aynı sütunda";
+    const vert = dy > 0 ? "aşağıda" : dy < 0 ? "yukarıda" : "aynı satırda";
+    return `Robot başlangıçta ${HEADING_NAME[level.start.h]} yönüne bakıyor. Bayrak ${horiz} ve ${vert}.${
+      level.allowLoops ? " Aynı yönde birden fazla adım için 2x/3x döngü bloğunu kullan!" : ""
+    }`;
+  })();
+
   return (
     <div className="space-y-4">
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {LEVELS.map((l, i) => (
-          <button
-            key={l.id}
-            onClick={() => loadLevel(i)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
-              i === idx
-                ? "border-emerald-500 bg-emerald-100 text-emerald-950"
-                : solvedIds.includes(l.id)
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600"
-            }`}
-          >
-            {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {l.title}
-          </button>
-        ))}
+        {LEVELS.map((l, i) => {
+          const earned = starMap[l.id] ?? (solvedIds.includes(l.id) ? 3 : 0);
+          return (
+            <button
+              key={l.id}
+              onClick={() => loadLevel(i)}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-bold ${
+                i === idx
+                  ? "border-emerald-500 bg-emerald-100 text-emerald-950"
+                  : solvedIds.includes(l.id)
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              {solvedIds.includes(l.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
+              <span>{l.title}</span>
+              {earned > 0 && (
+                <span className="inline-flex items-center text-amber-500">
+                  {Array.from({ length: earned }).map((_, s) => (
+                    <Star key={s} className="h-3 w-3 fill-amber-400 text-amber-500" />
+                  ))}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 rounded-3xl border border-emerald-200 bg-white p-4 sm:p-6 shadow-sm">
@@ -221,13 +293,43 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           </div>
 
           {status === "won" && (
-            <div className="w-full">
+            <div className="w-full space-y-2.5">
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-2.5">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3].map((n) => (
+                    <Star
+                      key={n}
+                      className={`h-6 w-6 transition-transform ${
+                        n <= lastEarnedStars
+                          ? "fill-amber-400 text-amber-500 scale-110"
+                          : "text-slate-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-xs font-extrabold text-amber-900">
+                  {lastEarnedStars === 3
+                    ? "Mükemmel! 3 Yıldız — Az blokla hatasız çözüm!"
+                    : lastEarnedStars === 2
+                    ? "Harika! 2 Yıldız — 3 yıldız için daha az blokla dene!"
+                    : "Başardın! 1 Yıldız — Tekrar deneyip yıldızını artır!"}
+                </span>
+              </div>
               <FeedbackBanner
                 status="right"
                 message="Görev tamam! Robot bayrağa ulaştı!"
                 onNext={idx < LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
                 nextLabel="Sonraki Bölüm"
               />
+            </div>
+          )}
+          {failCount >= 2 && status !== "won" && (
+            <div className="w-full flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
+              <Lightbulb className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+              <div>
+                <strong className="font-extrabold">Akıllı Rehber İpucu:</strong>{" "}
+                {smartHint}
+              </div>
             </div>
           )}
           {status === "crash" && (
@@ -287,8 +389,15 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           </div>
 
           <div className="flex-1 rounded-2xl bg-slate-950 p-3 space-y-1.5 min-h-[180px] max-h-[260px] overflow-y-auto">
-            <div className="rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 w-fit">
-              Başlatıldığında ({blocks.length}/{level.maxBlocks} blok)
+            <div className="flex items-center justify-between gap-2">
+              <div className="rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 w-fit">
+                Başlatıldığında ({blocks.length}/{level.maxBlocks} blok)
+              </div>
+              {blocks.length > 1 && (
+                <span className="text-[10px] font-semibold text-slate-400">
+                  Sürükle veya ↑↓ ile sırala
+                </span>
+              )}
             </div>
             {blocks.length === 0 ? (
               <p className="text-xs text-slate-400 py-6 text-center">Blok ekleyerek algoritmanı oluştur!</p>
@@ -296,17 +405,57 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
               blocks.map((b, i) => (
                 <div
                   key={b.id}
-                  className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs font-bold text-white ${
-                    activeId === b.id ? "ring-2 ring-cyan-300" : ""
-                  } ${b.repeat > 1 ? "bg-amber-600" : "bg-blue-600"}`}
+                  draggable={!running}
+                  onDragStart={() => setDragIdx(i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIdx !== null) moveBlock(dragIdx, i);
+                    setDragIdx(null);
+                  }}
+                  onDragEnd={() => setDragIdx(null)}
+                  className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-white cursor-grab active:cursor-grabbing transition ${
+                    activeId === b.id ? "ring-2 ring-cyan-300 scale-[1.01]" : ""
+                  } ${dragIdx === i ? "opacity-50" : ""} ${
+                    b.repeat > 1
+                      ? "bg-amber-600 border-b-2 border-amber-800"
+                      : "bg-sky-600 border-b-2 border-sky-800"
+                  }`}
                 >
-                  <span>
-                    {i + 1}. {b.repeat > 1 ? `Tekrarla ${b.repeat}x → ` : ""}
-                    {CMD_LABEL[b.cmd]}
-                  </span>
-                  <button onClick={() => !running && setBlocks((prev) => prev.filter((x) => x.id !== b.id))} className="text-rose-200 hover:text-white">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <GripVertical className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                    <span className="truncate">
+                      {i + 1}. {b.repeat > 1 ? `Tekrarla ${b.repeat}x → ` : ""}
+                      {CMD_LABEL[b.cmd]}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={running || i === 0}
+                      onClick={() => moveBlock(i, i - 1)}
+                      className="rounded bg-white/15 p-1 hover:bg-white/25 disabled:opacity-30"
+                      title="Yukarı taşı"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={running || i === blocks.length - 1}
+                      onClick={() => moveBlock(i, i + 1)}
+                      className="rounded bg-white/15 p-1 hover:bg-white/25 disabled:opacity-30"
+                      title="Aşağı taşı"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => !running && setBlocks((prev) => prev.filter((x) => x.id !== b.id))}
+                      className="rounded bg-rose-500/30 p-1 text-rose-100 hover:bg-rose-500"
+                      title="Sil"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}

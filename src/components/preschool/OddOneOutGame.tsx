@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Volume2 } from "lucide-react";
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { GameToken } from "@/components/GameIcons";
 
 interface OddLevel {
   id: number;
@@ -109,7 +110,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
             <button
               key={i}
               onClick={() => pick(i)}
-              className={`relative flex h-36 sm:h-40 items-center justify-center rounded-3xl border-4 text-7xl shadow-sm active:scale-95 transition ${
+              className={`relative flex h-36 sm:h-40 items-center justify-center rounded-3xl border-2 border-b-4 text-7xl shadow-sm active:translate-y-0.5 transition p-3 ${
                 isRight
                   ? "border-emerald-600 bg-emerald-500 text-white scale-105 shadow-lg"
                   : isWrong
@@ -117,7 +118,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
                   : "border-slate-200 bg-slate-50 hover:border-teal-400 hover:bg-teal-50"
               }`}
             >
-              {item}
+              <GameToken value={item} className="h-20 w-20 sm:h-24 sm:w-24" />
               {isRight && <span className="absolute right-2 top-1 text-xl font-extrabold">✓</span>}
               {isWrong && <span className="absolute right-2 top-1 text-xl font-extrabold">✗</span>}
             </button>
