@@ -51,12 +51,35 @@ const MISSIONS: CircuitMission[] = [
     hint: "Kod Pin 9'u açıyor; kırmızı kablonun hangi pine takılı olduğuna bak!",
     fixLabel: "Sinyal kablosu Pin 5'ten Pin 9'a taşındı",
   },
+  {
+    id: 5,
+    title: "Görev 5",
+    symptom: "Yeni LED takıldıktan sonra devre tekrar sustu! Bacak yönlerini ve diyot okunu kontrol et.",
+    codeSnippet: "pinMode(9, OUTPUT); digitalWrite(9, HIGH);",
+    faultPart: "led",
+    hint: "Diyot oku akım yönüne (+'dan −'ye) bakmalı.",
+    fixLabel: "Ters takılan yeni LED düzeltildi",
+  },
+  {
+    id: 6,
+    title: "Görev 6",
+    symptom: "Devre masada taşınırken bir hat yerinden çıkmış. Alt dönüş hattını kontrol et!",
+    codeSnippet: "pinMode(9, OUTPUT); digitalWrite(9, HIGH);",
+    faultPart: "gnd",
+    hint: "Topraklama (GND) kablosu Arduino'ya bağlı değil.",
+    fixLabel: "GND dönüş kablosu tekrar takıldı",
+  },
 ];
 
-export function CircuitRepairGame() {
+interface CircuitRepairGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGameProps = {}) {
   const [idx, setIdx] = useState(0);
   const [fixed, setFixed] = useState(false);
-  const [solved, setSolved] = useState<number[]>([]);
+  const [solved, setSolved] = useState<number[]>(solvedIds);
   const [wrongCount, setWrongCount] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const [wrongMsg, setWrongMsg] = useState("");
@@ -78,6 +101,7 @@ export function CircuitRepairGame() {
       if (!solved.includes(mission.id)) {
         setSolved((prev) => [...prev, mission.id]);
       }
+      onSolve?.(mission.id);
     } else {
       setWrongCount((c) => c + 1);
       setWrongMsg("Bu parça sağlam görünüyor! Devreyi ve kodu tekrar incele.");

@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, Gamepad2, GitBranch, Grid3x3, Hash, ListOrdered, Play, Repeat, Star, Zap } from "lucide-react";
+import { ArrowLeft, Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, Gamepad2, GitBranch, Grid3x3, Hash, Home, ListOrdered, Play, Repeat, Route, Star, Zap } from "lucide-react";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
+import { IosAudioHint } from "@/components/IosAudioHint";
+import { LineFollowerGame } from "@/components/games/LineFollowerGame";
+import { SmartHomeGame } from "@/components/games/SmartHomeGame";
 import { GamificationHUD } from "@/components/GamificationHUD";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import {
@@ -24,7 +27,7 @@ import { PixelArtGame } from "./PixelArtGame";
 import { FlowOrderGame } from "./FlowOrderGame";
 import { PrimaryReportCard } from "./PrimaryReportCard";
 
-type TabId = "games" | "videos" | "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "report";
+type TabId = "games" | "videos" | "blocks" | "numbers" | "cond" | "quiz" | "binary" | "coord" | "loop" | "debug" | "vars" | "logic" | "pixel" | "flow" | "line" | "smarthome" | "report";
 
 interface ProgressState {
   blocks: number[];
@@ -39,6 +42,8 @@ interface ProgressState {
   logic: number[];
   pixel: number[];
   flow: number[];
+  line: number[];
+  smarthome: number[];
 }
 
 const STORAGE_KEY = "rk_primary_progress_v1";
@@ -56,13 +61,15 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
   logic: { title: "Mantık Kapıları", howToPlay: "VE (ikisi de 1), VEYA (en az biri 1), DEĞİL (tersi) kurallarını kullanarak 0 veya 1 seçin.", skill: "Dijital elektronik ve mantık kapıları" },
   pixel: { title: "Piksel Kodlama", howToPlay: "Sağdaki 4×4 ızgarada karelere dokunarak (1/0) soldaki hedef deseni oluşturun.", skill: "Görsel matris ve piksel kodlama" },
   flow: { title: "Akış Sıralama", howToPlay: "Karışık verilen 4 kodlama adımına doğru çalışma sırasıyla dokunun.", skill: "Algoritma akışı ve sıralı düşünme" },
+  line: { title: "Çizgi İzleyen Robot Pisti", howToPlay: "Sol ve sağ kızılötesi sensör kurallarını doğru seçip Pisti Başlat butonuna basın.", skill: "Sensör tabanlı robotik karar verme (MEB Robot)" },
+  smarthome: { title: "Akıllı Ev Mimarı", howToPlay: "Her görevdeki sensör senaryosunu okuyun, doğru otomasyon eylemini seçip Test Et butonuna basın.", skill: "Akıllı sistemler ve sensör-eylem otomasyonu" },
 };
 
 export function PrimaryHub() {
   const [tab, setTab] = useState<TabId>("games");
   const [progress, setProgress] = useState<ProgressState>({
     blocks: [], numbers: [], cond: [], quiz: [], binary: [], coord: [],
-    loop: [], debug: [], vars: [], logic: [], pixel: [], flow: [],
+    loop: [], debug: [], vars: [], logic: [], pixel: [], flow: [], line: [], smarthome: [],
   });
   const [gamifyRefresh, setGamifyRefresh] = useState(0);
   const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
@@ -77,6 +84,7 @@ export function PrimaryHub() {
           blocks: arr(p.blocks), numbers: arr(p.numbers), cond: arr(p.cond), quiz: arr(p.quiz),
           binary: arr(p.binary), coord: arr(p.coord), loop: arr(p.loop), debug: arr(p.debug),
           vars: arr(p.vars), logic: arr(p.logic), pixel: arr(p.pixel), flow: arr(p.flow),
+          line: arr(p.line), smarthome: arr(p.smarthome),
         });
       }
     } catch {
@@ -115,19 +123,22 @@ export function PrimaryHub() {
     icon: typeof Blocks;
     color: string;
     done: number;
+    total: number;
   }[] = [
-    { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: progress.blocks.length },
-    { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: progress.numbers.length },
-    { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: progress.cond.length },
-    { id: "quiz", label: "Robotik Bilgi", desc: "Sensör ve donanım sorularını çöz.", icon: Cpu, color: "bg-indigo-100 text-indigo-700", done: progress.quiz.length },
-    { id: "binary", label: "İkili Kod (0/1)", desc: "Bilgisayarların 0 ve 1 dilini çöz.", icon: Binary, color: "bg-violet-100 text-violet-700", done: progress.binary.length },
-    { id: "coord", label: "Koordinat Avı", desc: "X ve Y ekseninde gizli hedefi bul.", icon: Crosshair, color: "bg-rose-100 text-rose-700", done: progress.coord.length },
-    { id: "loop", label: "Döngü Matematiği", desc: "Tekrar bloklarıyla kısa kod yaz.", icon: Repeat, color: "bg-teal-100 text-teal-700", done: progress.loop.length },
-    { id: "debug", label: "Hata Avı", desc: "Bozuk kod satırındaki hatayı düzelt.", icon: Bug, color: "bg-orange-100 text-orange-700", done: progress.debug.length },
-    { id: "vars", label: "Değişken Kutuları", desc: "Kutuların içindeki değerleri takip et.", icon: Box, color: "bg-blue-100 text-blue-700", done: progress.vars.length },
-    { id: "logic", label: "Mantık Kapısı", desc: "VE / VEYA kapılarıyla devreyi yak.", icon: Zap, color: "bg-yellow-100 text-yellow-700", done: progress.logic.length },
-    { id: "pixel", label: "Piksel Kodlama", desc: "Kareleri kodlayarak dijital resim çiz.", icon: Grid3x3, color: "bg-pink-100 text-pink-700", done: progress.pixel.length },
-    { id: "flow", label: "Akış Sırası", desc: "Algoritma adımlarını sıraya diz.", icon: ListOrdered, color: "bg-cyan-100 text-cyan-700", done: progress.flow.length },
+    { id: "line", label: "Çizgi İzleyen Pist", desc: "2 sensörlü robotu virajlı MEB pistinde yarıştır.", icon: Route, color: "bg-sky-100 text-sky-700", done: progress.line.length, total: 8 },
+    { id: "smarthome", label: "Akıllı Ev Mimarı", desc: "Sensör kurallarıyla akıllı evi otomatik yönet.", icon: Home, color: "bg-emerald-100 text-emerald-700", done: progress.smarthome.length, total: 8 },
+    { id: "blocks", label: "Blok Kodlama", desc: "Sürükle-bırak bloklarla robotu hedefe yürüt.", icon: Blocks, color: "bg-amber-100 text-amber-700", done: progress.blocks.length, total: 25 },
+    { id: "numbers", label: "Sayısal Örüntü", desc: "Sayı dizilerindeki kuralı keşfet.", icon: Hash, color: "bg-sky-100 text-sky-700", done: progress.numbers.length, total: 25 },
+    { id: "cond", label: "Eğer-İse", desc: "Koşul bloklarıyla akıllı kararlar ver.", icon: GitBranch, color: "bg-emerald-100 text-emerald-700", done: progress.cond.length, total: 25 },
+    { id: "quiz", label: "Robotik Bilgi", desc: "Sensör ve donanım sorularını çöz.", icon: Cpu, color: "bg-indigo-100 text-indigo-700", done: progress.quiz.length, total: 25 },
+    { id: "binary", label: "İkili Kod (0/1)", desc: "Bilgisayarların 0 ve 1 dilini çöz.", icon: Binary, color: "bg-violet-100 text-violet-700", done: progress.binary.length, total: 25 },
+    { id: "coord", label: "Koordinat Avı", desc: "X ve Y ekseninde gizli hedefi bul.", icon: Crosshair, color: "bg-rose-100 text-rose-700", done: progress.coord.length, total: 25 },
+    { id: "loop", label: "Döngü Matematiği", desc: "Tekrar bloklarıyla kısa kod yaz.", icon: Repeat, color: "bg-teal-100 text-teal-700", done: progress.loop.length, total: 25 },
+    { id: "debug", label: "Hata Avı", desc: "Bozuk kod satırındaki hatayı düzelt.", icon: Bug, color: "bg-orange-100 text-orange-700", done: progress.debug.length, total: 25 },
+    { id: "vars", label: "Değişken Kutuları", desc: "Kutuların içindeki değerleri takip et.", icon: Box, color: "bg-blue-100 text-blue-700", done: progress.vars.length, total: 25 },
+    { id: "logic", label: "Mantık Kapısı", desc: "VE / VEYA kapılarıyla devreyi yak.", icon: Zap, color: "bg-yellow-100 text-yellow-700", done: progress.logic.length, total: 25 },
+    { id: "pixel", label: "Piksel Kodlama", desc: "Kareleri kodlayarak dijital resim çiz.", icon: Grid3x3, color: "bg-pink-100 text-pink-700", done: progress.pixel.length, total: 25 },
+    { id: "flow", label: "Akış Sırası", desc: "Algoritma adımlarını sıraya diz.", icon: ListOrdered, color: "bg-cyan-100 text-cyan-700", done: progress.flow.length, total: 25 },
   ];
 
   const isPlayingGame = gameCards.some((g) => g.id === tab);
@@ -151,6 +162,7 @@ export function PrimaryHub() {
 
   return (
     <div className="space-y-6">
+      <IosAudioHint />
       {/* Clean 3-Tab Top Navigation */}
       <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +176,7 @@ export function PrimaryHub() {
             }`}
           >
             <Gamepad2 className="h-4 w-4" />
-            Oyunlar (12)
+            Oyunlar (14)
           </button>
           <button
             type="button"
@@ -194,7 +206,7 @@ export function PrimaryHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-sm font-extrabold text-emerald-900">
           <Star className="h-4 w-4 fill-emerald-500 text-emerald-600" />
-          {totalStars} / 300 Yıldız
+          {totalStars} / 316 Yıldız
         </div>
       </div>
 
@@ -212,7 +224,7 @@ export function PrimaryHub() {
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <span>{currentGame.label}</span>
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-800">
-              {currentGame.done} / 25
+              {currentGame.done} / {currentGame.total}
             </span>
           </div>
         </div>
@@ -223,7 +235,7 @@ export function PrimaryHub() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {gameCards.map((g) => {
             const GIcon = g.icon;
-            const pct = Math.round((g.done / 25) * 100);
+            const pct = Math.round((g.done / g.total) * 100);
             return (
               <button
                 key={g.id}
@@ -237,7 +249,7 @@ export function PrimaryHub() {
                       <GIcon className="h-6 w-6" />
                     </div>
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                      {g.done} / 25
+                      {g.done} / {g.total}
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-amber-600">
@@ -303,6 +315,8 @@ export function PrimaryHub() {
       {tab === "logic" && <LogicGateGame solvedIds={progress.logic} onSolve={(id) => markDone("logic", id)} />}
       {tab === "pixel" && <PixelArtGame solvedIds={progress.pixel} onSolve={(id) => markDone("pixel", id)} />}
       {tab === "flow" && <FlowOrderGame solvedIds={progress.flow} onSolve={(id) => markDone("flow", id)} />}
+      {tab === "line" && <LineFollowerGame solvedIds={progress.line} onSolve={(id) => markDone("line", id)} />}
+      {tab === "smarthome" && <SmartHomeGame solvedIds={progress.smarthome} onSolve={(id) => markDone("smarthome", id)} />}
       {tab === "report" && (
         <PrimaryReportCard
           blocksDone={progress.blocks.length} numbersDone={progress.numbers.length} condDone={progress.cond.length}

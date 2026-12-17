@@ -62,13 +62,66 @@ const MISSIONS: HomeMission[] = [
       { id: "awning", label: "Pencere Tentesini Aç", correct: false },
     ],
   },
+  {
+    id: 5,
+    title: "5. Sabah Enerji Tasarrufu",
+    story: "Güneş doğdu ve bahçe aydınlandı! Elektrik israfı olmasın diye LDR sensörü ne yapmalı?",
+    sensorName: "LDR Işık Sensörü",
+    testLabel: "Gündüzü Başlat ve Test Et",
+    options: [
+      { id: "light_off", label: "Bahçe Lambasını Kapat", correct: true },
+      { id: "ac", label: "Klimayı Son Hızda Aç", correct: false },
+      { id: "garage", label: "Garajı Sürekli Açık Bırak", correct: false },
+    ],
+  },
+  {
+    id: 6,
+    title: "6. Soğuk Kış Günü",
+    story: "Ev sıcaklığı 16°C'ye düştü! Sıcaklık sensörü üşümemek için hangi komutu vermeli?",
+    sensorName: "DHT11 Sıcaklık Sensörü",
+    testLabel: "Sıcaklığı 16°C Yap ve Test Et",
+    options: [
+      { id: "ac", label: "Soğutucuyu Aç", correct: false },
+      { id: "heater", label: "Kombi / Isıtıcıyı Çalıştır", correct: true },
+      { id: "awning", label: "Tenteyi Aç", correct: false },
+    ],
+  },
+  {
+    id: 7,
+    title: "7. Kuruyan Bahçe",
+    story: "Toprak nem sensörü bahçenin çok kuruduğunu ölçtü! Bitkiler için ne yapılmalı?",
+    sensorName: "Toprak Nem Sensörü",
+    testLabel: "Toprak Nemini Ölç ve Test Et",
+    options: [
+      { id: "water", label: "Akıllı Sulamayı Başlat", correct: true },
+      { id: "garage", label: "Garajı Kapat", correct: false },
+      { id: "light", label: "Bahçe Lambasını Yak", correct: false },
+    ],
+  },
+  {
+    id: 8,
+    title: "8. Gece Hareket Güvenliği",
+    story: "Gece herkes uyurken kapı önünde hareket algılandı! PIR hareket sensörü ne yapmalı?",
+    sensorName: "PIR Hareket Sensörü",
+    testLabel: "Hareketi Algıla ve Test Et",
+    options: [
+      { id: "awning", label: "Tenteyi Kapat", correct: false },
+      { id: "ac", label: "Klimayı Kapat", correct: false },
+      { id: "alert", label: "Güvenlik Işığını Yak ve Uyarı Ver", correct: true },
+    ],
+  },
 ];
 
-export function SmartHomeGame() {
+interface SmartHomeGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function SmartHomeGame({ solvedIds = [], onSolve }: SmartHomeGameProps = {}) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [tested, setTested] = useState(false);
-  const [solved, setSolved] = useState<number[]>([]);
+  const [solved, setSolved] = useState<number[]>(solvedIds);
 
   const mission = MISSIONS[idx];
   const selectedOpt = mission.options.find((o) => o.id === picked);
@@ -84,8 +137,11 @@ export function SmartHomeGame() {
   const handleTest = () => {
     if (!picked) return;
     setTested(true);
-    if (selectedOpt?.correct && !solved.includes(mission.id)) {
-      setSolved((prev) => [...prev, mission.id]);
+    if (selectedOpt?.correct) {
+      if (!solved.includes(mission.id)) {
+        setSolved((prev) => [...prev, mission.id]);
+      }
+      onSolve?.(mission.id);
     }
   };
 

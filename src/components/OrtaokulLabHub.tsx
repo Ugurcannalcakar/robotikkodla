@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { GoldStarSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
+import { CircuitRepairGame } from "@/components/games/CircuitRepairGame";
 import {
   ArrowLeft,
   ArrowRight,
@@ -213,6 +214,7 @@ export function OrtaokulLabHub() {
   const [doneIds, setDoneIds] = useState<string[]>([]);
   const [showLessonModal, setShowLessonModal] = useState(false);
   const [showVideoDrawer, setShowVideoDrawer] = useState(false);
+  const [showCircuitDrawer, setShowCircuitDrawer] = useState(false);
   const [seedOffset, setSeedOffset] = useState(0);
   const [startedMods, setStartedMods] = useState<Partial<Record<LabModule, boolean>>>({});
 
@@ -577,6 +579,14 @@ export function OrtaokulLabHub() {
               <Film className="h-3.5 w-3.5" />
               {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowCircuitDrawer((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-500 transition"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              {showCircuitDrawer ? "Devre Tamircisini Kapat ▲" : "Devre Tamircisi (6 Arıza) ▶"}
+            </button>
           </div>
         </div>
 
@@ -596,6 +606,8 @@ export function OrtaokulLabHub() {
           <GradeVideoPlayer grade="ortaokul" />
         </div>
       )}
+
+      {showCircuitDrawer && <CircuitRepairGame />}
 
       {/* 37-Week Selector */}
       <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">

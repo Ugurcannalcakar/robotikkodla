@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import { CheckCircle2, Play, RotateCcw } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 
 type Action = "FWD" | "LEFT" | "RIGHT";
@@ -55,6 +55,79 @@ const TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[
       { x: 550, y: 80, curve: "straight" },
     ],
   },
+  {
+    id: 4,
+    title: "4. Hızlı U-Dönüş",
+    desc: "Üst koridordan aşağıya inen geniş virajı takip et.",
+    points: [
+      { x: 65, y: 60, curve: "straight" },
+      { x: 160, y: 60, curve: "right" },
+      { x: 250, y: 90, curve: "right" },
+      { x: 310, y: 155, curve: "left" },
+      { x: 410, y: 165, curve: "straight" },
+      { x: 530, y: 165, curve: "straight" },
+    ],
+  },
+  {
+    id: 5,
+    title: "5. Dalga Parkuru",
+    desc: "Peş peşe gelen sağ-sol dalgalarında sensör hızını test et.",
+    points: [
+      { x: 55, y: 115, curve: "left" },
+      { x: 120, y: 65, curve: "right" },
+      { x: 200, y: 155, curve: "left" },
+      { x: 290, y: 65, curve: "right" },
+      { x: 380, y: 155, curve: "left" },
+      { x: 470, y: 85, curve: "straight" },
+      { x: 545, y: 85, curve: "straight" },
+    ],
+  },
+  {
+    id: 6,
+    title: "6. Dar Köprü",
+    desc: "Yüksek köprüye çıkıp kontrollü biçimde iniş yap.",
+    points: [
+      { x: 60, y: 175, curve: "left" },
+      { x: 135, y: 120, curve: "left" },
+      { x: 205, y: 55, curve: "straight" },
+      { x: 350, y: 55, curve: "right" },
+      { x: 430, y: 120, curve: "right" },
+      { x: 500, y: 175, curve: "straight" },
+      { x: 550, y: 175, curve: "straight" },
+    ],
+  },
+  {
+    id: 7,
+    title: "7. Slalom Testi",
+    desc: "Kısa mesafeli keskin slalom virajlarını hatasız geç.",
+    points: [
+      { x: 55, y: 165, curve: "left" },
+      { x: 110, y: 95, curve: "right" },
+      { x: 175, y: 165, curve: "left" },
+      { x: 245, y: 85, curve: "right" },
+      { x: 325, y: 165, curve: "left" },
+      { x: 405, y: 80, curve: "right" },
+      { x: 485, y: 140, curve: "straight" },
+      { x: 550, y: 140, curve: "straight" },
+    ],
+  },
+  {
+    id: 8,
+    title: "8. Final Şampiyonası",
+    desc: "Tüm sensör kurallarını sınayan büyük final pisti!",
+    points: [
+      { x: 50, y: 170, curve: "straight" },
+      { x: 110, y: 170, curve: "left" },
+      { x: 155, y: 105, curve: "left" },
+      { x: 205, y: 55, curve: "right" },
+      { x: 270, y: 105, curve: "right" },
+      { x: 325, y: 170, curve: "left" },
+      { x: 395, y: 115, curve: "left" },
+      { x: 450, y: 60, curve: "right" },
+      { x: 515, y: 110, curve: "straight" },
+      { x: 555, y: 110, curve: "straight" },
+    ],
+  },
 ];
 
 function MiniSensorDiagram({ mode }: { mode: "both" | "left" | "right" }) {
@@ -71,7 +144,12 @@ function MiniSensorDiagram({ mode }: { mode: "both" | "left" | "right" }) {
   );
 }
 
-export function LineFollowerGame() {
+interface LineFollowerGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGameProps = {}) {
   const [trackIdx, setTrackIdx] = useState(0);
   const track = TRACKS[trackIdx];
 
@@ -136,6 +214,7 @@ export function LineFollowerGame() {
       if (i >= track.points.length - 1) {
         setRunning(false);
         setStatus("won");
+        onSolve?.(track.id);
         return;
       }
       i += 1;
@@ -160,17 +239,20 @@ export function LineFollowerGame() {
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {TRACKS.map((t, i) => (
             <button
               key={t.id}
               onClick={() => loadTrack(i)}
-              className={`rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
                 i === trackIdx
                   ? "border-amber-500 bg-amber-100 text-amber-950"
+                  : solvedIds.includes(t.id)
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                   : "border-slate-200 bg-white text-slate-600"
               }`}
             >
+              {solvedIds.includes(t.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
               {t.title}
             </button>
           ))}

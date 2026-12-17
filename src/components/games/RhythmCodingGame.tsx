@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, Music, Play, RotateCcw, Trash2, Volume2 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { RobotSprite } from "@/components/GameSprites";
+import { IosAudioHint } from "@/components/IosAudioHint";
 
 type NoteId = "DO" | "RE" | "MI" | "SOL";
 
@@ -114,6 +115,7 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <IosAudioHint />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
           {LEVELS.map((l, i) => (

@@ -69,19 +69,53 @@ const MISSIONS: DroneMission[] = [
     ],
     maxSteps: 9,
   },
+  {
+    id: 5,
+    title: "5. Doğu Kulesi",
+    brief: "Sağ üstten (4, 0) kalk, dağ bloğunun altından dolaşarak sol alttaki (0, 4) SOS noktasına paketi bırak!",
+    start: { x: 4, y: 0 },
+    sos: { x: 0, y: 4 },
+    mountains: [
+      { x: 2, y: 0 },
+      { x: 2, y: 1 },
+      { x: 2, y: 2 },
+      { x: 1, y: 2 },
+    ],
+    maxSteps: 10,
+  },
+  {
+    id: 6,
+    title: "6. Labirent Kurtarma",
+    brief: "Dar geçitlerden (0, 4) → (4, 0) rotasıyla geçip pil bitmeden yardım paketini teslim et!",
+    start: { x: 0, y: 4 },
+    sos: { x: 4, y: 0 },
+    mountains: [
+      { x: 1, y: 4 },
+      { x: 1, y: 3 },
+      { x: 3, y: 0 },
+      { x: 3, y: 1 },
+      { x: 3, y: 2 },
+    ],
+    maxSteps: 11,
+  },
 ];
 
 const EMPTY_TEMPLATE = `# Kendi Python uçuş kodunu aşağıya yaz:
 # Örnek: move_up(2)
 `;
 
-export function DroneRescueGame() {
+interface DroneRescueGameProps {
+  solvedIds?: number[];
+  onSolve?: (id: number) => void;
+}
+
+export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProps = {}) {
   const [idx, setIdx] = useState(0);
   const mission = MISSIONS[idx];
   const [code, setCode] = useState(EMPTY_TEMPLATE);
   const [drone, setDrone] = useState(mission.start);
   const [battery, setBattery] = useState(100);
-  const [solved, setSolved] = useState<number[]>([]);
+  const [solved, setSolved] = useState<number[]>(solvedIds);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<"idle" | "won" | "crash" | "miss">("idle");
   const [log, setLog] = useState("Kendi Python komutlarını yaz (veya aşağıdan ekle) ve çalıştır.");
@@ -178,6 +212,7 @@ export function DroneRescueGame() {
       if (!solved.includes(mission.id)) {
         setSolved((prev) => [...prev, mission.id]);
       }
+      onSolve?.(mission.id);
     } else {
       setStatus("miss");
       setLog("Drone SOS noktasına ulaşmadı veya sona drop_kit() eklemedin.");

@@ -26,6 +26,11 @@ import {
   Zap,
 } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { IosAudioHint } from "@/components/IosAudioHint";
+import { RhythmCodingGame } from "@/components/games/RhythmCodingGame";
+import { LineFollowerGame } from "@/components/games/LineFollowerGame";
+import { SmartHomeGame } from "@/components/games/SmartHomeGame";
+import { CircuitRepairGame } from "@/components/games/CircuitRepairGame";
 import { GamificationHUD } from "@/components/GamificationHUD";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
@@ -83,6 +88,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   const [seedOffset, setSeedOffset] = useState<number>(0);
   const [showHint, setShowHint] = useState(false);
   const [showLessonModal, setShowLessonModal] = useState(false);
+  const [showBonusGame, setShowBonusGame] = useState(false);
   const [startedWeek, setStartedWeek] = useState(false);
 
   // Per-task interaction states
@@ -407,6 +413,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   return (
     <div className="space-y-6">
+      <IosAudioHint />
       {/* Plan Hero (Floating Transparent PNG — Seamless with Page Background) */}
       <div className="space-y-6">
         <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
@@ -544,6 +551,61 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Weekly Rotating Bonus Interactive Lab/Game */}
+      <div className="rounded-3xl border border-sky-200/80 bg-white/95 p-4 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#0f2942]">
+                {week}. Haftanın Uygulamalı Özel Oyunu:{" "}
+                <span className="text-sky-600">
+                  {track === "okul-oncesi"
+                    ? "Ritim Kodlama (Sesli)"
+                    : track === "ilkokul"
+                    ? week % 2 === 1
+                      ? "Çizgi İzleyen Robot Pisti"
+                      : "Akıllı Ev Mimarı"
+                    : week % 2 === 1
+                    ? "Devre Tamircisi (Arduino)"
+                    : "Akıllı Ev Mimarı"}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Haftalık 24 göreve ek olarak uygulamalı simülasyon ve sesli kodlama pratiği yap.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBonusGame((v) => !v)}
+            className="rounded-full bg-sky-600 px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-sky-500 transition"
+          >
+            {showBonusGame ? "Özel Oyunu Kapat ▲" : "Özel Oyunu Aç ▶"}
+          </button>
+        </div>
+
+        {showBonusGame && (
+          <div className="pt-2">
+            {track === "okul-oncesi" ? (
+              <RhythmCodingGame />
+            ) : track === "ilkokul" ? (
+              week % 2 === 1 ? (
+                <LineFollowerGame />
+              ) : (
+                <SmartHomeGame />
+              )
+            ) : week % 2 === 1 ? (
+              <CircuitRepairGame />
+            ) : (
+              <SmartHomeGame />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Track Switcher + Summer School Toggle (when enabled from admin) + Engine Test */}

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
+import { DroneRescueGame } from "@/components/games/DroneRescueGame";
 import {
   StudentAccount,
   calculateKahootPoints,
@@ -63,6 +64,7 @@ export function LiseArenaHub() {
   const [lastEarn, setLastEarn] = useState<string | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState(0);
   const [showVideoDrawer, setShowVideoDrawer] = useState(false);
+  const [showDroneDrawer, setShowDroneDrawer] = useState(false);
 
   useEffect(() => {
     setActiveStudent(getActiveStudent());
@@ -194,6 +196,14 @@ export function LiseArenaHub() {
               <Film className="h-3.5 w-3.5" />
               {showVideoDrawer ? "Video Dersleri Kapat ▲" : "Video Dersleri Aç ▶"}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowDroneDrawer((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-4 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-500 transition"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              {showDroneDrawer ? "Otonom Drone Kapat ▲" : "Otonom Drone (Python) ▶"}
+            </button>
           </div>
         </div>
 
@@ -213,6 +223,8 @@ export function LiseArenaHub() {
           <GradeVideoPlayer grade="lise" />
         </div>
       )}
+
+      {showDroneDrawer && <DroneRescueGame />}
 
       {/* Compact Engineering Rank & Speed Score Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0f2942] px-4 py-2.5 text-white shadow-sm">
