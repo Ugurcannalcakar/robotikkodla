@@ -543,7 +543,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
                     ? "Yeni Oyun"
                     : idx < basicLevels.length - 1
                     ? "Sonraki Bölüm"
-                    : "Seviye Arenası'na Geç →"
+                    : "Seviye Arenası'na Geç"
                 }
               />
             </div>

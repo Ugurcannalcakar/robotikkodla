@@ -74,12 +74,14 @@ export function loadAllArenaStats(studentId?: string | null): Record<string, Gam
   }
 }
 
-function saveAllArenaStats(map: Record<string, GameArenaStats>, studentId?: string | null) {
+function saveAllArenaStats(map: Record<string, GameArenaStats>, studentId?: string | null, silent = false) {
   if (typeof window === "undefined") return;
   const sid = studentId !== undefined ? studentId : getActiveStudent()?.id ?? null;
   try {
     localStorage.setItem(statsStorageKey(sid), JSON.stringify(map));
-    window.dispatchEvent(new Event("rk-arena-stats-changed"));
+    if (!silent) {
+      window.dispatchEvent(new Event("rk-arena-stats-changed"));
+    }
   } catch {
     // ignore
   }
@@ -93,9 +95,9 @@ export function getGameArenaStats(gameKey: string): GameArenaStats {
   const g = guestMap[gameKey];
   if (s) return s;
   if (g && sid) {
-    // Migrate guest unlock for this specific game to logged-in student
+    // Migrate guest unlock for this specific game to logged-in student silently
     const merged: GameArenaStats = { ...emptyStats(), ...g };
-    saveAllArenaStats({ ...studentMap, [gameKey]: merged }, sid);
+    saveAllArenaStats({ ...studentMap, [gameKey]: merged }, sid, true);
     return merged;
   }
   return g ?? emptyStats();
@@ -106,22 +108,25 @@ export function markGameArenaUnlocked(gameKey: string) {
   const now = new Date().toISOString();
   const sid = getActiveStudent()?.id ?? null;
 
-  // Save to guest bucket for handoff on login
+  // Idempotent: only write & dispatch if not already unlocked
   const guestMap = loadAllArenaStats(null);
   const gPrev = guestMap[gameKey] ?? emptyStats();
-  saveAllArenaStats(
-    { ...guestMap, [gameKey]: { ...gPrev, unlocked: true, lastPlayedAt: now } },
-    null
-  );
+  if (!gPrev.unlocked) {
+    saveAllArenaStats(
+      { ...guestMap, [gameKey]: { ...gPrev, unlocked: true, lastPlayedAt: now } },
+      null
+    );
+  }
 
-  // Also save directly to student bucket if logged in
   if (sid) {
     const sMap = loadAllArenaStats(sid);
     const sPrev = sMap[gameKey] ?? emptyStats();
-    saveAllArenaStats(
-      { ...sMap, [gameKey]: { ...sPrev, unlocked: true, lastPlayedAt: now } },
-      sid
-    );
+    if (!sPrev.unlocked) {
+      saveAllArenaStats(
+        { ...sMap, [gameKey]: { ...sPrev, unlocked: true, lastPlayedAt: now } },
+        sid
+      );
+    }
   }
 }
 
@@ -129,14 +134,12 @@ export function isGameArenaUnlocked(gameKey: string): boolean {
   if (typeof window === "undefined") return false;
   const st = getGameArenaStats(gameKey);
   if (st.unlocked) return true;
-  // Backward compatibility with legacy key if any
   const sid = getActiveStudent()?.id;
   try {
     if (
       (sid && localStorage.getItem(`rk_arena_unlocked_${sid}_${gameKey}`) === "1") ||
       localStorage.getItem(`rk_arena_unlocked_guest_${gameKey}`) === "1"
     ) {
-      markGameArenaUnlocked(gameKey);
       return true;
     }
   } catch {

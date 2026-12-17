@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getActiveStudent } from "@/lib/platformStore";
 import {
   BASIC_LEVEL_TARGET,
@@ -60,6 +60,15 @@ export function useGameArena<T extends { id: number }>({
   const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicItems.length - 1 : firstUnsolvedIdx;
 
   const [idx, setIdx] = useState(0);
+  const syncedInitialIdx = useRef(false);
+
+  // Once solvedIds hydrates from localStorage, jump to the student's current frontier level (so refresh never resets to Level 1)
+  useEffect(() => {
+    if (!syncedInitialIdx.current && solvedIds.length > 0) {
+      syncedInitialIdx.current = true;
+      setIdx(maxUnlockedIdx);
+    }
+  }, [solvedIds.length, maxUnlockedIdx]);
 
   useEffect(() => {
     const sync = () => {
@@ -127,7 +136,7 @@ export function useGameArena<T extends { id: number }>({
       ? "Yeni Oyun"
       : idx < basicItems.length - 1
       ? "Sonraki Bölüm"
-      : "Seviye Arenası'na Geç →";
+      : "Seviye Arenası'na Geç";
 
   const barProps = {
     gameKey,

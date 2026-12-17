@@ -285,7 +285,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
               ? "Yeni Oyun"
               : idx < basicPuzzles.length - 1
               ? "Sonraki Bölüm"
-              : "Seviye Arenası'na Geç →"
+              : "Seviye Arenası'na Geç"
           }
         />
       )}

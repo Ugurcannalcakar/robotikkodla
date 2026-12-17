@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Lock, Sparkles, Swords, Target, Trophy, X } from "lucide-react";
 import { getActiveStudent } from "@/lib/platformStore";
@@ -95,16 +95,14 @@ export function InfiniteModeBar({
   const [loggedIn, setLoggedIn] = useState(false);
   const [permanentlyUnlocked, setPermanentlyUnlocked] = useState(false);
   const [savedArenaPlays, setSavedArenaPlays] = useState(0);
-  const [modalType, setModalType] = useState<null | "needBasic" | "needLogin">(null);
+  const [modalType, setModalType] = useState<null | "needBasic" | "needLogin" | "celebrate">(null);
+  const prevDoneRef = useRef<number | null>(null);
 
   useEffect(() => {
     const sync = () => {
       const hasStudent = Boolean(getActiveStudent());
       setLoggedIn(hasStudent);
       const unlocked = isArenaPermanentlyUnlocked(gameKey) || basicDoneCount >= basicTotal;
-      if (basicDoneCount >= basicTotal) {
-        markArenaUnlocked(gameKey);
-      }
       setPermanentlyUnlocked(unlocked);
       setSavedArenaPlays(getGameArenaStats(gameKey).arenaPlays);
     };
@@ -117,6 +115,17 @@ export function InfiniteModeBar({
       window.removeEventListener("rk-arena-stats-changed", sync);
       window.removeEventListener("storage", sync);
     };
+  }, [gameKey, basicDoneCount, basicTotal]);
+
+  // One-time unlock persist & celebration popup the moment the user finishes 15/15
+  useEffect(() => {
+    if (basicDoneCount >= basicTotal) {
+      markArenaUnlocked(gameKey);
+      if (prevDoneRef.current !== null && prevDoneRef.current < basicTotal) {
+        setModalType(getActiveStudent() ? "celebrate" : "needLogin");
+      }
+    }
+    prevDoneRef.current = basicDoneCount;
   }, [gameKey, basicDoneCount, basicTotal]);
 
   const basicCompleted = permanentlyUnlocked || basicDoneCount >= basicTotal;
@@ -277,6 +286,53 @@ export function InfiniteModeBar({
                 >
                   Temel Parkur&apos;a Devam Et →
                 </button>
+              </>
+            ) : modalType === "celebrate" ? (
+              <>
+                <div className="flex flex-col items-center text-center space-y-3">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+                    <Trophy className="h-8 w-8" />
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900">
+                    Tebrikler! Temel Parkur Tamamlandı!
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    15 bölümün tamamını başarıyla bitirdin! Artık <strong>Seviye Arenası</strong>&apos;nda{" "}
+                    <strong>Kolay, Orta, Zor ve Ultra Zor</strong> seviyelerinde sınırsız yarışabilirsin.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  {INFINITE_TIERS.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`rounded-xl border px-2.5 py-2 text-xs font-extrabold ${t.idleClass}`}
+                    >
+                      {t.label} • <span className="opacity-75">+{t.xp} XP</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalType(null);
+                      onModeChange("infinite");
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-md hover:from-indigo-700 hover:to-violet-700 transition"
+                  >
+                    <Swords className="h-4 w-4" />
+                    Seviye Arenası&apos;na Gir →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalType(null)}
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 transition"
+                  >
+                    Temel Parkur&apos;da Kal
+                  </button>
+                </div>
               </>
             ) : (
               <>

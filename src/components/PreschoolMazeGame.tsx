@@ -678,7 +678,7 @@ export function PreschoolMazeGame({
                     ? "Yeni Oyun"
                     : levelIdx < basicLevels.length - 1
                     ? "Sonraki Bölüm"
-                    : "Seviye Arenası'na Geç →"
+                    : "Seviye Arenası'na Geç"
                 }
               />
             </div>
