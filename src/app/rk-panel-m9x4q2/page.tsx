@@ -387,18 +387,28 @@ export default function PrivateAdminPage() {
 
   if (!authenticated) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-slate-950 px-4">
+      <div className="relative min-h-[82vh] flex items-center justify-center bg-[#060b16] px-4 overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-sky-500/15 blur-3xl" />
+
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-7 shadow-2xl space-y-5"
+          className="relative z-10 w-full max-w-md rounded-3xl border border-slate-800/90 bg-slate-900/90 backdrop-blur-xl p-8 shadow-2xl space-y-6"
         >
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-400">
-              <Lock className="h-5 w-5" />
+          <div className="text-center space-y-3">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-lg shadow-indigo-500/30">
+              <ShieldCheck className="h-7 w-7" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-white">Yönetici Girişi</h1>
-              <p className="text-xs text-slate-400">Yetkisiz erişime kapalı özel alan</p>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> Şifreli Yönetim Oturumu
+              </span>
+              <h1 className="mt-2 text-2xl font-extrabold text-white tracking-tight">
+                robotikkodla.com
+              </h1>
+              <p className="text-xs text-slate-400">
+                Yönetici Kontrol Merkezine Giriş Yapın
+              </p>
             </div>
           </div>
 
@@ -420,7 +430,7 @@ export default function PrivateAdminPage() {
               placeholder="••••••••"
               required
               autoFocus
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
             />
           </div>
 
@@ -433,10 +443,16 @@ export default function PrivateAdminPage() {
           <button
             type="submit"
             disabled={submitting || !configured}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
+            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 py-3 text-sm font-extrabold text-white shadow-lg shadow-indigo-600/25 hover:from-indigo-500 hover:to-sky-500 disabled:opacity-50 transition"
           >
-            {submitting ? "Doğrulanıyor..." : "Giriş Yap"}
+            {submitting ? "Doğrulanıyor..." : "Kontrol Paneline Gir"}
           </button>
+
+          <div className="text-center">
+            <Link href="/" className="text-xs font-semibold text-slate-400 hover:text-white transition">
+              ← Ana Sayfaya Dön
+            </Link>
+          </div>
         </form>
       </div>
     );
@@ -446,71 +462,147 @@ export default function PrivateAdminPage() {
     1,
     ...(analytics?.last7Days.map((d) => d.views) ?? [1])
   );
+  const maxTopPage = Math.max(
+    1,
+    ...(analytics?.topPages.map((p) => p.count) ?? [1])
+  );
+
+  const navTabs: {
+    id: AdminSection;
+    label: string;
+    sub: string;
+    icon: typeof BarChart3;
+  }[] = [
+    { id: "analytics", label: "Ziyaretçi & IP Analizi", sub: "Canlı trafik & grafikler", icon: BarChart3 },
+    { id: "users", label: "Kullanıcı Yönetimi", sub: `${data.teachers.length} öğretmen • ${data.students.length} öğrenci`, icon: Users },
+    { id: "appearance", label: "Görünüm & Logo", sub: "Tema rengi ve marka", icon: Palette },
+    { id: "footer", label: "Footer & İletişim", sub: "Alt bilgi ve sosyal linkler", icon: Layout },
+    { id: "seo", label: "SEO & Google", sub: "Başlık, açıklama, indeks", icon: Globe },
+    { id: "curriculum", label: "Müfredat & Yedek", sub: "Yaz okulu, kilit, JSON", icon: Settings },
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-16">
-      <div className="mx-auto max-w-7xl px-4 py-7 space-y-6">
-        {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600/25 border border-indigo-500/40 text-indigo-400">
+    <div className="min-h-screen bg-[#060b16] text-slate-100 pb-16">
+      <div className="mx-auto max-w-7xl px-4 py-6 space-y-6">
+        {/* Executive Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-800/90 bg-gradient-to-r from-slate-900 via-[#0d172a] to-slate-900 p-5 sm:p-6 shadow-xl">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-lg shadow-indigo-500/25">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-white">
-                robotikkodla.com • Profesyonel Yönetim Merkezi
-              </h1>
-              <p className="text-xs text-slate-400">
-                Canlı ziyaretçi &amp; IP analizi, kullanıcı yönetimi, marka/logo, footer ve SEO kontrolü
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
+                  robotikkodla.com • Yönetim Merkezi
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold border ${
+                    analytics?.persistent
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                      : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${analytics?.persistent ? "bg-emerald-400" : "bg-amber-400"}`} />
+                  {analytics?.persistent ? "Redis Canlı" : "Bellek Modu"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Canlı ziyaretçi &amp; IP analizi, öğretmen/öğrenci hiyerarşisi, görünüm ve SEO kontrolü
               </p>
             </div>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-rose-600 hover:border-rose-500 hover:text-white transition"
-          >
-            <LogOut className="h-4 w-4" />
-            Güvenli Çıkış
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Siteyi Aç
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-600 hover:text-white transition"
+            >
+              <LogOut className="h-4 w-4" />
+              Güvenli Çıkış
+            </button>
+          </div>
         </div>
 
         {/* Save Toast */}
         {saveNotice && (
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-950/50 px-4 py-3 text-xs font-extrabold text-emerald-200">
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-950/60 px-4 py-3 text-xs font-extrabold text-emerald-200 shadow-lg">
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <span>{saveNotice}</span>
           </div>
         )}
 
-        {/* Section Tabs */}
-        <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-2">
-          {[
-            { id: "analytics", label: "Ziyaretçi & IP Analizi", icon: BarChart3 },
-            { id: "users", label: "Kullanıcılar (Öğretmen/Öğrenci)", icon: Users },
-            { id: "appearance", label: "Görünüm, Renk & Logo", icon: Palette },
-            { id: "footer", label: "Footer & İletişim", icon: Layout },
-            { id: "seo", label: "SEO & Google Ayarları", icon: Globe },
-            { id: "curriculum", label: "Müfredat & Yedek", icon: Settings },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = section === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setSection(tab.id as AdminSection)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-                  active
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
-                    : "bg-slate-950/60 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* 2-Column Sidebar + Workspace Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Navigation Sidebar */}
+          <aside className="lg:col-span-3 space-y-4">
+            <div className="rounded-3xl border border-slate-800/90 bg-slate-900/90 p-3 space-y-1.5 shadow-lg">
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = section === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setSection(tab.id)}
+                    className={`w-full flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition ${
+                      active
+                        ? "bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md shadow-indigo-600/20"
+                        : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                    }`}
+                  >
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        active ? "bg-white/15 text-white" : "bg-slate-800 text-slate-400"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold truncate">{tab.label}</div>
+                      <div className={`text-[10px] truncate ${active ? "text-sky-100" : "text-slate-500"}`}>
+                        {tab.sub}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick Access Links for Admin */}
+            <div className="rounded-3xl border border-slate-800/90 bg-slate-900/70 p-4 space-y-2.5">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Hızlı Erişim Bağlantıları
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5 text-xs">
+                {[
+                  { href: "/haftalik-plan", label: "37 Haftalık Plan" },
+                  { href: "/ogretmen-paneli", label: "Öğretmen & Öğrenci Paneli" },
+                  { href: "/rk-ai-studio-z4p9", label: "AI & TEKNOFEST Stüdyo" },
+                  { href: "/rk-video-ders-k2w8", label: "Video Ders Önizleme" },
+                ].map((lnk) => (
+                  <Link
+                    key={lnk.href}
+                    href={lnk.href}
+                    target="_blank"
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 font-semibold text-slate-300 hover:border-sky-500/40 hover:text-white transition"
+                  >
+                    <span className="truncate">{lnk.label}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 text-slate-500" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Main Content Area */}
+          <div className="lg:col-span-9 space-y-6">
 
         {/* SECTION 1: ANALYTICS & IP TRACKING */}
         {section === "analytics" && (
@@ -523,58 +615,73 @@ export default function PrivateAdminPage() {
               <button
                 onClick={fetchAnalytics}
                 disabled={loadingAnalytics}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800 transition"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingAnalytics ? "animate-spin" : ""}`} />
-                Yenile
+                Verileri Yenile
               </button>
             </div>
 
             {/* Persistence Notice */}
             {analytics && !analytics.persistent && (
               <div className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-3.5 text-xs text-amber-200 leading-relaxed">
-                <strong>Neden 0 Gösterebilir?</strong> Vercel sunucuları geçici (stateless) çalıştığı için farklı ziyaretçiler farklı sunucu örneklerine düşebilir ve geçici bellek sıfırlanır. Kalıcı ve %100 doğru IP/ziyaretçi sayımı için Vercel&apos;den ücretsiz <strong>Upstash Redis</strong> bağlayıp <code>UPSTASH_REDIS_REST_URL</code> ve <code>UPSTASH_REDIS_REST_TOKEN</code> eklemeniz yeterlidir (sistem otomatik tanır).
+                <strong>Neden 0 Gösterebilir?</strong> Vercel sunucuları geçici (stateless) çalıştığı için farklı ziyaretçiler farklı sunucu örneklerine düşebilir ve geçici bellek sıfırlanır. Kalıcı ve %100 doğru IP/ziyaretçi sayımı için Vercel&apos;den <strong>Upstash Redis</strong> bağlayıp <code>UPSTASH_REDIS_REST_URL</code> ve <code>UPSTASH_REDIS_REST_TOKEN</code> eklemeniz yeterlidir (sistem otomatik tanır).
               </div>
             )}
 
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="text-xs text-slate-400">Bugünkü Giriş (Sayfa)</div>
-                <div className="mt-1 text-2xl font-extrabold text-white">
+            {/* Executive Stat Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-sky-500">
+                <div className="text-xs font-semibold text-slate-400">Bugünkü Giriş (Sayfa)</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-white">
                   {analytics?.todayViews ?? 0}
                 </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="text-xs text-slate-400">Bugünkü Farklı IP</div>
-                <div className="mt-1 text-2xl font-extrabold text-emerald-400">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-emerald-500">
+                <div className="text-xs font-semibold text-slate-400">Bugünkü Farklı IP</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-emerald-400">
                   {analytics?.todayUniqueIps ?? 0}
                 </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="text-xs text-slate-400">Toplam Görüntülenme</div>
-                <div className="mt-1 text-2xl font-extrabold text-sky-400">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-indigo-500">
+                <div className="text-xs font-semibold text-slate-400">Toplam Görüntülenme</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-sky-400">
                   {analytics?.totalViews ?? 0}
                 </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                <div className="text-xs text-slate-400">Toplam Benzersiz IP</div>
-                <div className="mt-1 text-2xl font-extrabold text-violet-400">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-violet-500">
+                <div className="text-xs font-semibold text-slate-400">Toplam Benzersiz IP</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-violet-400">
                   {analytics?.totalUniqueIps ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-amber-500">
+                <div className="text-xs font-semibold text-slate-400">Kayıtlı Öğretmen</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-amber-400">
+                  {data.teachers.length}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 border-t-2 border-t-rose-500">
+                <div className="text-xs font-semibold text-slate-400">Kayıtlı Öğrenci</div>
+                <div className="mt-1.5 text-2xl font-extrabold text-rose-400">
+                  {data.students.length}
                 </div>
               </div>
             </div>
 
             {/* 7-Day Bar Chart + Top Pages */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div className="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
-                <div className="text-xs font-extrabold text-white">
-                  Son 7 Günlük Giriş &amp; Farklı IP Dağılımı
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+              <div className="xl:col-span-7 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-extrabold text-white">
+                    Son 7 Günlük Giriş &amp; Farklı IP Dağılımı
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-400">Günlük Trafik</span>
                 </div>
-                <div className="flex items-end justify-between gap-2 h-40 pt-4">
+                <div className="flex items-end justify-between gap-2 h-44 pt-4">
                   {(analytics?.last7Days ?? []).map((day) => {
                     const hPct = Math.max(
-                      6,
+                      8,
                       Math.round((day.views / maxDayViews) * 100)
                     );
                     return (
@@ -582,11 +689,11 @@ export default function PrivateAdminPage() {
                         key={day.date}
                         className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
                       >
-                        <div className="text-[10px] font-bold text-slate-300">
-                          {day.views} <span className="text-emerald-400">({day.uniqueIps} IP)</span>
+                        <div className="text-[10px] font-bold text-slate-300 text-center">
+                          {day.views} <span className="text-emerald-400">({day.uniqueIps})</span>
                         </div>
                         <div
-                          className="w-full max-w-[42px] rounded-t-lg bg-gradient-to-t from-indigo-600 to-sky-400 transition-all"
+                          className="w-full max-w-[44px] rounded-t-xl bg-gradient-to-t from-indigo-600 via-sky-500 to-cyan-400 shadow-lg shadow-sky-500/15 transition-all"
                           style={{ height: `${hPct}%` }}
                         />
                         <div className="text-[10px] text-slate-400 font-mono">
@@ -598,29 +705,40 @@ export default function PrivateAdminPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+              <div className="xl:col-span-5 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 space-y-3">
                 <div className="text-xs font-extrabold text-white">
                   En Çok Ziyaret Edilen Sayfalar
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {(analytics?.topPages ?? []).length === 0 ? (
                     <div className="text-xs text-slate-500">
                       Henüz sayfa ziyareti kaydedilmedi.
                     </div>
                   ) : (
-                    analytics?.topPages.map((p) => (
-                      <div
-                        key={p.page}
-                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
-                      >
-                        <span className="font-mono text-slate-200 truncate">
-                          {p.page}
-                        </span>
-                        <span className="font-extrabold text-sky-400">
-                          {p.count}
-                        </span>
-                      </div>
-                    ))
+                    analytics?.topPages.map((p) => {
+                      const pct = Math.max(10, Math.round((p.count / maxTopPage) * 100));
+                      return (
+                        <div
+                          key={p.page}
+                          className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-slate-200 truncate">
+                              {p.page}
+                            </span>
+                            <span className="font-extrabold text-sky-400 shrink-0">
+                              {p.count}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-400"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -1700,6 +1818,8 @@ export default function PrivateAdminPage() {
             </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );
