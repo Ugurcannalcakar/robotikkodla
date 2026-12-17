@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { CheckCircle2, Play, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+import {
+  GemSprite,
+  GoalFlagSprite,
+  RobotSprite,
+  WallSprite,
+} from "@/components/GameSprites";
 
 type Cmd = "FWD" | "LEFT" | "RIGHT";
 type Heading = 0 | 1 | 2 | 3; // 0: right, 1: down, 2: left, 3: up
@@ -172,7 +179,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
             {level.story}
           </p>
 
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 bg-slate-100 p-3 rounded-2xl border border-slate-200 w-full max-w-[360px]">
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/80 p-3 sm:p-3.5 rounded-3xl border-2 border-slate-200/90 shadow-inner w-full max-w-[380px]">
             {Array.from({ length: 25 }).map((_, i) => {
               const x = i % 5;
               const y = Math.floor(i / 5);
@@ -183,48 +190,79 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
               return (
                 <div
                   key={i}
-                  className={`flex aspect-square items-center justify-center rounded-xl border text-2xl sm:text-3xl ${
+                  className={`relative flex aspect-square items-center justify-center rounded-2xl p-1 transition-all duration-200 ${
                     isRobot
-                      ? "bg-indigo-600 border-indigo-700 text-white shadow"
+                      ? "bg-sky-100 border-2 border-sky-400 shadow-[0_4px_12px_rgba(2,132,199,0.22)] scale-[1.04]"
                       : isGoal
-                      ? "bg-emerald-500 border-emerald-600 text-white"
+                      ? "bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-700 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]"
                       : isWall
-                      ? "bg-slate-700 border-slate-800"
-                      : "bg-white border-slate-200"
+                      ? "bg-slate-600/20 p-0.5"
+                      : "bg-white/95 border border-slate-200/90 shadow-[inset_0_-3px_0_rgba(15,23,42,0.06)]"
                   }`}
                 >
-                  {isRobot ? HEADING_ARROW[pos.h] : isGoal ? "🏁" : isWall ? "🧱" : hasGem ? "💎" : ""}
+                  {isRobot ? (
+                    <RobotSprite
+                      heading={pos.h}
+                      mood={status === "won" ? "happy" : status === "crash" ? "dizzy" : "normal"}
+                      className="h-full w-full p-0.5"
+                    />
+                  ) : isGoal ? (
+                    <GoalFlagSprite className="h-full w-full p-0.5" />
+                  ) : isWall ? (
+                    <WallSprite className="h-full w-full" />
+                  ) : hasGem ? (
+                    <GemSprite className="h-4/5 w-4/5 animate-pulse" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-200" />
+                  )}
                 </div>
               );
             })}
           </div>
 
           {status === "won" && (
-            <div className="flex items-center gap-3 rounded-xl bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">
-              <span>🎉 Görev Tamam!</span>
-              {idx < LEVELS.length - 1 && (
-                <button onClick={() => loadLevel(idx + 1)} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">
-                  Sonraki →
-                </button>
-              )}
+            <div className="w-full">
+              <FeedbackBanner
+                status="right"
+                message="Görev tamam! Robot bayrağa ulaştı!"
+                onNext={idx < LEVELS.length - 1 ? () => loadLevel(idx + 1) : undefined}
+                nextLabel="Sonraki Bölüm"
+              />
             </div>
           )}
-          {status === "crash" && <p className="text-xs font-bold text-rose-600">💥 Duvara çarptı! Bloklarını kontrol et.</p>}
-          {status === "miss" && <p className="text-xs font-bold text-amber-700">Bayrağa ulaşamadı, tekrar dene!</p>}
+          {status === "crash" && (
+            <div className="w-full">
+              <FeedbackBanner status="wrong" message="Duvara çarptı! Bloklarını düzenleyip tekrar dene." />
+            </div>
+          )}
+          {status === "miss" && (
+            <div className="w-full">
+              <FeedbackBanner status="wrong" message="Bayrağa ulaşamadı, birkaç blok daha ekleyelim!" />
+            </div>
+          )}
         </div>
 
         {/* Visual Block Builder */}
         <div className="flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Blok Paleti</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">Blok Paleti</h3>
             <div className="grid grid-cols-3 gap-2">
-              <button onClick={() => addBlock("FWD")} className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-700">
+              <button
+                onClick={() => addBlock("FWD")}
+                className="rounded-2xl border-b-4 border-sky-800 bg-sky-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-sky-500 active:translate-y-0.5 active:border-b-0 transition"
+              >
                 + İleri Git
               </button>
-              <button onClick={() => addBlock("LEFT")} className="rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-indigo-700">
+              <button
+                onClick={() => addBlock("LEFT")}
+                className="rounded-2xl border-b-4 border-indigo-800 bg-indigo-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-500 active:translate-y-0.5 active:border-b-0 transition"
+              >
                 + Sola Dön
               </button>
-              <button onClick={() => addBlock("RIGHT")} className="rounded-xl bg-purple-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-purple-700">
+              <button
+                onClick={() => addBlock("RIGHT")}
+                className="rounded-2xl border-b-4 border-violet-800 bg-violet-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-violet-500 active:translate-y-0.5 active:border-b-0 transition"
+              >
                 + Sağa Dön
               </button>
             </div>
@@ -275,10 +313,10 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
           </div>
 
           <div className="flex gap-2">
-            <button onClick={run} disabled={running || blocks.length === 0} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-              <Play className="h-4 w-4 fill-white" /> Çalıştır
+            <button onClick={run} disabled={running || blocks.length === 0} className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-800 bg-emerald-600 py-3 text-sm font-extrabold text-white hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition">
+              <Play className="h-4 w-4 fill-white" /> Kodu Çalıştır
             </button>
-            <button onClick={() => loadLevel(idx)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
+            <button onClick={() => loadLevel(idx)} className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50 active:translate-y-0.5 transition">
               <RotateCcw className="h-4 w-4" /> Sıfırla
             </button>
           </div>

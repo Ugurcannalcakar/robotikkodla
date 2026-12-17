@@ -32,6 +32,12 @@ interface Level {
 
 import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "./FeedbackBanner";
+import {
+  GoalFlagSprite,
+  GoldStarSprite,
+  RobotSprite,
+  WallSprite,
+} from "./GameSprites";
 
 const BASE_LEVELS: Level[] = [
   {
@@ -393,7 +399,7 @@ export function PreschoolMazeGame({
             {level.hint}
           </p>
 
-          <div className="grid grid-cols-4 gap-2 sm:gap-3 bg-amber-50 p-3 sm:p-4 rounded-2xl border border-amber-200 w-full max-w-[360px] sm:max-w-[440px]">
+          <div className="grid grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-emerald-100/90 via-teal-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-emerald-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[440px]">
             {Array.from({ length: level.size * level.size }).map((_, idx) => {
               const x = idx % level.size;
               const y = Math.floor(idx / level.size);
@@ -407,26 +413,29 @@ export function PreschoolMazeGame({
               return (
                 <div
                   key={`${x}-${y}`}
-                  className={`flex aspect-square items-center justify-center rounded-xl border-2 text-4xl sm:text-5xl transition-all ${
+                  className={`relative flex aspect-square items-center justify-center rounded-2xl p-1.5 transition-all duration-200 ${
                     isRobot
-                      ? "bg-indigo-600 border-indigo-700 text-white scale-105 shadow-md"
+                      ? "bg-sky-100 border-2 border-sky-400 shadow-[0_4px_12px_rgba(2,132,199,0.22)] scale-[1.03]"
                       : isTarget
-                      ? "bg-emerald-500 border-emerald-600 text-white"
+                      ? "bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-700 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]"
                       : isObstacle
-                      ? "bg-slate-700 border-slate-800 text-slate-300"
-                      : "bg-white border-amber-100"
+                      ? "bg-slate-600/20 p-0.5"
+                      : "bg-white/95 border border-emerald-200/80 shadow-[inset_0_-3px_0_rgba(15,23,42,0.06)]"
                   }`}
                 >
                   {isRobot ? (
-                    "🤖"
+                    <RobotSprite
+                      mood={status === "won" ? "happy" : status === "crashed" ? "dizzy" : "normal"}
+                      className="h-full w-full p-0.5"
+                    />
                   ) : isTarget ? (
-                    "🏁"
+                    <GoalFlagSprite className="h-full w-full p-1" />
                   ) : isObstacle ? (
-                    "🧱"
+                    <WallSprite className="h-full w-full" />
                   ) : hasStar ? (
-                    <Star className="h-7 w-7 fill-amber-400 text-amber-500" />
+                    <GoldStarSprite className="h-4/5 w-4/5 animate-pulse" />
                   ) : (
-                    ""
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-200/70" />
                   )}
                 </div>
               );
@@ -472,33 +481,33 @@ export function PreschoolMazeGame({
               <button
                 onClick={() => addCommand("UP")}
                 disabled={isRunning}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-sky-300 border-b-4 bg-sky-50 p-4 text-sky-900 font-extrabold hover:bg-sky-100 active:translate-y-0.5 active:border-b-2 transition"
               >
-                <ArrowUp className="h-7 w-7" />
+                <ArrowUp className="h-7 w-7 text-sky-600" />
                 <span className="text-xs">Yukarı</span>
               </button>
               <button
                 onClick={() => addCommand("DOWN")}
                 disabled={isRunning}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-emerald-300 border-b-4 bg-emerald-50 p-4 text-emerald-900 font-extrabold hover:bg-emerald-100 active:translate-y-0.5 active:border-b-2 transition"
               >
-                <ArrowDown className="h-7 w-7" />
+                <ArrowDown className="h-7 w-7 text-emerald-600" />
                 <span className="text-xs">Aşağı</span>
               </button>
               <button
                 onClick={() => addCommand("LEFT")}
                 disabled={isRunning}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-300 border-b-4 bg-violet-50 p-4 text-violet-900 font-extrabold hover:bg-violet-100 active:translate-y-0.5 active:border-b-2 transition"
               >
-                <ArrowLeft className="h-7 w-7" />
+                <ArrowLeft className="h-7 w-7 text-violet-600" />
                 <span className="text-xs">Sola</span>
               </button>
               <button
                 onClick={() => addCommand("RIGHT")}
                 disabled={isRunning}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-100 p-4 text-amber-900 font-bold hover:bg-amber-200 active:scale-95 transition"
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-amber-300 border-b-4 bg-amber-50 p-4 text-amber-900 font-extrabold hover:bg-amber-100 active:translate-y-0.5 active:border-b-2 transition"
               >
-                <ArrowRight className="h-7 w-7" />
+                <ArrowRight className="h-7 w-7 text-amber-600" />
                 <span className="text-xs">Sağa</span>
               </button>
             </div>

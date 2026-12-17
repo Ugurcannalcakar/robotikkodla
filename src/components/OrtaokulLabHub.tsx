@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { GoldStarSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
 import {
   ArrowLeft,
   ArrowRight,
@@ -1077,7 +1078,7 @@ export function OrtaokulLabHub() {
                   <h2 className="text-lg font-extrabold text-slate-900">{rTask.title}</h2>
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{robotIdx + 1}/{weekData.robots.length}</span>
                 </div>
-                <div className="mx-auto grid max-w-xs grid-cols-4 gap-2 rounded-2xl bg-slate-900 p-3">
+                <div className="mx-auto grid max-w-xs grid-cols-4 gap-2 rounded-3xl border-2 border-slate-700 bg-slate-900 p-3.5 shadow-inner">
                   {Array.from({ length: rTask.gridSize * rTask.gridSize }, (_, idx) => {
                     const x = idx % rTask.gridSize;
                     const y = Math.floor(idx / rTask.gridSize);
@@ -1086,24 +1087,39 @@ export function OrtaokulLabHub() {
                     const cur = robotPos || { x: rTask.start.x, y: rTask.start.y, dir: 0 };
                     const isBot = cur.x === x && cur.y === y;
                     return (
-                      <div key={`${x}-${y}`} className={`relative flex aspect-square items-center justify-center rounded-xl text-2xl font-extrabold ${isObs ? "bg-rose-900/80" : isGoal ? "bg-amber-400/30 border-2 border-amber-400" : "bg-slate-800"}`}>
+                      <div
+                        key={`${x}-${y}`}
+                        className={`relative flex aspect-square items-center justify-center rounded-2xl p-1 transition-all duration-200 ${
+                          isBot
+                            ? "bg-sky-950/90 border-2 border-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.35)]"
+                            : isObs
+                            ? "bg-slate-800/40 p-0.5"
+                            : isGoal
+                            ? "bg-amber-500/20 border-2 border-amber-400/80"
+                            : "bg-slate-800/90 border border-slate-700/80"
+                        }`}
+                      >
                         {isBot ? (
-                          <div className="flex flex-col items-center leading-none">
-                            <span>🤖</span>
-                            <span className="mt-0.5 rounded bg-emerald-500 px-1 text-[10px] font-bold text-white">
-                              {DIR_ARROW[cur.dir]}
-                            </span>
-                          </div>
-                        ) : isGoal ? "⭐" : isObs ? "🧱" : ""}
+                          <RobotSprite
+                            heading={cur.dir as 0 | 1 | 2 | 3}
+                            className="h-full w-full p-0.5"
+                          />
+                        ) : isGoal ? (
+                          <GoldStarSprite className="h-4/5 w-4/5 animate-pulse" />
+                        ) : isObs ? (
+                          <WallSprite className="h-full w-full" />
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
+                        )}
                       </div>
                     );
                   })}
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
-                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "F"])} className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">+ İleri Git</button>
-                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "L"])} className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">↺ Sola Dön</button>
-                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "R"])} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">↻ Sağa Dön</button>
-                  <button disabled={robotRunning} onClick={() => { setCmds([]); setRobotPos(null); setActiveCmdIdx(null); setRobotFeedback(null); }} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-50"><RotateCcw className="h-4 w-4" /></button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "F"])} className="rounded-2xl border-b-4 border-sky-800 bg-sky-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition">+ İleri Git</button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "L"])} className="rounded-2xl border-b-4 border-indigo-800 bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition">↺ Sola Dön</button>
+                  <button disabled={robotRunning} onClick={() => setCmds((c) => [...c, "R"])} className="rounded-2xl border-b-4 border-violet-800 bg-violet-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-violet-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition">↻ Sağa Dön</button>
+                  <button disabled={robotRunning} onClick={() => { setCmds([]); setRobotPos(null); setActiveCmdIdx(null); setRobotFeedback(null); }} className="rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 active:translate-y-0.5 disabled:opacity-50 transition"><RotateCcw className="h-4 w-4" /></button>
                 </div>
                 <div className="min-h-[44px] flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5">
                   {cmds.length === 0 ? <span className="text-xs text-slate-400">Komut ekle... (Başlangıç yönü: Sağa ➡️)</span> : cmds.map((c, i) => (
