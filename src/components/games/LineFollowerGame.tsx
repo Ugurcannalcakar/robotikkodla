@@ -146,6 +146,13 @@ export function LineFollowerGame() {
   };
 
   const bot = track.points[stepIdx] ?? track.points[0];
+  const nextPt = track.points[Math.min(stepIdx + 1, track.points.length - 1)];
+  const prevPt = track.points[Math.max(stepIdx - 1, 0)];
+  const headingRad =
+    stepIdx < track.points.length - 1
+      ? Math.atan2(nextPt.y - bot.y, nextPt.x - bot.x)
+      : Math.atan2(bot.y - prevPt.y, bot.x - prevPt.x);
+  const headingDeg = Math.round((headingRad * 180) / Math.PI);
   const leftSeesBlack = bot.curve === "straight" || bot.curve === "left";
   const rightSeesBlack = bot.curve === "straight" || bot.curve === "right";
   const pathD = track.points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
@@ -223,12 +230,20 @@ export function LineFollowerGame() {
             strokeWidth="2"
           />
 
-          {/* Live Robot with 2 IR Sensors */}
-          <g className="transition-all duration-300" style={{ transform: `translate(${bot.x}px, ${bot.y}px)` }}>
+          {/* Live Robot with 2 IR Sensors mounted on the FRONT facing direction of travel */}
+          <g
+            className="transition-all duration-300"
+            style={{ transform: `translate(${bot.x}px, ${bot.y}px) rotate(${headingDeg}deg)` }}
+          >
             <circle cx="0" cy="0" r="20" fill="#0284c7" stroke="#ffffff" strokeWidth="3" />
-            <circle cx="-7" cy="-12" r="4.5" fill={leftSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#0f172a" strokeWidth="1.2" />
-            <circle cx="7" cy="-12" r="4.5" fill={rightSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#0f172a" strokeWidth="1.2" />
-            <circle cx="0" cy="3" r="6" fill="#38bdf8" />
+            {/* Front sensor bar */}
+            <rect x="10" y="-12" width="7" height="24" rx="3" fill="#0f172a" />
+            {/* Left sensor (top when facing right) */}
+            <circle cx="14" cy="-7" r="4.5" fill={leftSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
+            {/* Right sensor (bottom when facing right) */}
+            <circle cx="14" cy="7" r="4.5" fill={rightSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
+            {/* Direction arrow inside body */}
+            <polygon points="4,0 -5,-5 -5,5" fill="#bae6fd" />
           </g>
         </svg>
       </div>

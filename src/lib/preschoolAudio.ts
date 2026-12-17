@@ -86,14 +86,8 @@ export function speakTr(text: string) {
       voices.find((v) => v.lang.toLowerCase().includes("tr"));
     if (trVoice) u.voice = trVoice;
 
-    // Slight delay helps iOS Safari reliably speak after cancel()
-    setTimeout(() => {
-      try {
-        synth.speak(u);
-      } catch {
-        // ignore
-      }
-    }, 30);
+    // Speak synchronously inside the user gesture so iOS Safari does not block TTS
+    synth.speak(u);
   } catch {
     // ignore
   }

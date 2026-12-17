@@ -133,9 +133,9 @@ export function DroneRescueGame() {
           await new Promise((r) => setTimeout(r, 270));
           const nx = cx + (fn === "move_right" ? 1 : fn === "move_left" ? -1 : 0);
           const ny = cy + (fn === "move_down" ? 1 : fn === "move_up" ? -1 : 0);
-          bat = Math.max(0, bat - 10);
+          bat = Math.max(0, bat - 7);
           setBattery(bat);
-          if (bat <= 0) {
+          if (bat <= 0 && (nx !== mission.sos.x || ny !== mission.sos.y)) {
             setStatus("crash");
             setLog("Pil tükendi! Daha kısa bir rota planlamalısın.");
             setRunning(false);
@@ -209,7 +209,7 @@ export function DroneRescueGame() {
 
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-emerald-800">
           <BatteryCharging className="h-4 w-4 text-emerald-600" />
-          Pil: %{battery} (Her adım -10%)
+          Pil: %{battery} (Her adım -7%)
         </div>
       </div>
 

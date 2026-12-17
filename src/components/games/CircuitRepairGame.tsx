@@ -188,24 +188,54 @@ export function CircuitRepairGame() {
           {/* Wire to LED */}
           <path d="M 395 68 L 480 68 L 480 96" fill="none" stroke={fixed ? "#22c55e" : "#ef4444"} strokeWidth="4" />
 
-          {/* Clickable LED */}
+          {/* Clickable LED with Clear Polarity Badges (+/-) and Diode Symbol */}
           <g onClick={() => inspectPart("led")} className="cursor-pointer hover:opacity-90">
             {fixed && <circle cx="480" cy="116" r="34" fill="#22c55e" opacity="0.28" />}
             <circle
               cx="480"
               cy="116"
-              r="20"
-              fill={fixed ? "#22c55e" : "#475569"}
+              r="21"
+              fill={fixed ? "#22c55e" : "#334155"}
               stroke={fixed ? "#86efac" : "#94a3b8"}
               strokeWidth="3"
             />
-            <text x="480" y="88" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#fde047">
-              {mission.faultPart === "led" && !fixed ? "-" : "+"}
+            {/* LED Diode Arrow inside circle (points down when normal, up when reversed) */}
+            {mission.faultPart === "led" && !fixed ? (
+              <g fill="#f8fafc" stroke="#f8fafc" strokeWidth="2">
+                <line x1="471" y1="106" x2="489" y2="106" />
+                <polygon points="480,108 472,124 488,124" />
+              </g>
+            ) : (
+              <g fill="#f8fafc" stroke="#f8fafc" strokeWidth="2">
+                <polygon points="480,124 472,108 488,108" />
+                <line x1="471" y1="126" x2="489" y2="126" />
+              </g>
+            )}
+            {/* Top leg polarity badge (clearly offset left of the wire) */}
+            <circle
+              cx="452"
+              cy="86"
+              r="11"
+              fill={mission.faultPart === "led" && !fixed ? "#475569" : "#ef4444"}
+              stroke="#ffffff"
+              strokeWidth="1.5"
+            />
+            <text x="452" y="90" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#ffffff">
+              {mission.faultPart === "led" && !fixed ? "−" : "+"}
             </text>
-            <text x="480" y="152" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#cbd5e1">
-              {mission.faultPart === "led" && !fixed ? "+" : "-"}
+            {/* Bottom leg polarity badge */}
+            <circle
+              cx="452"
+              cy="148"
+              r="11"
+              fill={mission.faultPart === "led" && !fixed ? "#ef4444" : "#475569"}
+              stroke="#ffffff"
+              strokeWidth="1.5"
+            />
+            <text x="452" y="152" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#ffffff">
+              {mission.faultPart === "led" && !fixed ? "+" : "−"}
             </text>
-            <text x="512" y="120" fontSize="11" fontWeight="bold" fill={fixed ? "#4ade80" : "#94a3b8"}>
+            <text x="514" y="120" fontSize="11" fontWeight="bold" fill={fixed ? "#4ade80" : "#e2e8f0"}>
               {fixed ? "LED YANDI ✓" : "LED SÖNÜK"}
             </text>
           </g>
