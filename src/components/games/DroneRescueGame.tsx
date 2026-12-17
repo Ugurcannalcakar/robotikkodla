@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { BatteryCharging, CheckCircle2, Play, RotateCcw, Terminal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BatteryCharging, Play, RotateCcw, Terminal } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface DroneMission {
   id: number;
@@ -139,26 +142,105 @@ interface DroneRescueGameProps {
   onSolve?: (id: number) => void;
 }
 
+function hasDronePath(
+  start: { x: number; y: number },
+  sos: { x: number; y: number },
+  mountains: { x: number; y: number }[]
+): number {
+  const blocked = new Set(mountains.map((m) => `${m.x},${m.y}`));
+  const seen = new Set<string>([`${start.x},${start.y}`]);
+  const q: { x: number; y: number; d: number }[] = [{ ...start, d: 0 }];
+  while (q.length > 0) {
+    const cur = q.shift()!;
+    if (cur.x === sos.x && cur.y === sos.y) return cur.d;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const key = `${nx},${ny}`;
+      if (nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !blocked.has(key) && !seen.has(key)) {
+        seen.add(key);
+        q.push({ x: nx, y: ny, d: cur.d + 1 });
+      }
+    }
+  }
+  return -1;
+}
+
+function generateArenaDrone(tier: ArenaTier, seed: number): DroneMission {
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const mCount = tier === "kolay" ? 2 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
+  const minDist = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 5 : 6;
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const start = { x: rnd() % 5, y: rnd() % 5 };
+    const sos = { x: rnd() % 5, y: rnd() % 5 };
+    if (Math.abs(start.x - sos.x) + Math.abs(start.y - sos.y) < minDist) continue;
+    const mountains: { x: number; y: number }[] = [];
+    const used = new Set<string>([`${start.x},${start.y}`, `${sos.x},${sos.y}`]);
+    for (let t = 0; t < 50 && mountains.length < mCount; t++) {
+      const mx = rnd() % 5;
+      const my = rnd() % 5;
+      const k = `${mx},${my}`;
+      if (!used.has(k)) {
+        used.add(k);
+        mountains.push({ x: mx, y: my });
+      }
+    }
+    const dist = hasDronePath(start, sos, mountains);
+    if (dist >= minDist && dist <= 12) {
+      return {
+        id: 10000 + seed,
+        title: `Seviye Arenası • ${tName} #${seed}`,
+        brief: `Drone (${start.x}, ${start.y}) noktasında. ${mountains.length} dağ engelini aşarak (${sos.x}, ${sos.y}) SOS noktasına uç ve drop_kit() ile paketi bırak!`,
+        start,
+        sos,
+        mountains,
+        maxSteps: dist + 2,
+      };
+    }
+  }
+  return { ...MISSIONS[0], id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}` };
+}
+
 export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProps = {}) {
-  const [idx, setIdx] = useState(0);
-  const mission = ALL_MISSIONS[idx];
+  const arena = useGameArena({
+    gameKey: "highschool_drone",
+    returnPath: "/lise?game=drone&arena=1",
+    allItems: ALL_MISSIONS,
+    solvedIds,
+    onSolve,
+    generateArenaItem: (tier, seed) => generateArenaDrone(tier, seed),
+  });
+  const mission = arena.currentItem;
   const [code, setCode] = useState(EMPTY_TEMPLATE);
   const [drone, setDrone] = useState(mission.start);
   const [battery, setBattery] = useState(100);
-  const [solved, setSolved] = useState<number[]>(solvedIds);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<"idle" | "won" | "crash" | "miss">("idle");
   const [log, setLog] = useState("Kendi Python komutlarını yaz (veya aşağıdan ekle) ve çalıştır.");
 
-  const loadMission = (i: number) => {
-    const next = ALL_MISSIONS[i];
-    setIdx(i);
+  useEffect(() => {
     setCode(EMPTY_TEMPLATE);
-    setDrone(next.start);
+    setDrone(mission.start);
     setBattery(100);
     setRunning(false);
     setStatus("idle");
     setLog("Yeni görev hazır! Kendi uçuş kodunu yaz.");
+  }, [mission.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const loadMission = (i: number) => {
+    if (arena.selectBasicIdx(i)) {
+      setCode(EMPTY_TEMPLATE);
+      setBattery(100);
+      setRunning(false);
+      setStatus("idle");
+      setLog("Yeni görev hazır! Kendi uçuş kodunu yaz.");
+    }
   };
 
   const appendSnippet = (snippet: string) => {
@@ -239,10 +321,7 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
 
     if (dropped) {
       setStatus("won");
-      if (!solved.includes(mission.id)) {
-        setSolved((prev) => [...prev, mission.id]);
-      }
-      onSolve?.(mission.id);
+      arena.handleWin();
     } else {
       setStatus("miss");
       setLog("Drone SOS noktasına ulaşmadı veya sona drop_kit() eklemedin.");
@@ -252,25 +331,24 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {ALL_MISSIONS.map((m, i) => (
-            <button
-              key={m.id}
-              onClick={() => loadMission(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
-                i === idx
-                  ? "border-indigo-500 bg-indigo-100 text-indigo-950"
-                  : solved.includes(m.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solved.includes(m.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {m.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={loadMission}
+            getLabel={(m) => m.title}
+            accent="indigo"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ {mission.title}</span>
+        )}
 
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-emerald-800">
           <BatteryCharging className="h-4 w-4 text-emerald-600" />
@@ -378,7 +456,14 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
             </button>
             <button
               type="button"
-              onClick={() => loadMission(idx)}
+              onClick={() => {
+                setCode(EMPTY_TEMPLATE);
+                setDrone(mission.start);
+                setBattery(100);
+                setRunning(false);
+                setStatus("idle");
+                setLog("Görev sıfırlandı! Kendi uçuş kodunu yaz.");
+              }}
               className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50"
             >
               <RotateCcw className="h-4 w-4" />
@@ -391,12 +476,14 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
         <FeedbackBanner
           status="right"
           message={`Görev başarılı! Yardım paketi teslim edildi (Kalan Pil: %${battery}).`}
-          onNext={idx < ALL_MISSIONS.length - 1 ? () => loadMission(idx + 1) : undefined}
-          nextLabel="Sonraki Uçuş"
+          onNext={() => arena.handleNext()}
+          nextLabel={arena.nextLabel}
         />
       )}
       {(status === "crash" || status === "miss") && (
         <FeedbackBanner status="wrong" message={log} />
+      )}
+      </>
       )}
     </div>
   );

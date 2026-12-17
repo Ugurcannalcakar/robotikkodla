@@ -34,9 +34,12 @@ import {
   Zap,
 } from "lucide-react";
 import { GamificationHUD } from "@/components/GamificationHUD";
+import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
+import { InfiniteModeBar, isArenaPermanentlyUnlocked, markArenaUnlocked, recordArenaWin, type InfiniteTier } from "@/components/InfiniteModeBar";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import {
+  canEarnForGrade,
   playLevelUpFanfare,
   playSuccessChime,
   recordGamificationWin,
@@ -218,6 +221,10 @@ export function OrtaokulLabHub() {
   const [showLessonModal, setShowLessonModal] = useState(false);
   const [hubView, setHubView] = useState<"cards" | "videos" | "lab" | "circuit">("cards");
   const [circuitSolved, setCircuitSolved] = useState<number[]>([]);
+  const [labSolved, setLabSolved] = useState<number[]>([]);
+  const [labMode, setLabMode] = useState<"basic" | "infinite">("basic");
+  const [labTier, setLabTier] = useState<InfiniteTier>("kolay");
+  const [labInfSolved, setLabInfSolved] = useState(0);
   const [seedOffset, setSeedOffset] = useState(0);
   const [startedMods, setStartedMods] = useState<Partial<Record<LabModule, boolean>>>({});
 
@@ -231,10 +238,48 @@ export function OrtaokulLabHub() {
   const [gamifyRefresh, setGamifyRefresh] = useState(0);
   const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
+  const persistMiddleProgress = (nextCircuit: number[], nextLab: number[]) => {
+    try {
+      localStorage.setItem(
+        "rk_middle_progress_v1",
+        JSON.stringify({ circuit: nextCircuit, lab: nextLab })
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const pickArenaWeekForTier = (t: InfiniteTier) => {
+    const [min, max] =
+      t === "kolay" ? [1, 9] : t === "orta" ? [10, 19] : t === "zor" ? [20, 28] : [29, ORTAOKUL_TOTAL_WEEKS];
+    return min + Math.floor(Math.random() * (max - min + 1));
+  };
+
   useEffect(() => {
-    setActiveStudentState(getActiveStudent());
+    const st = getActiveStudent();
+    setActiveStudentState(st);
     setSeedOffset(Math.floor(Math.random() * 10000));
     taskStartRef.current = Date.now();
+    try {
+      const raw = localStorage.getItem("rk_middle_progress_v1");
+      if (raw) {
+        const p = JSON.parse(raw) as { circuit?: number[]; lab?: number[] };
+        if (Array.isArray(p.circuit)) setCircuitSolved(p.circuit);
+        if (Array.isArray(p.lab)) setLabSolved(p.lab);
+      }
+      const params = new URLSearchParams(window.location.search);
+      const g = params.get("game");
+      if (g === "circuit") setHubView("circuit");
+      else if (g === "lab") setHubView("lab");
+      if (st && (params.get("arena") === "1" || isArenaPermanentlyUnlocked("middle_lab"))) {
+        if (g !== "circuit") {
+          setLabMode("infinite");
+          setWeek(pickArenaWeekForTier("kolay"));
+        }
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
   const weekData = useMemo(() => generateOrtaokulWeek(week, seedOffset), [week, seedOffset]);
@@ -363,24 +408,43 @@ export function OrtaokulLabHub() {
       `+${earned.points} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`
     );
 
-    const g = recordGamificationWin({ points: earned.points, streak: nextStreak });
-    setGamifyRefresh((r) => r + 1);
-    if (g.leveledUp || g.newBadges.length > 0) {
-      playLevelUpFanfare();
-      setCelebration({
-        id: Date.now(),
-        text: g.leveledUp
-          ? "Seviye Atladın! Harikasın! 🚀"
-          : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
-      });
+    const gradeAllowed = canEarnForGrade("Ortaokul").allowed;
+    if (labMode === "infinite") {
+      setLabInfSolved((c) => c + 1);
+      recordArenaWin("middle_lab", labTier);
     } else {
-      playSuccessChime();
-      if (nextStreak >= 3) {
-        setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
+      if (week <= 15 && !labSolved.includes(week)) {
+        const nextLab = [...labSolved, week];
+        setLabSolved(nextLab);
+        persistMiddleProgress(circuitSolved, nextLab);
+        if (nextLab.filter((id) => id <= 15).length >= 15) {
+          markArenaUnlocked("middle_lab");
+        }
+      }
+      const g = recordGamificationWin({
+        points: 0,
+        streak: nextStreak,
+        difficulty: "basic",
+        category: "Ortaokul",
+      });
+      setGamifyRefresh((r) => r + 1);
+      if (g.leveledUp || g.newBadges.length > 0) {
+        playLevelUpFanfare();
+        setCelebration({
+          id: Date.now(),
+          text: g.leveledUp
+            ? "Seviye Atladın! Harikasın! 🚀"
+            : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
+        });
+      } else {
+        playSuccessChime();
+        if (nextStreak >= 3) {
+          setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
+        }
       }
     }
 
-    if (activeStudent) {
+    if (activeStudent && gradeAllowed) {
       saveBestWeeklyAttempt({
         student: activeStudent,
         week,
@@ -545,6 +609,7 @@ export function OrtaokulLabHub() {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 space-y-5">
+      <GradeMismatchBanner pageGrade="Ortaokul" />
       {/* Open Borderless 2-Column Hero matching Homepage & Weekly Plan */}
       <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8 space-y-3.5">
@@ -650,7 +715,7 @@ export function OrtaokulLabHub() {
                   <Wrench className="h-6 w-6" />
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                  {circuitSolved.length} / 25
+                  {Math.min(15, circuitSolved.filter((id) => id <= 15).length)} / 15
                 </span>
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700">
@@ -664,7 +729,7 @@ export function OrtaokulLabHub() {
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-all"
-                  style={{ width: `${Math.round((circuitSolved.length / 25) * 100)}%` }}
+                  style={{ width: `${Math.round((Math.min(15, circuitSolved.filter((id) => id <= 15).length) / 15) * 100)}%` }}
                 />
               </div>
               <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-emerald-600 transition">
@@ -734,13 +799,19 @@ export function OrtaokulLabHub() {
               Tüm Modüllere Dön
             </button>
             <span className="text-sm font-extrabold text-slate-900">
-              Devre Tamircisi ({circuitSolved.length} / 25)
+              Devre Tamircisi ({Math.min(15, circuitSolved.filter((id) => id <= 15).length)} / 15)
             </span>
           </div>
           <CircuitRepairGame
             solvedIds={circuitSolved}
             onSolve={(id) =>
-              setCircuitSolved((prev) => (prev.includes(id) ? prev : [...prev, id]))
+              setCircuitSolved((prev) => {
+                if (prev.includes(id)) return prev;
+                const next = [...prev, id];
+                persistMiddleProgress(next, labSolved);
+                recordGamificationWin({ points: 0, streak: 1, difficulty: "basic", category: "Ortaokul" });
+                return next;
+              })
             }
           />
         </div>
@@ -763,53 +834,71 @@ export function OrtaokulLabHub() {
         </span>
       </div>
 
-      {/* 37-Week Selector */}
-      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-indigo-600" />
-          <select
-            value={week}
-            onChange={(e) => selectWeek(Number(e.target.value))}
-            className="flex-1 sm:max-w-xs rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900"
-          >
-            {Array.from({ length: ORTAOKUL_TOTAL_WEEKS }, (_, i) => i + 1).map((w) => {
-              const t = getOrtaokulTier(w);
-              const done = doneIds.filter((id) => id.includes(`-${w}-`)).length;
-              return (
-                <option key={w} value={w}>
-                  {done >= TOTAL_WEEK_TASKS ? "✓ " : ""}
-                  {w}. Hafta — {t.label} ({done}/{TOTAL_WEEK_TASKS})
-                </option>
-              );
-            })}
-          </select>
-        </div>
+      {/* Temel Parkur (15 Aşama) + Seviye Arenası */}
+      <InfiniteModeBar
+        gameKey="middle_lab"
+        returnPath="/ortaokul?game=lab&arena=1"
+        mode={labMode}
+        onModeChange={(m) => {
+          setLabMode(m);
+          if (m === "infinite") {
+            selectWeek(pickArenaWeekForTier(labTier));
+          } else {
+            const firstUnsolved = Array.from({ length: 15 }, (_, i) => i + 1).find((w) => !labSolved.includes(w)) ?? 15;
+            selectWeek(firstUnsolved);
+          }
+        }}
+        tier={labTier}
+        onTierChange={(t) => {
+          setLabTier(t);
+          selectWeek(pickArenaWeekForTier(t));
+        }}
+        basicDoneCount={labSolved.filter((id) => id <= 15).length}
+        basicTotal={15}
+        infiniteSolvedCount={labInfSolved}
+      />
 
+      {labMode === "basic" ? (
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {Array.from({ length: ORTAOKUL_TOTAL_WEEKS }, (_, i) => i + 1).map((w) => {
-            const done = doneIds.filter((id) => id.includes(`-${w}-`)).length;
+          {Array.from({ length: 15 }, (_, i) => i + 1).map((w) => {
+            const maxUnlockedWeek = Math.min(15, labSolved.filter((id) => id <= 15).length + 1);
+            const locked = w > maxUnlockedWeek;
+            const done = labSolved.includes(w);
             const active = w === week;
             return (
               <button
                 key={w}
-                onClick={() => selectWeek(w)}
-                className={`flex shrink-0 flex-col items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                  active
+                disabled={locked}
+                onClick={() => !locked && selectWeek(w)}
+                className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                  locked
+                    ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed opacity-60"
+                    : active
                     ? "border-indigo-600 bg-indigo-600 text-white"
-                    : done >= TOTAL_WEEK_TASKS
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    : done
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                <span>{w}</span>
-                <span className={`text-[9px] ${active ? "text-indigo-200" : "text-slate-400"}`}>
-                  {done}/{TOTAL_WEEK_TASKS}
-                </span>
+                <span>{locked ? "🔒" : done ? "✓" : ""} {w}. Aşama</span>
               </button>
             );
           })}
         </div>
       </div>
+      ) : (
+        <div className="flex items-center justify-between rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-xs font-extrabold text-violet-900">
+          <span>⚔️ Seviye Arenası • {labTier.toUpperCase()} Görev Seti (Modül #{week})</span>
+          <button
+            type="button"
+            onClick={() => selectWeek(pickArenaWeekForTier(labTier))}
+            className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
+          >
+            Yeni Oyun
+          </button>
+        </div>
+      )}
 
       {/* 5-Zone Workspace */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

@@ -1,6 +1,23 @@
 // Unified Gamification Engine: XP, Levels, Daily Streak, Badges & Web Audio SFX
 // Zero external dependencies; stored locally in browser (ready to sync with Supabase later).
 
+import { getActiveStudent, type StudentAccount } from "@/lib/platformStore";
+
+export type GradeLevel = StudentAccount["level"];
+
+export function canEarnForGrade(pageGrade: GradeLevel): {
+  allowed: boolean;
+  studentLevel: GradeLevel | null;
+} {
+  if (typeof window === "undefined") return { allowed: true, studentLevel: null };
+  const student = getActiveStudent();
+  if (!student) return { allowed: true, studentLevel: null };
+  return {
+    allowed: student.level === pageGrade,
+    studentLevel: student.level,
+  };
+}
+
 export interface BadgeDef {
   id: string;
   icon: string;
@@ -145,8 +162,12 @@ export function recordGamificationWin(params: {
   points: number;
   streak: number;
   difficulty?: XpDifficulty;
+  category?: GradeLevel;
 }): { state: GamificationState; newBadges: BadgeDef[]; leveledUp: boolean } {
   const prev = loadGamification();
+  if (params.category && !canEarnForGrade(params.category).allowed) {
+    return { state: prev, newBadges: [], leveledUp: false };
+  }
   const prevLevel = getLevelInfo(prev.xp).current.name;
   const today = todayKey();
 

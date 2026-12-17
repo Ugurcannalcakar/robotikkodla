@@ -27,8 +27,11 @@ import {
   Zap,
 } from "lucide-react";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
+import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import { DroneRescueGame } from "@/components/games/DroneRescueGame";
+import { InfiniteModeBar, isArenaPermanentlyUnlocked, markArenaUnlocked, recordArenaWin, type InfiniteTier } from "@/components/InfiniteModeBar";
+import { canEarnForGrade, recordGamificationWin } from "@/lib/gamification";
 import {
   StudentAccount,
   calculateKahootPoints,
@@ -70,10 +73,52 @@ export function LiseArenaHub() {
   const [scoreRefresh, setScoreRefresh] = useState(0);
   const [hubView, setHubView] = useState<"cards" | "videos" | "arena" | "drone">("cards");
   const [droneSolved, setDroneSolved] = useState<number[]>([]);
+  const [arenaSolved, setArenaSolved] = useState<number[]>([]);
+  const [arenaMode, setArenaMode] = useState<"basic" | "infinite">("basic");
+  const [arenaTier, setArenaTier] = useState<InfiniteTier>("kolay");
+  const [arenaInfSolved, setArenaInfSolved] = useState(0);
+
+  const persistHighSchoolProgress = (nextDrone: number[], nextArena: number[]) => {
+    try {
+      localStorage.setItem(
+        "rk_highschool_progress_v1",
+        JSON.stringify({ drone: nextDrone, arena: nextArena })
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const pickLiseArenaWeek = (t: InfiniteTier) => {
+    const [min, max] =
+      t === "kolay" ? [1, 8] : t === "orta" ? [9, 17] : t === "zor" ? [18, 26] : [27, LISE_TOTAL_WEEKS];
+    return min + Math.floor(Math.random() * (max - min + 1));
+  };
 
   useEffect(() => {
-    setActiveStudent(getActiveStudent());
+    const st = getActiveStudent();
+    setActiveStudent(st);
     taskStartRef.current = Date.now();
+    try {
+      const raw = localStorage.getItem("rk_highschool_progress_v1");
+      if (raw) {
+        const p = JSON.parse(raw) as { drone?: number[]; arena?: number[] };
+        if (Array.isArray(p.drone)) setDroneSolved(p.drone);
+        if (Array.isArray(p.arena)) setArenaSolved(p.arena);
+      }
+      const params = new URLSearchParams(window.location.search);
+      const g = params.get("game");
+      if (g === "drone") setHubView("drone");
+      else if (g === "arena") setHubView("arena");
+      if (st && (params.get("arena") === "1" || isArenaPermanentlyUnlocked("highschool_arena"))) {
+        if (g !== "drone") {
+          setArenaMode("infinite");
+          setWeek(pickLiseArenaWeek("kolay"));
+        }
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
@@ -118,7 +163,28 @@ export function LiseArenaHub() {
     setTotalTimeMs(nextTime);
     setLastEarn(`+${gain} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`);
 
-    if (activeStudent) {
+    const gradeAllowed = canEarnForGrade("Lise").allowed;
+    if (arenaMode === "infinite") {
+      setArenaInfSolved((c) => c + 1);
+      recordArenaWin("highschool_arena", arenaTier);
+    } else {
+      if (week <= 15 && !arenaSolved.includes(week)) {
+        const nextArena = [...arenaSolved, week];
+        setArenaSolved(nextArena);
+        persistHighSchoolProgress(droneSolved, nextArena);
+        if (nextArena.filter((id) => id <= 15).length >= 15) {
+          markArenaUnlocked("highschool_arena");
+        }
+      }
+      recordGamificationWin({
+        points: 0,
+        streak: nextStreak,
+        difficulty: "basic",
+        category: "Lise",
+      });
+    }
+
+    if (activeStudent && gradeAllowed) {
       saveBestWeeklyAttempt({
         student: activeStudent,
         week,
@@ -164,6 +230,7 @@ export function LiseArenaHub() {
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8 space-y-5">
+      <GradeMismatchBanner pageGrade="Lise" />
       {/* Open Borderless 2-Column Hero matching Homepage & Weekly Plan */}
       <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8 space-y-3.5">
@@ -269,7 +336,7 @@ export function LiseArenaHub() {
                   <Plane className="h-6 w-6" />
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                  {droneSolved.length} / 25
+                  {Math.min(15, droneSolved.filter((id) => id <= 15).length)} / 15
                 </span>
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700">
@@ -283,7 +350,7 @@ export function LiseArenaHub() {
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className="h-full rounded-full bg-indigo-600 transition-all"
-                  style={{ width: `${Math.round((droneSolved.length / 25) * 100)}%` }}
+                  style={{ width: `${Math.round((Math.min(15, droneSolved.filter((id) => id <= 15).length) / 15) * 100)}%` }}
                 />
               </div>
               <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-extrabold text-white group-hover:bg-indigo-600 transition">
@@ -354,13 +421,19 @@ export function LiseArenaHub() {
               Tüm Modüllere Dön
             </button>
             <span className="text-sm font-extrabold text-slate-900">
-              Otonom Drone Kurtarma ({droneSolved.length} / 25)
+              Otonom Drone Kurtarma ({Math.min(15, droneSolved.filter((id) => id <= 15).length)} / 15)
             </span>
           </div>
           <DroneRescueGame
             solvedIds={droneSolved}
             onSolve={(id) =>
-              setDroneSolved((prev) => (prev.includes(id) ? prev : [...prev, id]))
+              setDroneSolved((prev) => {
+                if (prev.includes(id)) return prev;
+                const next = [...prev, id];
+                persistHighSchoolProgress(next, arenaSolved);
+                recordGamificationWin({ points: 0, streak: 1, difficulty: "basic", category: "Lise" });
+                return next;
+              })
             }
           />
         </div>
@@ -413,42 +486,71 @@ export function LiseArenaHub() {
         )}
       </div>
 
-      {/* 35-Week Selector */}
-      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-indigo-600" />
-          <select
-            value={week}
-            onChange={(e) => selectWeek(Number(e.target.value))}
-            className="flex-1 sm:max-w-xs rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900"
-          >
-            {Array.from({ length: LISE_TOTAL_WEEKS }, (_, i) => i + 1).map((w) => (
-              <option key={w} value={w}>
-                {w}. Hafta — {getLiseTier(w).label}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Temel Parkur (15 Aşama) + Seviye Arenası */}
+      <InfiniteModeBar
+        gameKey="highschool_arena"
+        returnPath="/lise?game=arena&arena=1"
+        mode={arenaMode}
+        onModeChange={(m) => {
+          setArenaMode(m);
+          if (m === "infinite") {
+            selectWeek(pickLiseArenaWeek(arenaTier));
+          } else {
+            const firstUnsolved = Array.from({ length: 15 }, (_, i) => i + 1).find((w) => !arenaSolved.includes(w)) ?? 15;
+            selectWeek(firstUnsolved);
+          }
+        }}
+        tier={arenaTier}
+        onTierChange={(t) => {
+          setArenaTier(t);
+          selectWeek(pickLiseArenaWeek(t));
+        }}
+        basicDoneCount={arenaSolved.filter((id) => id <= 15).length}
+        basicTotal={15}
+        infiniteSolvedCount={arenaInfSolved}
+      />
 
+      {arenaMode === "basic" ? (
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {Array.from({ length: LISE_TOTAL_WEEKS }, (_, i) => i + 1).map((w) => {
+          {Array.from({ length: 15 }, (_, i) => i + 1).map((w) => {
+            const maxUnlockedWeek = Math.min(15, arenaSolved.filter((id) => id <= 15).length + 1);
+            const locked = w > maxUnlockedWeek;
+            const done = arenaSolved.includes(w);
             const active = w === week;
             return (
               <button
                 key={w}
-                onClick={() => selectWeek(w)}
-                className={`shrink-0 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                  active
+                disabled={locked}
+                onClick={() => !locked && selectWeek(w)}
+                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                  locked
+                    ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed opacity-60"
+                    : active
                     ? "border-indigo-600 bg-indigo-600 text-white"
+                    : done
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                     : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                {w}
+                {locked ? "🔒" : done ? "✓" : ""} {w}. Aşama
               </button>
             );
           })}
         </div>
       </div>
+      ) : (
+        <div className="flex items-center justify-between rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-xs font-extrabold text-violet-900">
+          <span>⚔️ Seviye Arenası • {arenaTier.toUpperCase()} Mühendislik Görevi (Set #{week})</span>
+          <button
+            type="button"
+            onClick={() => selectWeek(pickLiseArenaWeek(arenaTier))}
+            className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
+          >
+            Yeni Oyun
+          </button>
+        </div>
+      )}
 
       {/* 7 Category Tabs */}
       <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">

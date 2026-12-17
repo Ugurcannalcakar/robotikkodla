@@ -46,7 +46,7 @@ export default function StudentProfilePage() {
   const [scores, setScores] = useState<WeeklyScoreEntry[]>([]);
   const [allWeeklyScores, setAllWeeklyScores] = useState<WeeklyScoreEntry[]>([]);
   const [gameStats, setGameStats] = useState<DetailedGameProgress[]>([]);
-  const [catFilter, setCatFilter] = useState<"all" | "Okul Öncesi" | "İlkokul">("all");
+  const [catFilter, setCatFilter] = useState<"all" | "Okul Öncesi" | "İlkokul" | "Ortaokul" | "Lise">("all");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -60,9 +60,7 @@ export default function StudentProfilePage() {
         .sort((a, b) => a.week - b.week);
       setScores(mine);
       setGameStats(getAllDetailedGameProgress(active.id));
-      if (active.level === "Okul Öncesi" || active.level === "İlkokul") {
-        setCatFilter(active.level);
-      }
+      setCatFilter(active.level);
     }
     setLoaded(true);
   }, []);
@@ -387,7 +385,7 @@ export default function StudentProfilePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5 print:hidden">
-            {(["all", "Okul Öncesi", "İlkokul"] as const).map((f) => (
+            {(["all", "Okul Öncesi", "İlkokul", "Ortaokul", "Lise"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -398,7 +396,7 @@ export default function StudentProfilePage() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {f === "all" ? "Tümü (24)" : f}
+                {f === "all" ? `Tümü (${gameStats.length})` : f}
               </button>
             ))}
           </div>

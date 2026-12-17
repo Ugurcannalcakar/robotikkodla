@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Lightbulb, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Lightbulb, Wrench } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
+import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
+import { useGameArena } from "@/lib/useGameArena";
 
 interface CircuitMission {
   id: number;
@@ -89,20 +91,33 @@ interface CircuitRepairGameProps {
 }
 
 export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGameProps = {}) {
-  const [idx, setIdx] = useState(0);
+  const arena = useGameArena({
+    gameKey: "middle_circuit",
+    returnPath: "/ortaokul?game=circuit&arena=1",
+    allItems: ALL_MISSIONS,
+    solvedIds,
+    onSolve,
+  });
   const [fixed, setFixed] = useState(false);
-  const [solved, setSolved] = useState<number[]>(solvedIds);
   const [wrongCount, setWrongCount] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const [wrongMsg, setWrongMsg] = useState("");
-  const mission = ALL_MISSIONS[idx];
+  const mission = arena.currentItem;
 
-  const load = (nextIdx: number) => {
-    setIdx(nextIdx);
+  useEffect(() => {
     setFixed(false);
     setWrongCount(0);
     setShowHint(false);
     setWrongMsg("");
+  }, [mission.id, arena.mode, arena.tier, arena.infSeed]);
+
+  const load = (nextIdx: number) => {
+    if (arena.selectBasicIdx(nextIdx)) {
+      setFixed(false);
+      setWrongCount(0);
+      setShowHint(false);
+      setWrongMsg("");
+    }
   };
 
   const inspectPart = (part: CircuitMission["faultPart"]) => {
@@ -110,10 +125,7 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
     if (part === mission.faultPart) {
       setFixed(true);
       setWrongMsg("");
-      if (!solved.includes(mission.id)) {
-        setSolved((prev) => [...prev, mission.id]);
-      }
-      onSolve?.(mission.id);
+      arena.handleWin();
     } else {
       setWrongCount((c) => c + 1);
       setWrongMsg("Bu parça sağlam görünüyor! Devreyi ve kodu tekrar incele.");
@@ -122,25 +134,24 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
+      <InfiniteModeBar {...arena.barProps} />
+
+      {arena.isBlockedByGate ? null : (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1">
-          {ALL_MISSIONS.map((m, i) => (
-            <button
-              key={m.id}
-              onClick={() => load(i)}
-              className={`shrink-0 inline-flex items-center gap-1 rounded-2xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition ${
-                i === idx
-                  ? "border-emerald-500 bg-emerald-100 text-emerald-950"
-                  : solved.includes(m.id)
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}
-            >
-              {solved.includes(m.id) && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {m.title}
-            </button>
-          ))}
-        </div>
+        {arena.mode === "basic" ? (
+          <BasicLevelStrip
+            items={arena.basicItems}
+            activeIdx={arena.idx}
+            maxUnlockedIdx={arena.maxUnlockedIdx}
+            solvedIds={solvedIds}
+            onSelect={load}
+            getLabel={(m) => m.title}
+            accent="emerald"
+          />
+        ) : (
+          <span className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {mission.title}</span>
+        )}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
           <Wrench className="h-3.5 w-3.5 text-emerald-600" />
           Arızalı Parçayı Bul &amp; Tıkla
@@ -319,11 +330,20 @@ export function CircuitRepairGame({ solvedIds = [], onSolve }: CircuitRepairGame
         <FeedbackBanner
           status="right"
           message={`Arıza giderildi! ${mission.fixLabel}.`}
-          onNext={idx < ALL_MISSIONS.length - 1 ? () => load(idx + 1) : undefined}
-          nextLabel="Sonraki Arıza"
+          onNext={() =>
+            arena.handleNext(() => {
+              setFixed(false);
+              setWrongCount(0);
+              setShowHint(false);
+              setWrongMsg("");
+            })
+          }
+          nextLabel={arena.nextLabel}
         />
       )}
       {wrongMsg && <FeedbackBanner status="wrong" message={wrongMsg} />}
+      </>
+      )}
     </div>
   );
 }

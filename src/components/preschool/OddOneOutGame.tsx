@@ -6,7 +6,28 @@ import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
-import { useGameArena } from "@/lib/useGameArena";
+import { pickTierBandItem, useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
+
+function generateArenaOdd(tier: ArenaTier, seed: number) {
+  const base = pickTierBandItem(tier, seed, LEVELS);
+  const oddItem = base.items[base.answerIdx];
+  const normalItems = base.items.filter((_, i) => i !== base.answerIdx);
+  const totalCount = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 5 : 6;
+  const items: string[] = [];
+  for (let i = 0; i < totalCount - 1; i++) {
+    items.push(normalItems[i % normalItems.length]);
+  }
+  items.push(oddItem);
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    ...base,
+    id: 10000 + seed,
+    title: `${tName} • ${totalCount} Kart`,
+    items,
+    answerIdx: items.length - 1,
+  };
+}
 
 interface OddLevel {
   id: number;
@@ -65,6 +86,7 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
     allItems: LEVELS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaOdd(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
@@ -126,7 +148,15 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
         {level.title} — Hangisi <span className="text-teal-700 underline">farklı</span>?
       </p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 max-w-2xl mx-auto">
+      <div
+        className={`grid ${
+          order.length <= 3
+            ? "grid-cols-3 max-w-xl"
+            : order.length >= 5
+            ? "grid-cols-2 sm:grid-cols-3 max-w-2xl"
+            : "grid-cols-2 sm:grid-cols-4 max-w-2xl"
+        } gap-3.5 sm:gap-4 mx-auto`}
+      >
         {order.map((origIdx, displayIdx) => {
           const item = level.items[origIdx];
           const isPicked = pickedIdx === displayIdx;

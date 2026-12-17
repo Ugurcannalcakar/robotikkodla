@@ -37,6 +37,7 @@ import { PreschoolVideoLessons } from "./PreschoolVideoLessons";
 import { unlockMobileAudio } from "@/lib/preschoolAudio";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { IosAudioHint } from "@/components/IosAudioHint";
+import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { GamificationHUD } from "@/components/GamificationHUD";
 import {
   playLevelUpFanfare,
@@ -186,7 +187,7 @@ export function PreschoolHub() {
   const markDone = (key: keyof ProgressState, id: number) => {
     setProgress((prev) => {
       if (prev[key].includes(id)) return prev;
-      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic" });
+      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic", category: "Okul Öncesi" });
       setGamifyRefresh((r) => r + 1);
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
@@ -249,6 +250,7 @@ export function PreschoolHub() {
   return (
     <div className="space-y-6" onPointerDown={() => unlockMobileAudio()}>
       <IosAudioHint />
+      <GradeMismatchBanner pageGrade="Okul Öncesi" />
       {/* Clean 4-Tab Top Navigation (Dead-simple for parents & kids) */}
       <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-2">

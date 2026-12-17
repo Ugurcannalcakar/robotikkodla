@@ -7,6 +7,29 @@ import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
+
+const MEMORY_POOL = [
+  "🤖", "⭐", "🚀", "🔋", "🍎", "🍌", "🍇", "🐱",
+  "🐶", "🐸", "☀️", "🌙", "🔴", "🔵", "🟢", "🟡",
+];
+
+function generateArenaMemory(tier: ArenaTier, seed: number): { id: number; title: string; pairs: string[] } {
+  const pairCount = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
+  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const pool = [...MEMORY_POOL];
+  for (let i = pool.length - 1; i > 0; i--) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `${tName} • ${pairCount} Çift (${pairCount * 2} Kart) #${seed}`,
+    pairs: pool.slice(0, pairCount),
+  };
+}
 
 interface MemoryTheme {
   id: number;
@@ -63,6 +86,7 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
     allItems: THEMES,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaMemory(tier, seed),
   });
   const theme = arena.currentItem;
   const [deck, setDeck] = useState<string[]>(() => buildDeck(theme.pairs));
@@ -143,7 +167,11 @@ export function MemoryGame({ solvedIds = [], onSolve }: MemoryGameProps) {
 
       <p className="text-center text-sm font-bold text-indigo-800">{theme.title}</p>
 
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-[380px] sm:max-w-lg mx-auto">
+      <div
+        className={`grid ${
+          deck.length <= 6 ? "grid-cols-3 max-w-[320px]" : "grid-cols-4 max-w-[380px] sm:max-w-lg"
+        } gap-2.5 sm:gap-3 w-full mx-auto`}
+      >
         {deck.map((emoji, i) => {
           const open = flipped.includes(i) || matched.includes(i);
           return (

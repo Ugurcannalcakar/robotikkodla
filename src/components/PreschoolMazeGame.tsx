@@ -302,8 +302,8 @@ function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
-  const size = tier === "ultra" ? 5 : 4;
-  const obsCount = tier === "kolay" ? 2 : tier === "orta" ? 3 : tier === "zor" ? 4 : 6;
+  const size = tier === "zor" || tier === "ultra" ? 5 : 4;
+  const obsCount = tier === "kolay" ? 2 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
   const starCount = tier === "kolay" ? 1 : tier === "ultra" ? 3 : 2;
   const start = { x: 0, y: size - 1 };
   const target = { x: size - 1, y: 0 };

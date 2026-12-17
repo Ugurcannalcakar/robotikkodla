@@ -13,10 +13,14 @@ export interface GameArenaStats {
 export interface GameCatalogItem {
   gameKey: string;
   tabId: string;
-  category: "Okul Öncesi" | "İlkokul";
+  category: "Okul Öncesi" | "İlkokul" | "Ortaokul" | "Lise";
   label: string;
   href: string;
-  storageKey: "rk_preschool_progress_v1" | "rk_primary_progress_v1";
+  storageKey:
+    | "rk_preschool_progress_v1"
+    | "rk_primary_progress_v1"
+    | "rk_middle_progress_v1"
+    | "rk_highschool_progress_v1";
 }
 
 export const BASIC_LEVEL_TARGET = 15;
@@ -48,6 +52,12 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   { gameKey: "primary_logic", tabId: "logic", category: "İlkokul", label: "Mantık Kapısı", href: "/ilkokul?game=logic", storageKey: "rk_primary_progress_v1" },
   { gameKey: "primary_pixel", tabId: "pixel", category: "İlkokul", label: "Piksel Kodlama", href: "/ilkokul?game=pixel", storageKey: "rk_primary_progress_v1" },
   { gameKey: "primary_flow", tabId: "flow", category: "İlkokul", label: "Akış Sırası", href: "/ilkokul?game=flow", storageKey: "rk_primary_progress_v1" },
+  // Ortaokul
+  { gameKey: "middle_circuit", tabId: "circuit", category: "Ortaokul", label: "Devre Tamircisi", href: "/ortaokul?game=circuit", storageKey: "rk_middle_progress_v1" },
+  { gameKey: "middle_lab", tabId: "lab", category: "Ortaokul", label: "Dijital Laboratuvar", href: "/ortaokul?game=lab", storageKey: "rk_middle_progress_v1" },
+  // Lise
+  { gameKey: "highschool_drone", tabId: "drone", category: "Lise", label: "Otonom Drone (Python)", href: "/lise?game=drone", storageKey: "rk_highschool_progress_v1" },
+  { gameKey: "highschool_arena", tabId: "arena", category: "Lise", label: "Mühendislik Arenası", href: "/lise?game=arena", storageKey: "rk_highschool_progress_v1" },
 ];
 
 function emptyStats(): GameArenaStats {
@@ -163,7 +173,13 @@ export function recordArenaWin(gameKey: string, tier: ArenaTier): GameArenaStats
     lastPlayedAt: now,
   };
   saveAllArenaStats({ ...map, [gameKey]: next }, sid);
-  recordGamificationWin({ points: 0, streak: 1, difficulty: tier });
+  const catalogItem = GAME_CATALOG.find((g) => g.gameKey === gameKey);
+  recordGamificationWin({
+    points: 0,
+    streak: 1,
+    difficulty: tier,
+    category: catalogItem?.category,
+  });
   return next;
 }
 
@@ -181,25 +197,38 @@ export function getAllDetailedGameProgress(studentId?: string | null): DetailedG
   if (typeof window === "undefined") return [];
   let preschoolMap: Record<string, number[]> = {};
   let primaryMap: Record<string, number[]> = {};
+  let middleMap: Record<string, number[]> = {};
+  let highschoolMap: Record<string, number[]> = {};
   try {
     const r1 = localStorage.getItem("rk_preschool_progress_v1");
     if (r1) preschoolMap = JSON.parse(r1) as Record<string, number[]>;
-  } catch {
-    // ignore
-  }
+  } catch { /* ignore */ }
   try {
     const r2 = localStorage.getItem("rk_primary_progress_v1");
     if (r2) primaryMap = JSON.parse(r2) as Record<string, number[]>;
-  } catch {
-    // ignore
-  }
+  } catch { /* ignore */ }
+  try {
+    const r3 = localStorage.getItem("rk_middle_progress_v1");
+    if (r3) middleMap = JSON.parse(r3) as Record<string, number[]>;
+  } catch { /* ignore */ }
+  try {
+    const r4 = localStorage.getItem("rk_highschool_progress_v1");
+    if (r4) highschoolMap = JSON.parse(r4) as Record<string, number[]>;
+  } catch { /* ignore */ }
 
   const sid = studentId !== undefined ? studentId : getActiveStudent()?.id ?? null;
   const sStats = loadAllArenaStats(sid);
   const gStats = loadAllArenaStats(null);
 
   return GAME_CATALOG.map((item) => {
-    const src = item.storageKey === "rk_preschool_progress_v1" ? preschoolMap : primaryMap;
+    const src =
+      item.storageKey === "rk_preschool_progress_v1"
+        ? preschoolMap
+        : item.storageKey === "rk_primary_progress_v1"
+        ? primaryMap
+        : item.storageKey === "rk_middle_progress_v1"
+        ? middleMap
+        : highschoolMap;
     const arr = Array.isArray(src[item.tabId]) ? src[item.tabId] : [];
     const basicDone = Math.min(
       BASIC_LEVEL_TARGET,

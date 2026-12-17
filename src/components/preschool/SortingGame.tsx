@@ -6,7 +6,24 @@ import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
-import { useGameArena } from "@/lib/useGameArena";
+import { pickTierBandItem, useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
+
+function generateArenaSorting(tier: ArenaTier, seed: number) {
+  const base = pickTierBandItem(tier, seed, GAMES);
+  const targetCount = tier === "kolay" ? 4 : tier === "orta" ? 6 : tier === "zor" ? 8 : 10;
+  const items: SortItem[] = [];
+  for (let i = 0; i < targetCount; i++) {
+    items.push(base.items[i % base.items.length]);
+  }
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    ...base,
+    id: 10000 + seed,
+    title: `${tName} • ${base.title} (${targetCount} Kart)`,
+    items,
+  };
+}
 
 interface SortItem {
   emoji: string;
@@ -91,6 +108,7 @@ export function SortingGame({ solvedIds = [], onSolve }: SortingGameProps) {
     allItems: GAMES,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaSorting(tier, seed),
   });
   const game = arena.currentItem;
   const [items, setItems] = useState<SortItem[]>(() => shuffleItems(game.items));

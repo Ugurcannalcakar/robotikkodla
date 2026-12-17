@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Award, Binary, Blocks, Box, Bug, Cpu, Crosshair, Film, Gamepad2, GitBranch, Grid3x3, Hash, Home, ListOrdered, Play, Repeat, Route, Star, Zap } from "lucide-react";
 import { AnimatedGuide } from "@/components/AnimatedGuide";
 import { IosAudioHint } from "@/components/IosAudioHint";
+import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { LineFollowerGame } from "@/components/games/LineFollowerGame";
 import { SmartHomeGame } from "@/components/games/SmartHomeGame";
 import { GamificationHUD } from "@/components/GamificationHUD";
@@ -112,7 +113,7 @@ export function PrimaryHub() {
   const markDone = (key: keyof ProgressState, id: number) => {
     setProgress((prev) => {
       if (prev[key].includes(id)) return prev;
-      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic" });
+      const g = recordGamificationWin({ points: 0, streak: 1, difficulty: "basic", category: "İlkokul" });
       setGamifyRefresh((r) => r + 1);
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
@@ -181,6 +182,7 @@ export function PrimaryHub() {
   return (
     <div className="space-y-6">
       <IosAudioHint />
+      <GradeMismatchBanner pageGrade="İlkokul" />
       {/* Clean 3-Tab Top Navigation */}
       <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_6px_20px_rgba(15,41,66,0.05)] flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-2">

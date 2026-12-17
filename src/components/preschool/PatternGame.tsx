@@ -72,15 +72,18 @@ function generateInfinitePattern(tier: InfiniteTier, seed: number): PatternPuzzl
   const [a, b, c, d] = chosen;
 
   if (tier === "kolay") {
-    return { id: 1000 + seed, title: `Sonsuz Örüntü • Kolay #${seed}`, sequence: [a, b, a, b], options: [a, b, c], answer: a };
+    return { id: 1000 + seed, title: `Seviye Arenası • Kolay #${seed}`, sequence: [a, b, a, b], options: [a, b, c], answer: a };
   }
   if (tier === "orta") {
-    return { id: 1000 + seed, title: `Sonsuz Örüntü • Orta #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
+    return { id: 1000 + seed, title: `Seviye Arenası • Orta #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
   }
   if (tier === "zor") {
-    return { id: 1000 + seed, title: `Sonsuz Örüntü • Zor #${seed}`, sequence: [a, b, c, a, b], options: [a, b, c], answer: c };
+    return { id: 1000 + seed, title: `Seviye Arenası • Zor #${seed}`, sequence: [a, b, c, a, b, c], options: [a, b, c, d], answer: a };
   }
-  return { id: 1000 + seed, title: `Sonsuz Örüntü • Ultra Zor #${seed}`, sequence: [a, b, c, d, a, b], options: [a, b, c, d], answer: c };
+  if (seed % 2 === 0) {
+    return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor #${seed}`, sequence: [a, b, a, c, a, b, a], options: [a, b, c, d], answer: c };
+  }
+  return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor #${seed}`, sequence: [a, b, c, d, a, b, c], options: [a, b, c, d], answer: d };
 }
 
 const GAME_KEY = "preschool_pattern";
