@@ -30,6 +30,7 @@ import { MemoryGame } from "./MemoryGame";
 import { OddOneOutGame } from "./OddOneOutGame";
 import { RobotPartsGame } from "./RobotPartsGame";
 import { SimonRobotGame } from "./SimonRobotGame";
+import { RhythmCodingGame } from "@/components/games/RhythmCodingGame";
 import { ActivityCards } from "./ActivityCards";
 import { ReportCard } from "./ReportCard";
 import { PreschoolVideoLessons } from "./PreschoolVideoLessons";
@@ -55,6 +56,7 @@ type TabId =
   | "odd"
   | "parts"
   | "simon"
+  | "rhythm"
   | "cards"
   | "report";
 
@@ -68,6 +70,7 @@ interface ProgressState {
   odd: number[];
   parts: number[];
   simon: number[];
+  rhythm: number[];
 }
 
 const STORAGE_KEY = "rk_preschool_progress_v1";
@@ -118,6 +121,11 @@ const GAME_GUIDES: Partial<Record<TabId, { title: string; howToPlay: string; ski
     howToPlay: "Önce Sırayı Çal butonuna basarak robotun yaktığı renkleri ve sesleri takip edin, ardından aynı sırayla renklere dokunun.",
     skill: "İşitsel-görsel hafıza ve sıra takibi",
   },
+  rhythm: {
+    title: "Ritim Kodlama",
+    howToPlay: "Önce Hedef Melodiyi Dinle butonuna basın. Ardından DO, RE, MI, SOL nota bloklarını aynı sırayla dizip robotu dans ettirin!",
+    skill: "Müzikal algoritma, ritim ve işitsel hafıza",
+  },
 };
 
 export function PreschoolHub() {
@@ -132,6 +140,7 @@ export function PreschoolHub() {
     odd: [],
     parts: [],
     simon: [],
+    rhythm: [],
   });
   const [gamifyRefresh, setGamifyRefresh] = useState(0);
   const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
@@ -151,6 +160,7 @@ export function PreschoolHub() {
           odd: Array.isArray(parsed.odd) ? parsed.odd : [],
           parts: Array.isArray(parsed.parts) ? parsed.parts : [],
           simon: Array.isArray(parsed.simon) ? parsed.simon : [],
+          rhythm: Array.isArray(parsed.rhythm) ? parsed.rhythm : [],
         });
       }
     } catch {
@@ -193,7 +203,8 @@ export function PreschoolHub() {
     progress.memory.length +
     progress.odd.length +
     progress.parts.length +
-    progress.simon.length;
+    progress.simon.length +
+    progress.rhythm.length;
 
   const gameCards: {
     id: keyof ProgressState;
@@ -202,16 +213,18 @@ export function PreschoolHub() {
     icon: typeof Puzzle;
     color: string;
     done: number;
+    total: number;
   }[] = [
-    { id: "maze", label: "Labirent", desc: "Yön oklarıyla robotu yıldıza ulaştır.", icon: Puzzle, color: "bg-sky-100 text-sky-700", done: progress.maze.length },
-    { id: "pattern", label: "Örüntü", desc: "Sıradaki eksik şekil veya rengi bul.", icon: Grid3x3, color: "bg-amber-100 text-amber-700", done: progress.pattern.length },
-    { id: "debug", label: "Hata Avı", desc: "Robotun yolundaki yanlış oku yakala.", icon: Bug, color: "bg-rose-100 text-rose-700", done: progress.debug.length },
-    { id: "sequence", label: "Sıralama", desc: "Günlük adımları doğru sıraya diz.", icon: ListOrdered, color: "bg-emerald-100 text-emerald-700", done: progress.sequence.length },
-    { id: "sorting", label: "Ayırma", desc: "Nesneleri özelliğine göre grupla.", icon: Layers, color: "bg-indigo-100 text-indigo-700", done: progress.sorting.length },
-    { id: "memory", label: "Hafıza", desc: "Aynı kartları aklında tutup eşleştir.", icon: Brain, color: "bg-violet-100 text-violet-700", done: progress.memory.length },
-    { id: "odd", label: "Farklıyı Bul", desc: "Gruba uymayan farklı nesneyi seç.", icon: Eye, color: "bg-orange-100 text-orange-700", done: progress.odd.length },
-    { id: "parts", label: "Robot Parçaları", desc: "Robotun sensör ve parçalarını tanı.", icon: Cpu, color: "bg-teal-100 text-teal-700", done: progress.parts.length },
-    { id: "simon", label: "Renk Sırası", desc: "Yanan renk ve ses sırasını tekrar et.", icon: Music, color: "bg-pink-100 text-pink-700", done: progress.simon.length },
+    { id: "rhythm", label: "Ritim Kodlama", desc: "DO-RE-MI-SOL notalarını diz ve robotu dans ettir!", icon: Music, color: "bg-sky-100 text-sky-700", done: progress.rhythm.length, total: 15 },
+    { id: "maze", label: "Labirent", desc: "Yön oklarıyla robotu yıldıza ulaştır.", icon: Puzzle, color: "bg-sky-100 text-sky-700", done: progress.maze.length, total: 25 },
+    { id: "pattern", label: "Örüntü", desc: "Sıradaki eksik şekil veya rengi bul.", icon: Grid3x3, color: "bg-amber-100 text-amber-700", done: progress.pattern.length, total: 25 },
+    { id: "debug", label: "Hata Avı", desc: "Robotun yolundaki yanlış oku yakala.", icon: Bug, color: "bg-rose-100 text-rose-700", done: progress.debug.length, total: 25 },
+    { id: "sequence", label: "Sıralama", desc: "Günlük adımları doğru sıraya diz.", icon: ListOrdered, color: "bg-emerald-100 text-emerald-700", done: progress.sequence.length, total: 25 },
+    { id: "sorting", label: "Ayırma", desc: "Nesneleri özelliğine göre grupla.", icon: Layers, color: "bg-indigo-100 text-indigo-700", done: progress.sorting.length, total: 25 },
+    { id: "memory", label: "Hafıza", desc: "Aynı kartları aklında tutup eşleştir.", icon: Brain, color: "bg-violet-100 text-violet-700", done: progress.memory.length, total: 25 },
+    { id: "odd", label: "Farklıyı Bul", desc: "Gruba uymayan farklı nesneyi seç.", icon: Eye, color: "bg-orange-100 text-orange-700", done: progress.odd.length, total: 25 },
+    { id: "parts", label: "Robot Parçaları", desc: "Robotun sensör ve parçalarını tanı.", icon: Cpu, color: "bg-teal-100 text-teal-700", done: progress.parts.length, total: 25 },
+    { id: "simon", label: "Renk Sırası", desc: "Yanan renk ve ses sırasını tekrar et.", icon: Music, color: "bg-pink-100 text-pink-700", done: progress.simon.length, total: 25 },
   ];
 
   const isPlayingGame = gameCards.some((g) => g.id === tab);
@@ -232,7 +245,7 @@ export function PreschoolHub() {
             }`}
           >
             <Gamepad2 className="h-4 w-4" />
-            Oyunlar (9)
+            Oyunlar (10)
           </button>
           <button
             type="button"
@@ -274,7 +287,7 @@ export function PreschoolHub() {
 
         <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-sm font-extrabold text-amber-900">
           <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-          {totalStars} / 225 Yıldız
+          {totalStars} / 240 Yıldız
         </div>
       </div>
 
@@ -316,7 +329,7 @@ export function PreschoolHub() {
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <span>{currentGame.label}</span>
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-800">
-              {currentGame.done} / 25
+              {currentGame.done} / {currentGame.total}
             </span>
           </div>
         </div>
@@ -327,7 +340,7 @@ export function PreschoolHub() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {gameCards.map((g) => {
             const GIcon = g.icon;
-            const pct = Math.round((g.done / 25) * 100);
+            const pct = Math.round((g.done / g.total) * 100);
             return (
               <button
                 key={g.id}
@@ -341,7 +354,7 @@ export function PreschoolHub() {
                       <GIcon className="h-6 w-6" />
                     </div>
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                      {g.done} / 25
+                      {g.done} / {g.total}
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-sky-700">
@@ -477,6 +490,12 @@ export function PreschoolHub() {
         <SimonRobotGame
           solvedIds={progress.simon}
           onSolve={(id) => markDone("simon", id)}
+        />
+      )}
+      {tab === "rhythm" && (
+        <RhythmCodingGame
+          solvedIds={progress.rhythm}
+          onSolve={(id) => markDone("rhythm", id)}
         />
       )}
       {tab === "videos" && <PreschoolVideoLessons />}

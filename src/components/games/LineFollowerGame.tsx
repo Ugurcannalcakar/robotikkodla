@@ -1,0 +1,300 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Play, RotateCcw } from "lucide-react";
+import { FeedbackBanner } from "@/components/FeedbackBanner";
+
+type Action = "FWD" | "LEFT" | "RIGHT";
+type TrackPoint = { x: number; y: number; curve: "straight" | "left" | "right" };
+
+const TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[] = [
+  {
+    id: 1,
+    title: "1. İlk Viraj",
+    desc: "Düz git ve sola dönerek bitiş çizgisine ulaş.",
+    points: [
+      { x: 70, y: 165, curve: "straight" },
+      { x: 150, y: 165, curve: "straight" },
+      { x: 240, y: 160, curve: "left" },
+      { x: 310, y: 120, curve: "left" },
+      { x: 380, y: 80, curve: "straight" },
+      { x: 470, y: 75, curve: "straight" },
+      { x: 540, y: 75, curve: "straight" },
+    ],
+  },
+  {
+    id: 2,
+    title: "2. S-Viraj Pisti",
+    desc: "Hem sola hem sağa kıvrılan pistte sensörleri doğru yönet.",
+    points: [
+      { x: 60, y: 170, curve: "straight" },
+      { x: 130, y: 170, curve: "straight" },
+      { x: 190, y: 155, curve: "left" },
+      { x: 235, y: 105, curve: "left" },
+      { x: 280, y: 65, curve: "right" },
+      { x: 350, y: 65, curve: "right" },
+      { x: 410, y: 115, curve: "straight" },
+      { x: 470, y: 155, curve: "left" },
+      { x: 540, y: 155, curve: "straight" },
+    ],
+  },
+  {
+    id: 3,
+    title: "3. MEB Yarışma Pisti",
+    desc: "Keskin dönüşlü yarışma parkurunu sıfır hatayla tamamla!",
+    points: [
+      { x: 55, y: 175, curve: "straight" },
+      { x: 115, y: 175, curve: "left" },
+      { x: 165, y: 120, curve: "left" },
+      { x: 215, y: 60, curve: "right" },
+      { x: 285, y: 60, curve: "right" },
+      { x: 335, y: 125, curve: "right" },
+      { x: 390, y: 175, curve: "left" },
+      { x: 455, y: 150, curve: "left" },
+      { x: 505, y: 90, curve: "straight" },
+      { x: 550, y: 80, curve: "straight" },
+    ],
+  },
+];
+
+function MiniSensorDiagram({ mode }: { mode: "both" | "left" | "right" }) {
+  return (
+    <svg viewBox="0 0 80 40" className="h-9 w-16 shrink-0 rounded-lg border border-slate-200 bg-white">
+      {/* Black line */}
+      {mode === "both" && <rect x="33" y="0" width="14" height="40" fill="#0f172a" />}
+      {mode === "left" && <rect x="16" y="0" width="14" height="40" fill="#0f172a" />}
+      {mode === "right" && <rect x="50" y="0" width="14" height="40" fill="#0f172a" />}
+      {/* Left & Right sensor dots */}
+      <circle cx="24" cy="20" r="6" fill={mode === "both" || mode === "left" ? "#ef4444" : "#cbd5e1"} stroke="#fff" strokeWidth="2" />
+      <circle cx="56" cy="20" r="6" fill={mode === "both" || mode === "right" ? "#ef4444" : "#cbd5e1"} stroke="#fff" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function LineFollowerGame() {
+  const [trackIdx, setTrackIdx] = useState(0);
+  const track = TRACKS[trackIdx];
+
+  const [bothBlack, setBothBlack] = useState<Action>("FWD");
+  const [leftBlack, setLeftBlack] = useState<Action>("RIGHT");
+  const [rightBlack, setRightBlack] = useState<Action>("LEFT");
+
+  const [stepIdx, setStepIdx] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState<"idle" | "won" | "offtrack">("idle");
+  const [failReason, setFailReason] = useState("");
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const reset = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    setRunning(false);
+    setStepIdx(0);
+    setStatus("idle");
+    setFailReason("");
+  };
+
+  const loadTrack = (i: number) => {
+    reset();
+    setTrackIdx(i);
+  };
+
+  const runTrack = () => {
+    if (running) return;
+    reset();
+    setRunning(true);
+
+    let i = 0;
+    const tick = () => {
+      const pt = track.points[i];
+      setStepIdx(i);
+
+      if (pt.curve === "straight" && bothBlack !== "FWD") {
+        setRunning(false);
+        setStatus("offtrack");
+        setFailReason("İki sensör de siyah çizgideyken robot İleri Gitmeli!");
+        return;
+      }
+      if (pt.curve === "left" && leftBlack !== "LEFT") {
+        setRunning(false);
+        setStatus("offtrack");
+        setFailReason("Çizgi sola kıvrıldı (Sol Sensör Siyah)! Sol sensör kuralını 'Sola Dön' yapmalısın.");
+        return;
+      }
+      if (pt.curve === "right" && rightBlack !== "RIGHT") {
+        setRunning(false);
+        setStatus("offtrack");
+        setFailReason("Çizgi sağa kıvrıldı (Sağ Sensör Siyah)! Sağ sensör kuralını 'Sağa Dön' yapmalısın.");
+        return;
+      }
+
+      if (i >= track.points.length - 1) {
+        setRunning(false);
+        setStatus("won");
+        return;
+      }
+      i += 1;
+      timerRef.current = window.setTimeout(tick, 340);
+    };
+
+    timerRef.current = window.setTimeout(tick, 180);
+  };
+
+  const bot = track.points[stepIdx] ?? track.points[0];
+  const leftSeesBlack = bot.curve === "straight" || bot.curve === "left";
+  const rightSeesBlack = bot.curve === "straight" || bot.curve === "right";
+  const pathD = track.points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {TRACKS.map((t, i) => (
+            <button
+              key={t.id}
+              onClick={() => loadTrack(i)}
+              className={`rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition ${
+                i === trackIdx
+                  ? "border-amber-500 bg-amber-100 text-amber-950"
+                  : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              {t.title}
+            </button>
+          ))}
+        </div>
+
+        {/* Live Sensor Dashboard */}
+        <div className="flex items-center gap-2 text-xs font-extrabold">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border ${
+              leftSeesBlack
+                ? "bg-slate-900 text-white border-slate-900"
+                : "bg-slate-100 text-slate-500 border-slate-200"
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${leftSeesBlack ? "bg-rose-400" : "bg-slate-400"}`} />
+            Sol Sensör: {leftSeesBlack ? "SİYAH" : "BEYAZ"}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border ${
+              rightSeesBlack
+                ? "bg-slate-900 text-white border-slate-900"
+                : "bg-slate-100 text-slate-500 border-slate-200"
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${rightSeesBlack ? "bg-rose-400" : "bg-slate-400"}`} />
+            Sağ Sensör: {rightSeesBlack ? "SİYAH" : "BEYAZ"}
+          </span>
+        </div>
+      </div>
+
+      <p className="text-xs sm:text-sm font-semibold text-slate-600">
+        {track.desc} Aşağıdaki 3 sensör şekline bak ve robotun ne yapacağını seç:
+      </p>
+
+      {/* Live SVG Racetrack */}
+      <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-[#f8fafc] p-3">
+        <svg viewBox="0 0 600 220" className="w-full h-auto">
+          <defs>
+            <pattern id="trackGridV2" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#e2e8f0" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="600" height="220" fill="url(#trackGridV2)" rx="16" />
+          <path d={pathD} fill="none" stroke="#cbd5e1" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={pathD} fill="none" stroke="#0f172a" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Start & Finish */}
+          <circle cx={track.points[0].x} cy={track.points[0].y} r="10" fill="#0ea5e9" stroke="#fff" strokeWidth="3" />
+          <rect
+            x={track.points[track.points.length - 1].x - 6}
+            y={track.points[track.points.length - 1].y - 20}
+            width="12"
+            height="40"
+            rx="4"
+            fill="#10b981"
+            stroke="#fff"
+            strokeWidth="2"
+          />
+
+          {/* Live Robot with 2 IR Sensors */}
+          <g className="transition-all duration-300" style={{ transform: `translate(${bot.x}px, ${bot.y}px)` }}>
+            <circle cx="0" cy="0" r="20" fill="#0284c7" stroke="#ffffff" strokeWidth="3" />
+            <circle cx="-7" cy="-12" r="4.5" fill={leftSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#0f172a" strokeWidth="1.2" />
+            <circle cx="7" cy="-12" r="4.5" fill={rightSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#0f172a" strokeWidth="1.2" />
+            <circle cx="0" cy="3" r="6" fill="#38bdf8" />
+          </g>
+        </svg>
+      </div>
+
+      {/* 3 Visual Rule Cards with Mini Sensor Diagrams */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {[
+          { mode: "both" as const, title: "İki Sensör Siyah", sub: "Çizgi tam ortada", val: bothBlack, set: setBothBlack },
+          { mode: "left" as const, title: "Sol Sensör Siyah", sub: "Çizgi sola kıvrıldı", val: leftBlack, set: setLeftBlack },
+          { mode: "right" as const, title: "Sağ Sensör Siyah", sub: "Çizgi sağa kıvrıldı", val: rightBlack, set: setRightBlack },
+        ].map((rule) => (
+          <div key={rule.mode} className="rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <MiniSensorDiagram mode={rule.mode} />
+              <div>
+                <div className="text-xs font-extrabold text-slate-900">{rule.title}</div>
+                <div className="text-[11px] font-semibold text-slate-500">{rule.sub}</div>
+              </div>
+            </div>
+            <select
+              disabled={running}
+              value={rule.val}
+              onChange={(e) => {
+                rule.set(e.target.value as Action);
+                setStatus("idle");
+              }}
+              className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-900 focus:border-sky-500 focus:outline-none"
+            >
+              <option value="FWD">→ İleri Git</option>
+              <option value="LEFT">↺ Sola Dön</option>
+              <option value="RIGHT">↻ Sağa Dön</option>
+            </select>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={running}
+          onClick={runTrack}
+          className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-800 bg-emerald-600 py-3 text-sm font-extrabold text-white hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-50 transition"
+        >
+          <Play className="h-4 w-4 fill-white" />
+          {running ? "Robot Pistte İlerliyor..." : "Pisti Başlat"}
+        </button>
+        <button
+          type="button"
+          onClick={reset}
+          className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50"
+        >
+          <RotateCcw className="h-4 w-4" /> Sıfırla
+        </button>
+      </div>
+
+      {status === "won" && (
+        <FeedbackBanner
+          status="right"
+          message="Harika! Robot tüm virajları sensörleriyle hatasız tamamladı!"
+          onNext={trackIdx < TRACKS.length - 1 ? () => loadTrack(trackIdx + 1) : undefined}
+          nextLabel="Sonraki Pist"
+        />
+      )}
+      {status === "offtrack" && (
+        <FeedbackBanner status="wrong" message={failReason} />
+      )}
+    </div>
+  );
+}
