@@ -298,7 +298,7 @@ export function TeacherPortal() {
                 {[
                   {
                     icon: GraduationCap,
-                    title: "MEB 37 Haftalık Plan",
+                    title: "Haftalık Kodlama Ligi",
                     desc: "Müfredata tam uyumlu içerikler",
                     color: "text-sky-600 bg-sky-50",
                   },

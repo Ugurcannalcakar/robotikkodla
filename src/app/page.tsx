@@ -67,7 +67,7 @@ const tiers = [
     features: [
       "Sensör, Mantık, Ohm Lab",
       "C++ & Python",
-      "MEB 37 Haftalık Plan",
+      "Yıllık Haftalık Kodlama Ligi",
     ],
     image: "/images/level-middle.jpg",
     badgeBg: "bg-emerald-600 text-white",
@@ -123,7 +123,7 @@ const whyItems = [
     color: "text-slate-700 bg-slate-100",
   },
   {
-    title: "1300+ Görev ve 37 Hafta",
+    title: "1300+ Görev ve Tüm Yıl",
     icon: Trophy,
     color: "text-amber-600 bg-amber-50",
   },
@@ -299,7 +299,7 @@ export default function HomePage() {
                   "Türkiye Yüzyılı Maarif Modeli ile Uyumlu İçerik",
                   "Yaşa ve Seviyeye Özel 4 Kademeli Eğitim",
                   "Etkileşimli Oyunlar ve Sesli Rehberlik",
-                  "MEB 37 Haftalık Plan ile Tam Uyum",
+                  "MEB Yıllık Müfredatı ile Tam Uyum",
                 ].map((item) => (
                   <li
                     key={item}

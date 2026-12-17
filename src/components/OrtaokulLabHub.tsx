@@ -562,7 +562,7 @@ export function OrtaokulLabHub() {
             Ortaokul <span className="text-emerald-600">Dijital Laboratuvarı</span>
           </h1>
           <p className="max-w-2xl text-sm sm:text-base text-slate-600">
-            37 hafta × {TOTAL_WEEK_TASKS} deney = <strong className="text-slate-900">{ORTAOKUL_TOTAL_WEEKS * TOTAL_WEEK_TASKS}</strong> uygulamalı sensör, mantık devresi, Arduino/Python ve robotik görevi.
+            Tüm eğitim yılı boyunca <strong className="text-slate-900">{ORTAOKUL_TOTAL_WEEKS * TOTAL_WEEK_TASKS}</strong> uygulamalı sensör, mantık devresi, Arduino/Python ve robotik görevi.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700">
@@ -570,7 +570,7 @@ export function OrtaokulLabHub() {
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> 10 Modül &amp; Oyun
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> 37 Haftalık MEB Planı
+              <CheckCircle2 className="h-3.5 w-3.5 text-sky-600" /> Yıllık MEB Müfredatı
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" /> Video Dersler &amp; Lab
@@ -626,7 +626,7 @@ export function OrtaokulLabHub() {
             }`}
           >
             <CalendarDays className="h-4 w-4" />
-            37 Haftalık Plan
+            Haftalık Program
           </button>
         </div>
 
@@ -692,7 +692,7 @@ export function OrtaokulLabHub() {
                       <MIcon className="h-6 w-6" />
                     </div>
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
-                      37 Hafta
+                      Yıllık Plan
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700">

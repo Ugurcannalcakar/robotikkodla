@@ -582,7 +582,7 @@ export default function PrivateAdminPage() {
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5 text-xs">
                 {[
-                  { href: "/haftalik-plan", label: "37 Haftalık Plan" },
+                  { href: "/haftalik-plan", label: "Haftalık Kodlama Ligi" },
                   { href: "/ogretmen-paneli", label: "Öğretmen & Öğrenci Paneli" },
                   { href: "/rk-ai-studio-z4p9", label: "AI & TEKNOFEST Stüdyo" },
                   { href: "/rk-video-ders-k2w8", label: "Video Ders Önizleme" },

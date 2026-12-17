@@ -213,7 +213,7 @@ export default function StudentProfilePage() {
               Gelişim Analizim &amp; Aşama Durumu
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              37 haftalık müfredat ilerlemen, çözüm hızın ve kişisel performans özetin.
+              Yıllık müfredat ilerlemen, çözüm hızın ve kişisel performans özetin.
             </p>
           </div>
           <button
@@ -239,7 +239,7 @@ export default function StudentProfilePage() {
               />
             </div>
             <p className="text-[11px] text-indigo-700">
-              {scores.length} / 37 hafta tamamlandı
+              {scores.length} hafta tamamlandı
             </p>
           </div>
 
@@ -313,7 +313,7 @@ export default function StudentProfilePage() {
             Kaldığın Yerden Devam Et ({student.level})
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            Kendi eğitim kademene veya 37 haftalık plan sayfasına geçerek puanını artırabilirsin.
+            Kendi eğitim kademene veya Haftalık Kodlama Ligi sayfasına geçerek puanını artırabilirsin.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

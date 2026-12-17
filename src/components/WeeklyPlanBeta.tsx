@@ -427,7 +427,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 <Zap className="h-3.5 w-3.5 text-amber-500" />
                 {program === "summer"
                   ? `Yaz Okulu Modu • ${totalWeeks} Hafta`
-                  : `MEB Uyumlu • ${TOTAL_WEEKS} Haftalık Plan`}
+                  : "MEB Müfredatına Uyumlu • Yıllık Lig"}
               </div>
               {activeStudent ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800">
@@ -449,8 +449,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 Haftalık Kodlama Ligi
               </h1>
               <div className="mt-2.5 inline-flex items-center rounded-full bg-gradient-to-r from-sky-600 to-blue-700 px-5 py-1.5 text-lg sm:text-2xl font-extrabold text-white shadow-md">
-                ({totalWeeks} Hafta ×{" "}
-                <span className="ml-1.5 text-amber-300">{TASKS_PER_WEEK} Görev</span>)
+                Her Hafta •{" "}
+                <span className="ml-1.5 text-amber-300">{TASKS_PER_WEEK} Yeni Görev</span>
               </div>
             </div>
 
@@ -463,7 +463,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             <div className="pointer-events-none absolute inset-4 rounded-full bg-sky-300/20 blur-3xl" />
             <img
               src="/images/weekly-plan-hero.png"
-              alt="37 Haftalık Plan Maskotu"
+              alt="Haftalık Kodlama Ligi Maskotu"
               className="relative z-10 h-auto w-full max-w-[390px] object-contain drop-shadow-[0_14px_24px_rgba(15,41,66,0.12)]"
             />
           </div>
@@ -472,7 +472,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         {/* 5 Feature Pills */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {[
-            { icon: CalendarDays, label: `${totalWeeks}`, sub: "Hafta", color: "text-amber-600 bg-amber-50" },
+            { icon: CalendarDays, label: "Tüm Yıl", sub: "Haftalık Lig", color: "text-amber-600 bg-amber-50" },
             { icon: Target, label: `${TASKS_PER_WEEK}`, sub: "Görev / Hafta", color: "text-orange-600 bg-orange-50" },
             { icon: BookOpen, label: "Konu Anlatım", sub: "Kartları", color: "text-sky-600 bg-sky-50" },
             { icon: Trophy, label: "Puan ve", sub: "Sıralama", color: "text-yellow-600 bg-yellow-50" },
@@ -712,7 +712,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   program === "meb" ? "bg-slate-900 text-white" : "text-slate-700"
                 }`}
               >
-                MEB (37 Hafta)
+                Eğitim Yılı
               </button>
               <button
                 onClick={() => switchProgram("summer")}
@@ -744,13 +744,6 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </div>
         )}
 
-        <button
-          onClick={regenerateWeek}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100 transition"
-        >
-          <RefreshCw className="h-4 w-4" />
-          Farklı Sorular Üret (Set #{seedOffset + 1})
-        </button>
       </div>
 
       {/* Week Selector (Quick Dropdown + Scrollable Pills) */}
