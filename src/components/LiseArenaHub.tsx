@@ -59,6 +59,33 @@ function sigmoid(z: number): number {
   return 1 / (1 + Math.exp(-z));
 }
 
+const AI_CLASSIFIER_SCENARIOS: {
+  tag: string;
+  title: string;
+  desc: string;
+  unit: string;
+  min: number;
+  max: number;
+  initial: number;
+  threshold: number;
+  op: ">=" | "<=";
+  activeLabel: string;
+  idleLabel: string;
+}[] = [
+  { tag: "Sıcaklık AI", title: "Akıllı Klima Sınıflandırıcı", desc: "Oda sıcaklığı 28°C veya üstüne çıktığında klima otomatik devreye girsin!", unit: "°C", min: 10, max: 45, initial: 20, threshold: 28, op: ">=", activeLabel: "Karar: SICAK → Klimayı Aç (1)", idleLabel: "Karar: NORMAL → Bekle (0)" },
+  { tag: "Otonom Fren", title: "Çarpışma Önleyici Radar", desc: "Öndeki araçla mesafe 20 cm veya altına indiğinde acil fren aktif olsun!", unit: "cm", min: 5, max: 80, initial: 55, threshold: 20, op: "<=", activeLabel: "Karar: TEHLİKE → Acil Fren (1)", idleLabel: "Karar: GÜVENLİ → Devam Et (0)" },
+  { tag: "Işık AI", title: "Akıllı Sokak Lambası", desc: "Ortam ışığı 300 lux veya altına düştüğünde sokak lambaları yansın!", unit: "lux", min: 50, max: 900, initial: 650, threshold: 300, op: "<=", activeLabel: "Karar: KARANLIK → Lambayı Yak (1)", idleLabel: "Karar: AYDINLIK → Kapalı Tut (0)" },
+  { tag: "Tarım AI", title: "Sera Nem Otomasyonu", desc: "Toprak nemi %35 veya altına indiğinde damlama sulama başlasın!", unit: "%", min: 10, max: 95, initial: 65, threshold: 35, op: "<=", activeLabel: "Karar: KURU → Sulamayı Başlat (1)", idleLabel: "Karar: NEMLİ → Bekle (0)" },
+  { tag: "Ses AI", title: "Kütüphane Gürültü Dedektörü", desc: "Gürültü seviyesi 70 dB veya üstüne çıkınca sessizlik uyarısı yansın!", unit: "dB", min: 30, max: 110, initial: 45, threshold: 70, op: ">=", activeLabel: "Karar: GÜRÜLTÜLÜ → Uyarı Ver (1)", idleLabel: "Karar: SESSİZ → Normal (0)" },
+  { tag: "Batarya AI", title: "Drone Düşük Pil Koruması", desc: "Pil seviyesi %20 veya altına düştüğünde eve dönüş (RTH) başlasın!", unit: "%", min: 5, max: 100, initial: 65, threshold: 20, op: "<=", activeLabel: "Karar: DÜŞÜK PİL → Üsse Dön (1)", idleLabel: "Karar: PİL İYİ → Göreve Devam (0)" },
+  { tag: "Güvenlik AI", title: "Mutfak Gaz Alarmı", desc: "Gaz yoğunluğu 350 ppm veya üstüne çıktığında aspiratör ve alarm çalışsın!", unit: "ppm", min: 50, max: 700, initial: 140, threshold: 350, op: ">=", activeLabel: "Karar: KAÇAK → Alarm Çal (1)", idleLabel: "Karar: TEMİZ HAVA → Normal (0)" },
+  { tag: "İşlemci AI", title: "Sunucu CPU Soğutma", desc: "İşlemci sıcaklığı 75°C veya üstüne çıktığında turbo fan devreye girsin!", unit: "°C", min: 30, max: 100, initial: 48, threshold: 75, op: ">=", activeLabel: "Karar: AŞIRI ISINMA → Turbo Fan (1)", idleLabel: "Karar: SERİN → Sessiz Mod (0)" },
+  { tag: "Enerji AI", title: "Rüzgar Türbini Freni", desc: "Rüzgar hızı 25 m/s veya üstüne çıkınca türbini korumak için fren aktif olsun!", unit: "m/s", min: 2, max: 40, initial: 12, threshold: 25, op: ">=", activeLabel: "Karar: FIRTINA → Türbini Kilitle (1)", idleLabel: "Karar: İDEAL RÜZGAR → Üretim (0)" },
+  { tag: "Trafik AI", title: "Akıllı Hız Radarı", desc: "Araç hızı 90 km/s veya üstüne çıktığında hız uyarısı aktif olsun!", unit: "km/s", min: 30, max: 140, initial: 65, threshold: 90, op: ">=", activeLabel: "Karar: HIZ AŞIMI → Uyarı Yak (1)", idleLabel: "Karar: YASAL HIZ → Normal (0)" },
+  { tag: "Sağlık AI", title: "Akıllı Saat Nabız Uyarısı", desc: "Dinlenme nabzı 115 bpm veya üstüne çıktığında mola uyarısı verilsin!", unit: "bpm", min: 55, max: 160, initial: 76, threshold: 115, op: ">=", activeLabel: "Karar: YÜKSEK NABIZ → Mola Ver (1)", idleLabel: "Karar: NORMAL NABIZ → Devam (0)" },
+  { tag: "Hava AI", title: "Buzlanma Erken Uyarısı", desc: "Asfalt sıcaklığı 2°C veya altına indiğinde buzlanma uyarısı yansın!", unit: "°C", min: -10, max: 25, initial: 12, threshold: 2, op: "<=", activeLabel: "Karar: BUZLANMA → Uyarı Yak (1)", idleLabel: "Karar: YOL AÇIK → Normal (0)" },
+];
+
 export function LiseArenaHub() {
   const [week, setWeek] = useState(1);
   const [tab, setTab] = useState<LiseTab>("algo");
@@ -124,7 +151,12 @@ export function LiseArenaHub() {
 
   useEffect(() => {
     taskStartRef.current = Date.now();
-  }, [week, tab]);
+    const sc = AI_CLASSIFIER_SCENARIOS[(week - 1 + arenaSeed) % AI_CLASSIFIER_SCENARIOS.length];
+    setTemp(sc.initial);
+    setW1(0.6);
+    setW2(0.6);
+    setBias(-0.4);
+  }, [week, tab, arenaSeed]);
 
   const liseRank =
     xp >= 4000
@@ -591,40 +623,81 @@ export function LiseArenaHub() {
       {/* Main Content Card */}
       {tab === "ai" ? (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
-          {tierMeta.tier < 3 ? (
+          {tierMeta.tier < 3 ? (() => {
+            const sc = AI_CLASSIFIER_SCENARIOS[(week - 1 + arenaSeed) % AI_CLASSIFIER_SCENARIOS.length];
+            const triggered = sc.op === ">=" ? temp >= sc.threshold : temp <= sc.threshold;
+            return (
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">
-                  <Sparkles className="h-3.5 w-3.5" /> Yapay Zekâ Mantığına Giriş
+                  <Sparkles className="h-3.5 w-3.5" /> {sc.tag}
+                </span>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-600">
+                  Eşik: {sc.op} {sc.threshold} {sc.unit}
                 </span>
               </div>
               <h2 className="text-xl font-extrabold text-slate-900">
-                Akıllı Sınıflandırıcı: Sıcak mı, Normal mi?
+                {sc.title}
               </h2>
               <p className="text-sm text-slate-600">
-                Bilgisayarlar karar verirken eşik değerleri kullanır. Kaydırıcıyı hareket ettirip yapay zekâ kararını izle!
+                {sc.desc}
               </p>
               <div className="rounded-2xl bg-slate-950 p-6 text-center space-y-3">
-                <p className="font-mono text-4xl font-extrabold text-cyan-300">{temp} °C</p>
-                <input type="range" min={10} max={45} value={temp} onChange={(e) => setTemp(Number(e.target.value))} className="w-full max-w-md accent-violet-500" />
+                <p className="font-mono text-4xl font-extrabold text-cyan-300">
+                  {temp} {sc.unit}
+                </p>
+                <input
+                  type="range"
+                  min={sc.min}
+                  max={sc.max}
+                  value={temp}
+                  onChange={(e) => setTemp(Number(e.target.value))}
+                  className="w-full max-w-md accent-violet-500"
+                />
                 <div>
-                  <span className={`inline-block rounded-xl px-5 py-2 text-sm font-extrabold ${temp >= 28 ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"}`}>
-                    {temp >= 28 ? "Karar: SICAK → Klimayı Aç (1)" : "Karar: NORMAL → Bekle (0)"}
+                  <span
+                    className={`inline-block rounded-xl px-5 py-2 text-sm font-extrabold ${
+                      triggered
+                        ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                        : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                    }`}
+                  >
+                    {triggered ? sc.activeLabel : sc.idleLabel}
                   </span>
                 </div>
               </div>
-              <div className="flex justify-end">
-                <button onClick={() => { markSolved(`ai-${week}`, 100); nextTabOrWeek(); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
-                  {arenaMode === "infinite" ? "Yeni Oyun" : "Anladım, Sonraki Aşama"} <ArrowRight className="h-4 w-4" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500">
+                  {triggered
+                    ? "✅ Harika! Karar mekanizmasını doğru eşikle tetikledin."
+                    : `Kaydırıcıyı ${sc.op === ">=" ? `${sc.threshold} ${sc.unit} veya üstüne` : `${sc.threshold} ${sc.unit} veya altına`} getir!`}
+                </span>
+                <button
+                  disabled={!triggered}
+                  onClick={() => {
+                    markSolved(`ai-${week}-${arenaSeed}`, 100);
+                    nextTabOrWeek();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-40 transition"
+                >
+                  {arenaMode === "infinite" ? "Yeni Oyun" : "Sonraki Aşama"} <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
-          ) : (() => {
-            const targetGate: "AND" | "OR" = week % 2 === 0 ? "OR" : "AND";
+            );
+          })() : (() => {
+            const gates: ("AND" | "OR" | "NAND" | "NOR")[] = ["AND", "OR", "NAND", "NOR"];
+            const targetGate = gates[(week + arenaSeed) % gates.length];
+            const gateTr =
+              targetGate === "AND" ? "VE" : targetGate === "OR" ? "VEYA" : targetGate === "NAND" ? "VE-DEĞİL" : "VEYA-DEĞİL";
             const expectedTable =
               targetGate === "AND"
                 ? ([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 1]] as const)
-                : ([[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1]] as const);
+                : targetGate === "OR"
+                ? ([[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1]] as const)
+                : targetGate === "NAND"
+                ? ([[0, 0, 1], [0, 1, 1], [1, 0, 1], [1, 1, 0]] as const)
+                : ([[0, 0, 1], [0, 1, 0], [1, 0, 0], [1, 1, 0]] as const);
             const matchedRows = expectedTable.filter(
               ([ix1, ix2, exp]) => (sigmoid(w1 * ix1 + w2 * ix2 + bias) >= 0.5 ? 1 : 0) === exp
             ).length;
@@ -633,7 +706,7 @@ export function LiseArenaHub() {
             return (
               <div className="space-y-5">
                 <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-900">
-                  🎯 <strong>Görev:</strong> Ağırlıkları (<code>w₁, w₂</code>) ve <code>bias</code> değerini ayarlayarak aşağıdaki 4 satırda <strong>{targetGate} ({targetGate === "AND" ? "VE" : "VEYA"})</strong> kapısını nörona öğret! ({matchedRows}/4 doğru)
+                  🎯 <strong>Görev:</strong> Ağırlıkları (<code>w₁, w₂</code>) ve <code>bias</code> değerini ayarlayarak aşağıdaki 4 satırda <strong>{targetGate} ({gateTr})</strong> kapısını nörona öğret! ({matchedRows}/4 doğru)
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -693,22 +766,22 @@ export function LiseArenaHub() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-extrabold text-emerald-900">
                     <span>✓ Tebrikler! Nöron {targetGate} kapısını 4/4 öğrendi! (+300 XP)</span>
                     <button
-                      onClick={() => { markSolved(`ai-${week}`, 300); nextTabOrWeek(); }}
+                      onClick={() => { markSolved(`ai-${week}-${arenaSeed}`, 300); nextTabOrWeek(); }}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
                     >
-                      Sonraki Kategori <ArrowRight className="h-4 w-4" />
+                      {arenaMode === "infinite" ? "Yeni Oyun" : "Sonraki Aşama"} <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
-                ) : (
+                ) : arenaMode === "infinite" ? (
                   <div className="flex justify-end">
                     <button
                       onClick={nextTabOrWeek}
                       className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
                     >
-                      Şimdilik Atla <ArrowRight className="h-3.5 w-3.5" />
+                      Farklı Kapı Getir <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                )}
+                ) : null}
               </div>
             );
           })()}

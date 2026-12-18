@@ -279,7 +279,7 @@ function GradeStage({
 
 export function GradeVideoPlayer({ grade }: { grade: GradeLevelKey }) {
   const seen = new Set<string>();
-  const lessons = [...GRADE_VIDEO_LESSONS[grade], ...(EXTRA_GRADE_LESSONS[grade] ?? [])].filter(
+  const lessons = [...(EXTRA_GRADE_LESSONS[grade] ?? []), ...GRADE_VIDEO_LESSONS[grade]].filter(
     (item) => {
       if (seen.has(item.id)) return false;
       seen.add(item.id);
@@ -365,7 +365,7 @@ export function GradeVideoPlayer({ grade }: { grade: GradeLevelKey }) {
                 </span>
               </div>
               <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                {item.title}
+                {idx + 1}. {item.title.replace(/^\d+\.\s*/, "")}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
                 {item.description}
