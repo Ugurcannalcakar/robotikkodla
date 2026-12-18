@@ -842,7 +842,9 @@ export function OrtaokulLabHub() {
           Tüm Modüllere Dön
         </button>
         <span className="text-xs font-extrabold text-emerald-700">
-          {week}. Hafta • {weekDoneCount} / {TOTAL_WEEK_TASKS} Tamamlandı
+          {labMode === "infinite"
+            ? `Seviye Arenası • ${labTier === "kolay" ? "Kolay" : labTier === "orta" ? "Orta" : labTier === "zor" ? "Zor" : "Ultra Zor"}`
+            : `Temel Parkur • ${week}. Aşama`}
         </span>
       </div>
 
@@ -951,7 +953,7 @@ export function OrtaokulLabHub() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-700">
                     <BookOpen className="h-3.5 w-3.5" />
-                    Önce Öğren • {week}. Hafta
+                    Önce Öğren • {labMode === "infinite" ? "Seviye Arenası" : `${week}. Aşama`}
                   </span>
                   <button
                     type="button"
@@ -1637,7 +1639,7 @@ export function OrtaokulLabHub() {
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
-                <Sparkles className="h-3.5 w-3.5" /> Aktif Görev ({week}. Hafta)
+                <Sparkles className="h-3.5 w-3.5" /> Aktif Görev ({labMode === "infinite" ? "Seviye Arenası" : `${week}. Aşama`})
               </div>
               <button
                 type="button"
@@ -1678,7 +1680,7 @@ export function OrtaokulLabHub() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border-2 border-indigo-300 bg-gradient-to-r from-indigo-50 to-sky-50 p-5 shadow-sm">
           <div>
             <p className="text-base font-extrabold text-slate-900">
-              {week}. Hafta Puanın: {points.toLocaleString("tr-TR")} Puan!
+              Toplam Lab Puanın: {points.toLocaleString("tr-TR")} Puan!
             </p>
             <p className="text-xs sm:text-sm text-slate-600">
               Haftalık sıralamaya girmek ve öğretmeninin dereceni görmesi için giriş yap veya kayıt ol!
