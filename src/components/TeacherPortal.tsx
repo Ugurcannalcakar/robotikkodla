@@ -35,9 +35,9 @@ export function TeacherPortal() {
   // Teacher auth forms
   const [tName, setTName] = useState("");
   const [tSchool, setTSchool] = useState("");
-  const [tEmail, setTEmail] = useState("ayse@okul.edu.tr");
+  const [tEmail, setTEmail] = useState("");
   const [tPhone, setTPhone] = useState("");
-  const [tPass, setTPass] = useState("demo");
+  const [tPass, setTPass] = useState("");
 
   // Add student form
   const [sName, setSName] = useState("");
@@ -51,8 +51,8 @@ export function TeacherPortal() {
 
   // Student login & self-register form
   const [studentAuthMode, setStudentAuthMode] = useState<"login" | "register">("login");
-  const [slUser, setSlUser] = useState("elif.demir");
-  const [slPass, setSlPass] = useState("1234");
+  const [slUser, setSlUser] = useState("");
+  const [slPass, setSlPass] = useState("");
   const [srName, setSrName] = useState("");
   const [srSchool, setSrSchool] = useState("");
   const [srPhone, setSrPhone] = useState("");
@@ -115,7 +115,7 @@ export function TeacherPortal() {
       (t) => t.email.toLowerCase() === tEmail.trim().toLowerCase() && t.password === tPass
     );
     if (!found) {
-      setMsg("Hatalı e-posta veya şifre. Demo: ayse@okul.edu.tr / demo");
+      setMsg("Hatalı e-posta veya şifre. Henüz hesabınız yoksa Kayıt Ol sekmesinden yeni üyelik oluşturabilirsiniz.");
       return;
     }
     setCurrentTeacher(found);
@@ -219,7 +219,7 @@ export function TeacherPortal() {
       (s) => s.username.toLowerCase() === slUser.trim().toLowerCase() && s.password === slPass
     );
     if (!found) {
-      setMsg("Kullanıcı adı veya şifre hatalı. Demo: elif.demir / 1234");
+      setMsg("Kullanıcı adı veya şifre hatalı. Hesabın yoksa Kayıt Ol sekmesinden hemen üye olabilirsin.");
       return;
     }
     setCurrentStudent(found);
@@ -448,9 +448,6 @@ export function TeacherPortal() {
                     >
                       Giriş Yap
                     </button>
-                    <p className="text-[11px] text-center text-slate-500">
-                      Demo öğretmen: <code>ayse@okul.edu.tr</code> / <code>demo</code>
-                    </p>
                   </form>
                 ) : (
                   <form onSubmit={handleTeacherRegister} className="space-y-3">
@@ -518,9 +515,6 @@ export function TeacherPortal() {
                       >
                         Giriş Yap &amp; Başla
                       </button>
-                      <p className="text-[11px] text-center text-slate-500">
-                        Demo öğrenci: <code>elif.demir</code> / <code>1234</code>
-                      </p>
                     </>
                   ) : (
                     <>

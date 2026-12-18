@@ -120,41 +120,8 @@ const DEFAULT_DATA: PlatformData = {
   summerSchool: DEFAULT_SUMMER_SCHOOL,
   weekAccess: DEFAULT_WEEK_ACCESS,
   weeklyScores: DEFAULT_SCORES,
-  teachers: [
-    {
-      id: "t-demo",
-      name: "Ayşe Yılmaz",
-      email: "ayse@okul.edu.tr",
-      password: "demo",
-      school: "Atatürk Koleji",
-      credits: 100,
-      createdAt: "2026-12-12",
-    },
-  ],
-  students: [
-    {
-      id: "s-demo-1",
-      teacherId: "t-demo",
-      name: "Elif Demir",
-      className: "Anasınıfı A",
-      username: "elif.demir",
-      password: "1234",
-      level: "Okul Öncesi",
-      stars: 52,
-      createdAt: "2026-12-12",
-    },
-    {
-      id: "s-demo-2",
-      teacherId: "t-demo",
-      name: "Kerem Kaya",
-      className: "3-A",
-      username: "kerem.kaya",
-      password: "1234",
-      level: "İlkokul",
-      stars: 41,
-      createdAt: "2026-12-12",
-    },
-  ],
+  teachers: [],
+  students: [],
 };
 
 export function loadPlatformData(): PlatformData {
