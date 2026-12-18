@@ -71,16 +71,16 @@ function numOpts(rng: () => number, ans: number, spread = 8): string[] {
   return shuffle(rng, Array.from(s)).map(String);
 }
 
-// 1. PROCEDURAL ALGO (Unique every single week 1..35)
+// 1. PROCEDURAL ALGO (12 distinct Tier-1 concepts so 1..15 never repeats!)
 function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion {
   const id = `la-${week}`;
   if (tier === 1) {
-    const variant = week % 4;
-    if (variant === 1) {
+    const variant = (week - 1) % 12;
+    if (variant === 0) {
       const a = randInt(rng, 4, 25);
       const b = randInt(rng, 3, 18);
       return {
-        id, week, tier, tag: "Python Giriş", title: `${week}. Hafta • Değişken & Toplam`,
+        id, week, tier, tag: "Python Giriş", title: `Değişken & Toplam`,
         lesson: "`print()` komutu değişkenin en son değerini ekrana yazar.",
         code: [`puan = ${a}`, `puan = puan + ${b}`, `print(puan)`],
         prompt: "Ekranda hangi sayı görünür?",
@@ -88,12 +88,12 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
         explain: `${a} + ${b} = ${a + b}.`,
       };
     }
-    if (variant === 2) {
+    if (variant === 1) {
       const notu = randInt(rng, 30, 95);
       const esik = randInt(rng, 45, 65);
       const pass = notu >= esik;
       return {
-        id, week, tier, tag: "Koşul (if)", title: `${week}. Hafta • Geçti / Kaldı`,
+        id, week, tier, tag: "Koşul (if)", title: `Geçti / Kaldı`,
         lesson: "`if` şartı doğruysa ilk blok, yanlışsa `else` bloğu çalışır.",
         code: [`notu = ${notu}`, `if notu >= ${esik}:`, `    print('Geçti')`, `else:`, `    print('Kaldı')`],
         prompt: "Ekran çıktısı nedir?",
@@ -102,27 +102,125 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
         explain: `${notu} >= ${esik} ${pass ? "doğru" : "yanlış"} → '${pass ? "Geçti" : "Kaldı"}'.`,
       };
     }
-    if (variant === 3) {
+    if (variant === 2) {
       const mult = randInt(rng, 2, 5);
       const x = randInt(rng, 3, 12);
       return {
-        id, week, tier, tag: "Operatör", title: `${week}. Hafta • Çarpma & Yazdırma`,
-        lesson: "Python'da `*` çarpma, `**` üs alma işlemidir.",
+        id, week, tier, tag: "Operatör", title: `Çarpma & Öncelik`,
+        lesson: "Python'da çarpma (`*`) toplamadan (`+`) önce yapılır.",
         code: [`x = ${x}`, `sonuc = x * ${mult} + 1`, `print(sonuc)`],
         prompt: "Ekrana ne yazılır?",
         options: numOpts(rng, x * mult + 1, 5), answer: String(x * mult + 1),
         explain: `${x} × ${mult} + 1 = ${x * mult + 1}.`,
       };
     }
-    const words = ["ROBOT", "KODLA", "VERI", "DEVRE", "PYTHON", "SENSOR", "YAPAY"];
-    const w = words[week % words.length];
+    if (variant === 3) {
+      const words = ["ROBOT", "KODLA", "VERI", "DEVRE", "PYTHON", "SENSOR", "YAPAY"];
+      const w = words[week % words.length];
+      return {
+        id, week, tier, tag: "String", title: `Metin Uzunluğu`,
+        lesson: "`len(metin)` bir metindeki toplam karakter sayısını verir.",
+        code: [`kelime = '${w}'`, `print(len(kelime))`],
+        prompt: "Ekranda hangi sayı yazar?",
+        options: numOpts(rng, w.length, 3), answer: String(w.length),
+        explain: `'${w}' kelimesi ${w.length} harflidir.`,
+      };
+    }
+    if (variant === 4) {
+      const a = randInt(rng, 15, 39);
+      const b = randInt(rng, 3, 6);
+      const q = Math.floor(a / b);
+      return {
+        id, week, tier, tag: "Tam Bölme", title: `Tam Sayı Bölme (//)`,
+        lesson: "`//` operatörü bölme işleminin sadece tam kısmını verir.",
+        code: [`print(${a} // ${b})`],
+        prompt: "Ekrana hangi sayı yazılır?",
+        options: numOpts(rng, q, 4), answer: String(q),
+        explain: `${a} // ${b} = ${q}.`,
+      };
+    }
+    if (variant === 5) {
+      const base = randInt(rng, 2, 4);
+      const exp = randInt(rng, 2, 4);
+      const ans = Math.pow(base, exp);
+      return {
+        id, week, tier, tag: "Üs Alma", title: `Üs Operatörü (**)`,
+        lesson: "Python'da `a ** b` ifadesi a üzeri b hesaplar.",
+        code: [`print(${base} ** ${exp})`],
+        prompt: "Çıktı kaç olur?",
+        options: numOpts(rng, ans, 6), answer: String(ans),
+        explain: `${base}^${exp} = ${ans}.`,
+      };
+    }
+    if (variant === 6) {
+      const arr = [randInt(rng, 3, 9), randInt(rng, 10, 19), randInt(rng, 20, 29), randInt(rng, 30, 39)];
+      const idx = randInt(rng, 0, 3);
+      return {
+        id, week, tier, tag: "Liste İndeks", title: `Listeden Eleman Seçme`,
+        lesson: "Python listelerinde indeksler her zaman 0'dan başlar.",
+        code: [`sayilar = [${arr.join(", ")}]`, `print(sayilar[${idx}])`],
+        prompt: "Ekrana hangi sayı yazılır?",
+        options: shuffle(rng, arr.map(String)), answer: String(arr[idx]),
+        explain: `${idx}. indeksteki eleman ${arr[idx]}'dir.`,
+      };
+    }
+    if (variant === 7) {
+      const a = randInt(rng, 2, 8);
+      const b = randInt(rng, 9, 16);
+      return {
+        id, week, tier, tag: "Takas (Swap)", title: `Değişken Değiş Tokuşu`,
+        lesson: "Python'da `a, b = b, a` tek satırda iki değişkenin değerini takas eder.",
+        code: [`a = ${a}`, `b = ${b}`, `a, b = b, a`, `print(a)`],
+        prompt: "Son satırda `a` kaç yazdırılır?",
+        options: numOpts(rng, b, 5), answer: String(b),
+        explain: "Takas sonrası a değişkeni b'nin eski değerini alır.",
+      };
+    }
+    if (variant === 8) {
+      const n = randInt(rng, 3, 6);
+      return {
+        id, week, tier, tag: "For Döngüsü", title: `range() Tekrar Sayısı`,
+        lesson: "`range(n)` 0'dan n-1'e kadar toplam n adet sayı üretir.",
+        code: [`sayac = 0`, `for i in range(${n}):`, `    sayac += 2`, `print(sayac)`],
+        prompt: "`sayac` son değeri nedir?",
+        options: numOpts(rng, n * 2, 4), answer: String(n * 2),
+        explain: `Döngü ${n} kez döner ve her turda +2 eklenir: ${n * 2}.`,
+      };
+    }
+    if (variant === 9) {
+      const x = randInt(rng, 4, 11);
+      return {
+        id, week, tier, tag: "Fonksiyon", title: `def & return`,
+        lesson: "`def` ile tanımlanan fonksiyon `return` ile çağrıldığı yere sonuç döndürür.",
+        code: [`def iki_kati(n):`, `    return n * 2`, `print(iki_kati(${x}))`],
+        prompt: "Fonksiyon hangi değeri yazdırır?",
+        options: numOpts(rng, x * 2, 5), answer: String(x * 2),
+        explain: `iki_kati(${x}) = ${x * 2}.`,
+      };
+    }
+    if (variant === 10) {
+      const items = [randInt(rng, 2, 6), randInt(rng, 3, 7), randInt(rng, 4, 8)];
+      const sum = items[0] + items[1] + items[2];
+      return {
+        id, week, tier, tag: "Liste Toplamı", title: `sum() Fonksiyonu`,
+        lesson: "`sum(liste)` bir sayı listesindeki tüm elemanları toplar.",
+        code: [`notlar = [${items.join(", ")}]`, `print(sum(notlar))`],
+        prompt: "Ekrana ne yazılır?",
+        options: numOpts(rng, sum, 5), answer: String(sum),
+        explain: `${items.join(" + ")} = ${sum}.`,
+      };
+    }
+    const w = "PYTHON";
+    const cut = randInt(rng, 2, 4);
+    const ans = w.slice(0, cut);
     return {
-      id, week, tier, tag: "String", title: `${week}. Hafta • Metin Uzunluğu`,
-      lesson: "`len(metin)` bir metindeki toplam karakter sayısını verir.",
-      code: [`kelime = '${w}'`, `print(len(kelime))`],
-      prompt: "Ekranda hangi sayı yazar?",
-      options: numOpts(rng, w.length, 3), answer: String(w.length),
-      explain: `'${w}' kelimesi ${w.length} harflidir.`,
+      id, week, tier, tag: "Dilimleme", title: `String Slicing`,
+      lesson: "`metin[:k]` ifadesi metnin ilk k karakterini alır.",
+      code: [`s = '${w}'`, `print(s[:${cut}])`],
+      prompt: "Ekran çıktısı nedir?",
+      options: shuffle(rng, [ans, w.slice(cut), w, w.slice(1, cut + 1)]),
+      answer: ans,
+      explain: `İlk ${cut} karakter: '${ans}'.`,
     };
   }
 
@@ -231,11 +329,19 @@ function genCtf(rng: () => number, week: number, tier: LevelTier): LiseQuestion 
     const scenarios = [
       { tag: "Siber Hijyen", title: "Güçlü Şifre", lesson: "Tahmin edilmesi zor şifreler farklı karakter türlerini bir arada kullanır.", prompt: "Hangisi en güvenli şifredir?", options: ["12345678", "ali2010", "qwe123", `Rk!${week}#pQ${week + 2}$`], answer: `Rk!${week}#pQ${week + 2}$`, explain: "Büyük/küçük harf, rakam ve sembol kombinasyonu güvenlidir." },
       { tag: "Oltalama", title: "Sahte Link Tespiti", lesson: "Güvenli bir girişten önce adres çubuğundaki alan adını dikkatle kontrol et.", prompt: "Hangisi sahte (phishing) banka adresi olabilir?", options: ["https://resmibanka.com.tr", "http://resm1-banka-giris.xyz", "https://mobil.resmibanka.com.tr", "https://www.turkiye.gov.tr"], answer: "http://resm1-banka-giris.xyz", explain: "Garip uzantı (.xyz) ve harf oyunları (1 yerine i) oltalama belirtisidir." },
-      { tag: "HTTPS", title: "Güvenli Bağlantı", lesson: "Web protokolleri verinin ağ üzerinde nasıl taşındığını belirler.", prompt: "Tarayıcı adres çubuğundaki kilit / `https://` ne anlama gelir?", options: ["Bağlantı şifrelidir", "Site ücretsizdir", "İnternet hızlanır", "Reklam yoktur"], answer: "Bağlantı şifrelidir", explain: "TLS/SSL şifrelemesi araya girmeyi önler." },
+      { tag: "HTTPS", title: "Güvenli Bağlantı", lesson: "Web protokolleri verinin ağ üzerinde nasıl taşındığını belirler.", prompt: "Tarayıcı adres çubuğundaki kilit / `https://` ne anlama gelir?", options: ["Bağlantı şifrelidir", "Site daha hızlıdır", "Reklam yoktur", "Virüs taraması kapalıdır"], answer: "Bağlantı şifrelidir", explain: "TLS/SSL şifrelemesi araya girmeyi önler." },
       { tag: "2FA", title: "İki Adımlı Doğrulama", lesson: "Tek bir parola yerine ek bir doğrulama katmanı güvenliği ciddi ölçüde artırır.", prompt: "Hesap güvenliğini en çok artıran ek ayar hangisidir?", options: ["2FA (İki Adımlı Doğrulama)", "Kolay şifre", "Ekran parlaklığı", "Yazı tipi"], answer: "2FA (İki Adımlı Doğrulama)", explain: "Telefon/uygulama onayı ikinci güvenlik duvarıdır." },
+      { tag: "Sosyal Mühendislik", title: "Acil Şifre İsteği", lesson: "Hiçbir gerçek yönetici veya banka senden e-posta/SMS ile şifreni istemez.", prompt: "'Hesabın 1 saat içinde silinecek, hemen şifreni yaz' mesajı nedir?", options: ["Sosyal mühendislik saldırısı", "Resmi güncelleme", "Sistem hızlandırma", "Donanım uyarısı"], answer: "Sosyal mühendislik saldırısı", explain: "Panik yaratarak bilgi çalmaya çalışan klasik oltalama taktiğidir." },
+      { tag: "Wi-Fi", title: "Halka Açık Ağlar", lesson: "Şifresiz ortak Wi-Fi ağlarında trafik kolayca dinlenebilir.", prompt: "Kafe gibi ortak Wi-Fi ağında hangisini yapmak risklidir?", options: ["Bankacılık şifresi girmek", "Hava durumuna bakmak", "Haber okumak", "Harita açmak"], answer: "Bankacılık şifresi girmek", explain: "Hassas işlemler için mobil veri veya güvenli VPN tercih edilmelidir." },
+      { tag: "Güncelleme", title: "Güvenlik Yaması", lesson: "Yazılım güncellemeleri keşfedilen güvenlik açıklarını kapatır.", prompt: "İşletim sistemi güncellemelerini yapmanın en önemli nedeni nedir?", options: ["Güvenlik açıklarını kapatmak", "Depolamayı doldurmak", "İnterneti yavaşlatmak", "Sadece duvar kağıdını değiştirmek"], answer: "Güvenlik açıklarını kapatmak", explain: "Güncel olmayan sistemler bilinen açıklara karşı savunmasızdır." },
+      { tag: "Zararlı Yazılım", title: "Fidye Yazılımı (Ransomware)", lesson: "Bazı zararlı yazılımlar dosyaları şifreleyerek erişimi engeller.", prompt: "Bilgisayardaki dosyaları şifreleyip para isteyen zararlı yazılım türü?", options: ["Ransomware (Fidye yazılımı)", "Antivirüs", "Derleyici", "Tarayıcı eklentisi"], answer: "Ransomware (Fidye yazılımı)", explain: "Düzenli çevrimdışı yedek almak en güçlü savunmadır." },
+      { tag: "Yedekleme", title: "3-2-1 Kuralı", lesson: "Önemli proje dosyaları tek bir diskte tutulmamalıdır.", prompt: "Veri kaybına karşı en güvenli alışkanlık hangisidir?", options: ["Düzenli yedek almak", "Tüm dosyaları Masaüstünde tutmak", "Şifreyi ekrana yapıştırmak", "Antivirüsü kapatmak"], answer: "Düzenli yedek almak", explain: "Bulut + harici disk yedeği veri kaybını önler." },
+      { tag: "İzinler", title: "Uygulama İzinleri", lesson: "Bir uygulama yalnızca görevi için gereken izinleri istemelidir.", prompt: "Basit bir el feneri uygulamasının rehber ve SMS izni istemesi neyi gösterir?", options: ["Şüpheli / gereksiz veri toplama", "Daha parlak ışık", "Pil tasarrufu", "Normal çalışma"], answer: "Şüpheli / gereksiz veri toplama", explain: "En az yetki (Least Privilege) ilkesine aykırıdır." },
+      { tag: "USB Güvenliği", title: "Bilinmeyen USB Bellek", lesson: "Yerde bulunan veya kaynağı belirsiz USB bellekler zararlı kod taşıyabilir.", prompt: "Okul bahçesinde bulduğun bilinmeyen bir USB belleği ne yapmalısın?", options: ["Kendi bilgisayarına takmamalı, görevliye teslim etmelisin", "Hemen takıp içindeki .exe dosyasını açmalısın", "Tüm sınıfta paylaşmalısın", "İçine şifrelerini kopyalamalısın"], answer: "Kendi bilgisayarına takmamalı, görevliye teslim etmelisin", explain: "USB Drop saldırıları fiziksel güvenlik testlerinde sıkça kullanılır." },
+      { tag: "Parola Yönetimi", title: "Aynı Şifre Riski", lesson: "Her sitede aynı şifreyi kullanmak tek bir sızıntıda tüm hesapları riske atar.", prompt: "Neden her hesap için farklı şifre kullanmalıyız?", options: ["Bir site hacklenirse diğer hesaplar korunur", "Hatırlaması daha uzun sürer", "İnternet hızlanır", "Ekran daha net olur"], answer: "Bir site hacklenirse diğer hesaplar korunur", explain: "Credential Stuffing saldırılarına karşı en etkili yöntem benzersiz şifrelerdir." },
     ];
-    const s = scenarios[week % scenarios.length];
-    return { id, week, tier, ...s, title: `${week}. Hafta • ${s.title}`, options: shuffle(rng, s.options) };
+    const s = scenarios[(week - 1) % scenarios.length];
+    return { id, week, tier, ...s, options: shuffle(rng, s.options) };
   }
   if (tier === 2) {
     if (week % 2 === 0) {
@@ -275,13 +381,21 @@ function genSystem(rng: () => number, week: number, tier: LevelTier): LiseQuesti
   const id = `ls-${week}`;
   if (tier === 1) {
     const bank = [
-      { tag: "Elektronik", title: "LED Koruma", lesson: "Direnç aşırı akımı sınırlar.", prompt: "LED yanmasın diye ne bağlanır?", options: ["Direnç", "Anten", "Hoparlör", "Ekran"], answer: "Direnç", explain: "220Ω–330Ω seri direnç kullanılır." },
-      { tag: "Sensör", title: "Uzaklık Ölçümü", lesson: "Ultrasonik sensör ses dalgasıyla ölçüm yapar.", prompt: "Mesafe ölçen sensör hangisidir?", options: ["Ultrasonik Sensör", "Buzzer", "LED", "Buton"], answer: "Ultrasonik Sensör", explain: "HC-SR04 2–400 cm ölçer." },
-      { tag: "Zamanlama", title: "delay() Birimi", lesson: "1 saniye = 1000 milisaniye.", prompt: `${week % 4 + 2} saniye beklemek için Arduino'da ne yazılır?`, options: [`delay(${(week % 4 + 2) * 1000})`, `delay(${week % 4 + 2})`, `delay(${(week % 4 + 2) * 10})`, `delay(${(week % 4 + 2) * 100})`], answer: `delay(${(week % 4 + 2) * 1000})`, explain: "delay() milisaniye cinsinden çalışır." },
+      { tag: "Elektronik", title: "LED Koruma", lesson: "Direnç aşırı akımı sınırlar.", prompt: "LED yanmasın diye seri olarak ne bağlanır?", options: ["Direnç", "Anten", "Hoparlör", "Ekran"], answer: "Direnç", explain: "220Ω–330Ω seri direnç kullanılır." },
+      { tag: "Sensör", title: "Uzaklık Ölçümü", lesson: "Ultrasonik sensör ses dalgasıyla ölçüm yapar.", prompt: "Engel mesafesini ses dalgasıyla ölçen sensör hangisidir?", options: ["Ultrasonik (HC-SR04)", "Buzzer", "LED", "Buton"], answer: "Ultrasonik (HC-SR04)", explain: "HC-SR04 2–400 cm aralığında ölçüm yapar." },
+      { tag: "Zamanlama", title: "delay() Birimi", lesson: "1 saniye = 1000 milisaniye.", prompt: `${(week % 4) + 2} saniye beklemek için Arduino'da ne yazılır?`, options: [`delay(${((week % 4) + 2) * 1000})`, `delay(${(week % 4) + 2})`, `delay(${((week % 4) + 2) * 10})`, `delay(${((week % 4) + 2) * 100})`], answer: `delay(${((week % 4) + 2) * 1000})`, explain: "delay() milisaniye cinsinden çalışır." },
       { tag: "Güç", title: "GND Hattı", lesson: "Her devrede referans sıfır noktası GND'dir.", prompt: "Devrede eksi / toprak hattı hangi kısaltmayla gösterilir?", options: ["GND", "VCC", "SDA", "TX"], answer: "GND", explain: "GND = Ground (0V referansı)." },
+      { tag: "Arduino", title: "setup() Fonksiyonu", lesson: "Arduino kodunda başlangıç ayarları tek sefer çalışan fonksiyona yazılır.", prompt: "Arduino'da kart açıldığında yalnızca 1 kez çalışan fonksiyon hangisidir?", options: ["setup()", "loop()", "delay()", "analogRead()"], answer: "setup()", explain: "pinMode ve Serial.begin gibi ayarlar setup() içine yazılır." },
+      { tag: "Arduino", title: "loop() Fonksiyonu", lesson: "Sensör okuma ve motor kontrolü sürekli tekrarlanan fonksiyonda yer alır.", prompt: "Arduino'da güç kesilene kadar sürekli tekrar eden fonksiyon?", options: ["loop()", "setup()", "pinMode()", "end()"], answer: "loop()", explain: "loop() bitince başa döner ve sonsuza kadar çalışır." },
+      { tag: "Sensör", title: "Işık Sensörü (LDR)", lesson: "LDR ışığa duyarlı bir dirençtir.", prompt: "Gece olunca otomatik yanan sokak lambasında hangi sensör kullanılır?", options: ["LDR (Fotoresistör)", "Servo Motor", "Buzzer", "Röle"], answer: "LDR (Fotoresistör)", explain: "LDR ortam parlaklığına göre direncini değiştirir." },
+      { tag: "Aktüatör", title: "Servo Motor Açısı", lesson: "Standart SG90 servo motorlar belirli bir açı aralığında hassas döner.", prompt: "Standart bir SG90 servo motor hangi açı aralığında çalışır?", options: ["0° – 180°", "0° – 3600°", "Sadece 90°", "0° – 15°"], answer: "0° – 180°", explain: "Servo kollar 0 ile 180 derece arasında konumlanır." },
+      { tag: "Analog", title: "Arduino ADC Aralığı", lesson: "Arduino UNO'nun 10-bit analog girişi 0 ile 1023 arası değer okur.", prompt: "`analogRead(A0)` Arduino UNO'da en fazla hangi sayıyı döndürür?", options: ["1023", "100", "255", "10"], answer: "1023", explain: "10-bit = 2^10 = 1024 değer (0..1023)." },
+      { tag: "PWM", title: "analogWrite() Aralığı", lesson: "Arduino PWM çıkışı 8-bit çözünürlükle parlaklık veya hız ayarlar.", prompt: "Arduino'da `analogWrite(9, deger)` en yüksek parlaklık için kaç alır?", options: ["255", "1023", "50", "5000"], answer: "255", explain: "8-bit PWM aralığı 0..255'tir." },
+      { tag: "ESP32", title: "Lojik Voltaj", lesson: "ESP32 modern ve hızlı bir karttır ancak 3.3V mantık seviyesiyle çalışır.", prompt: "ESP32 dijital pinlerinin çalışma voltajı kaç volttur?", options: ["3.3V", "12V", "24V", "220V"], answer: "3.3V", explain: "ESP32 pinlerine doğrudan 5V vermek karta zarar verebilir." },
+      { tag: "Haberleşme", title: "Seri Monitör", lesson: "Sensör verilerini bilgisayarda izlemek için Seri Monitör başlatılır.", prompt: "Arduino'da Seri Monitörü 9600 hızında başlatan komut hangisidir?", options: ["Serial.begin(9600);", "Monitor.open();", "print(9600);", "pinMode(9600);"], answer: "Serial.begin(9600);", explain: "9600 baud hızı en yaygın seri iletişim hızıdır." },
     ];
-    const b = bank[week % bank.length];
-    return { id, week, tier, ...b, title: `${week}. Hafta • ${b.title}`, options: shuffle(rng, b.options) };
+    const b = bank[(week - 1) % bank.length];
+    return { id, week, tier, ...b, options: shuffle(rng, b.options) };
   }
   if (tier === 2) {
     const cells = (week % 4) + 2; // 2S..5S LiPo
@@ -310,6 +424,14 @@ const WEB_POOL: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]> 
     { tag: "CSS", title: "Yazı Rengi", lesson: "CSS özellikleri öğelerin görünümünü (renk, boyut, boşluk) kontrol eder.", prompt: "Metni mavi yapan CSS?", options: ["color: blue;", "font: blue;", "bg: blue;", "margin: blue;"], answer: "color: blue;", explain: "`color` metin, `background` zemin." },
     { tag: "HTML", title: "Bağlantı (Link)", lesson: "Web sayfaları birbirine özel yönlendirme etiketleriyle bağlanır.", prompt: "Tıklanabilir link etiketi?", options: ["<a href='...'>", "<link>", "<p>", "<span>"], answer: "<a href='...'>", explain: "href hedef adresi belirtir." },
     { tag: "HTML", title: "Görsel Ekleme", lesson: "Erişilebilirlik için görsellerin ne anlattığını belirten metinler eklenir.", prompt: "Görselde erişilebilirlik metni hangi özellikte yazılır?", options: ["alt", "href", "col", "type"], answer: "alt", explain: "alt metni yüklenmezse veya ekran okuyucuda görünür." },
+    { tag: "HTML", title: "Paragraf Etiketi", lesson: "Metin bloklarını düzenli göstermek için paragraf etiketi kullanılır.", prompt: "HTML'de paragraf oluşturmak için hangi etiket kullanılır?", options: ["<p>", "<br>", "<ul>", "<hr>"], answer: "<p>", explain: "<p> etiketi standart metin paragrafı açar." },
+    { tag: "CSS", title: "Arka Plan Rengi", lesson: "Bir kutunun veya sayfanın zemin rengini belirleyen ayrı bir CSS özelliği vardır.", prompt: "Arka plan rengini değiştiren CSS özelliği?", options: ["background-color", "text-color", "border-width", "font-size"], answer: "background-color", explain: "background-color öğenin zeminini boyar." },
+    { tag: "CSS", title: "Köşe Yuvarlama", lesson: "Modern buton ve kartlarda köşeleri yumuşatmak için CSS kullanılır.", prompt: "Bir kutunun köşelerini yuvarlatan CSS özelliği?", options: ["border-radius", "padding", "display", "opacity"], answer: "border-radius", explain: "border-radius: 16px köşeleri yuvarlatır." },
+    { tag: "HTML", title: "Sırasız Liste", lesson: "Madde işaretli listeler HTML'de özel kapsayıcı etiketle yazılır.", prompt: "Madde işaretli (sırasız) liste etiketi hangisidir?", options: ["<ul>", "<ol>", "<table>", "<form>"], answer: "<ul>", explain: "<ul> sırasız (unordered), <ol> numaralı (ordered) listedir." },
+    { tag: "CSS", title: "Dış Boşluk", lesson: "İki kart veya kutu arasındaki dış mesafe ayrı bir özellikle verilir.", prompt: "Öğenin dışındaki boşluğu artıran CSS özelliği?", options: ["margin", "padding", "color", "font-weight"], answer: "margin", explain: "margin dış boşluk, padding iç boşluktur." },
+    { tag: "HTML", title: "Buton Etiketi", lesson: "Kullanıcının tıklayıp işlem başlatması için semantik buton etiketi kullanılır.", prompt: "Tıklanabilir buton oluşturmak için en doğru HTML etiketi?", options: ["<button>", "<title>", "<meta>", "<head>"], answer: "<button>", explain: "<button> klavye ve ekran okuyucu uyumludur." },
+    { tag: "CSS", title: "Sınıf Seçici", lesson: "CSS'te aynı stili birden fazla öğeye vermek için class kullanılır.", prompt: "CSS dosyasında `kart` sınıfını (class) seçmek için ne yazılır?", options: [".kart", "#kart", "*kart", "@kart"], answer: ".kart", explain: "Nokta (.) class, kare (#) id seçer." },
+    { tag: "JS", title: "Konsola Yazdırma", lesson: "JavaScript'te hata ayıklarken tarayıcı konsoluna mesaj yazdırılır.", prompt: "JavaScript'te konsola 'Merhaba' yazdırma komutu?", options: ["console.log('Merhaba')", "print('Merhaba')", "echo 'Merhaba'", "write('Merhaba')"], answer: "console.log('Merhaba')", explain: "console.log geliştirici araçları konsoluna çıktı verir." },
   ],
   2: [
     { tag: "Flexbox", title: "Yatay Ortalama", lesson: "Flex düzeninde ana eksen ve çapraz eksen için ayrı hizalama özellikleri vardır.", prompt: "Flex öğelerini yatayda ortalayan kod?", options: ["justify-content: center;", "float: middle;", "text-wrap: none;", "display: block;"], answer: "justify-content: center;", explain: "Flex ana eksen hizalaması." },
@@ -331,6 +453,14 @@ const GIT_POOL: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]> 
     { tag: "GitHub", title: "Yükleme", lesson: "Yerel depo ile uzak depo (GitHub) arasında veri gönderip alma komutları vardır.", prompt: "Değişiklikleri uzak depoya gönderen komut?", options: ["git push", "git open", "git ls", "git stop"], answer: "git push", explain: "Push yükler, pull çeker." },
     { tag: "Git", title: "Durum Kontrolü", lesson: "Kayıt almadan önce çalışma klasöründeki değişiklikleri kontrol etmek iyi bir alışkanlıktır.", prompt: "Hangi dosyaların değiştiğini gösteren komut?", options: ["git status", "git tag", "git mv", "git rm"], answer: "git status", explain: "Çalışma dizinini özetler." },
     { tag: "Git", title: "Kopya İndirme", lesson: "Mevcut bir uzak depoyu yerel bilgisayara ilk kez alırken özel bir komut kullanılır.", prompt: "GitHub'daki projeyi ilk kez indirme komutu?", options: ["git clone", "git push", "git merge", "git stash"], answer: "git clone", explain: "Tüm geçmişiyle kopyalar." },
+    { tag: "Git", title: "Dosya Hazırlama", lesson: "Commit almadan önce değişen dosyalar staging alanına eklenir.", prompt: "Tüm değişen dosyaları commit'e hazırlayan komut?", options: ["git add .", "git push .", "git run .", "git log ."], answer: "git add .", explain: "git add dosyaları staging alanına alır." },
+    { tag: "Git", title: "Yeni Depo Başlatma", lesson: "Sıfırdan bir klasörde Git takibini açmak için özel bir başlatma komutu vardır.", prompt: "Boş bir klasörde yeni Git deposu başlatan komut?", options: ["git init", "git clone", "git pull", "git merge"], answer: "git init", explain: "git init klasörde gizli .git deposunu oluşturur." },
+    { tag: "Git", title: "Geçmişi Görüntüleme", lesson: "Projede bugüne kadar kim ne değişiklik yaptı tek komutla listelenir.", prompt: "Önceki commit geçmişini listeleyen komut?", options: ["git log", "git add", "git push", "git init"], answer: "git log", explain: "git log tarih, yazar ve commit mesajlarını gösterir." },
+    { tag: "Git", title: "Dal Listesi", lesson: "Projede hangi dalların (branch) bulunduğunu görebilirsin.", prompt: "Mevcut dalları (branch) listeleyen komut?", options: ["git branch", "git status", "git clone", "git push"], answer: "git branch", explain: "Aktif dal başında * işaretiyle listelenir." },
+    { tag: "GitHub", title: "README Dosyası", lesson: "Bir açık kaynak projenin kapak sayfası ve kurulum rehberi özel bir markdown dosyasıdır.", prompt: "GitHub deposunun ana sayfasında otomatik görünen tanıtım dosyası?", options: ["README.md", "style.css", "logo.png", "notes.exe"], answer: "README.md", explain: "README.md projenin amacını ve kurulumunu açıklar." },
+    { tag: "Git", title: "Dal Birleştirme", lesson: "Özellik dalında biten kodlar ana dala birleştirilir.", prompt: "Başka bir daldaki değişiklikleri aktif dala birleştiren komut?", options: ["git merge", "git clone", "git init", "git status"], answer: "git merge", explain: "git merge iki dalın geçmişini birleştirir." },
+    { tag: "Git", title: "Geçici Saklama", lesson: "Yarım kalan değişiklikleri commit atmadan geçici olarak rafa kaldırabilirsin.", prompt: "Yarım kalan kod değişikliklerini geçici saklayan komut?", options: ["git stash", "git push", "git init", "git tag"], answer: "git stash", explain: "git stash değişiklikleri geçici olarak saklar, stash pop geri getirir." },
+    { tag: "GitHub", title: "Proje Çatallama (Fork)", lesson: "Başkasının açık kaynak projesine katkı yapmadan önce kendi hesabına kopyası alınır.", prompt: "GitHub'da başka bir kullanıcının deposunu kendi hesabına kopyalama işlemine ne denir?", options: ["Fork", "Delete", "Format", "Compile"], answer: "Fork", explain: "Fork ile proje kendi GitHub hesabına bağımsız kopyalanır." },
   ],
   2: [
     { tag: "Branch", title: "Yeni Dal", lesson: "Takım çalışmasında ana kodu etkilemeden yeni özellik geliştirmek için ayrı dallar kullanılır.", prompt: "Yeni dal açıp ona geçen komut?", options: ["git checkout -b feat", "git init", "git status", "git push"], answer: "git checkout -b feat", explain: "`-b` dal oluşturur ve geçer." },

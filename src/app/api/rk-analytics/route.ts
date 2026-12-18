@@ -142,6 +142,19 @@ function isAdminAuthenticated(token: string | undefined): boolean {
   );
 }
 
+function getIstanbulDateKey(date: Date = new Date()): string {
+  return date.toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+}
+
+function getIstanbulTimeText(date: Date = new Date()): string {
+  return date.toLocaleTimeString("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: "Europe/Istanbul",
+  });
+}
+
 function extractClientIp(req: Request): string {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
@@ -164,7 +177,8 @@ export async function POST(req: Request) {
     const ip = extractClientIp(req);
     const ua = req.headers.get("user-agent") ?? "";
     const device = /mobile|android|iphone|ipad/i.test(ua) ? "Mobil" : "Masaüstü";
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const today = getIstanbulDateKey(now);
 
     const { store } = await readStore();
     store.totalViews += 1;
@@ -191,11 +205,7 @@ export async function POST(req: Request) {
     store.pages[visitPath] = (store.pages[visitPath] ?? 0) + 1;
     store.recent = [
       {
-        time: new Date().toLocaleTimeString("tr-TR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
+        time: getIstanbulTimeText(now),
         ip,
         path: visitPath,
         device,
@@ -218,12 +228,12 @@ export async function GET() {
   }
 
   const { store, persistent } = await readStore();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getIstanbulDateKey();
   const todayBucket = store.daily[today] ?? { views: 0, ips: [] };
 
   const last7Days: { date: string; views: number; uniqueIps: number }[] = [];
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    const d = getIstanbulDateKey(new Date(Date.now() - i * 86400000));
     const b = store.daily[d];
     last7Days.push({
       date: d.slice(5),
