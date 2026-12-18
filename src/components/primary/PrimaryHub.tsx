@@ -164,6 +164,8 @@ export function PrimaryHub() {
   const currentGame = gameCards.find((g) => g.id === tab);
 
   const order: { key: keyof ProgressState; label: string; next: TabId; nextLabel: string }[] = [
+    { key: "line", label: "Çizgi İzleyen Pist", next: "smarthome", nextLabel: "Akıllı Ev Mimarı" },
+    { key: "smarthome", label: "Akıllı Ev Mimarı", next: "blocks", nextLabel: "Blok Kodlama" },
     { key: "blocks", label: "Blok Kodlama", next: "numbers", nextLabel: "Sayısal Örüntü" },
     { key: "numbers", label: "Sayısal Örüntü", next: "cond", nextLabel: "Eğer-İse" },
     { key: "cond", label: "Eğer-İse", next: "quiz", nextLabel: "Robotik Bilgi" },
@@ -298,10 +300,10 @@ export function PrimaryHub() {
         </div>
       )}
 
-      {activeOrder && progress[activeOrder.key].length >= 25 && (
+      {activeOrder && basicCount(progress[activeOrder.key]) >= 15 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm print:hidden">
           <span className="text-sm sm:text-base font-extrabold text-emerald-900">
-            🎉 Tebrikler! <strong>{activeOrder.label}</strong> kategorisindeki 25 bölümü de tamamladın!
+            🎉 Tebrikler! <strong>{activeOrder.label}</strong> kategorisindeki 15 temel bölümü tamamladın!
           </span>
           <button onClick={() => setTab(activeOrder.next)} className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
             Sonraki Aşamaya Geç: {activeOrder.nextLabel} →
@@ -339,10 +341,11 @@ export function PrimaryHub() {
       {tab === "smarthome" && <SmartHomeGame solvedIds={progress.smarthome} onSolve={(id) => markDone("smarthome", id)} />}
       {tab === "report" && (
         <PrimaryReportCard
-          blocksDone={progress.blocks.length} numbersDone={progress.numbers.length} condDone={progress.cond.length}
-          quizDone={progress.quiz.length} binaryDone={progress.binary.length} coordDone={progress.coord.length}
-          loopDone={progress.loop.length} debugDone={progress.debug.length} varsDone={progress.vars.length}
-          logicDone={progress.logic.length} pixelDone={progress.pixel.length} flowDone={progress.flow.length}
+          blocksDone={basicCount(progress.blocks)} numbersDone={basicCount(progress.numbers)} condDone={basicCount(progress.cond)}
+          quizDone={basicCount(progress.quiz)} binaryDone={basicCount(progress.binary)} coordDone={basicCount(progress.coord)}
+          loopDone={basicCount(progress.loop)} debugDone={basicCount(progress.debug)} varsDone={basicCount(progress.vars)}
+          logicDone={basicCount(progress.logic)} pixelDone={basicCount(progress.pixel)} flowDone={basicCount(progress.flow)}
+          lineDone={basicCount(progress.line)} smartHomeDone={basicCount(progress.smarthome)}
         />
       )}
     </div>

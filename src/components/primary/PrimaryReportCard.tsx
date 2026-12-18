@@ -16,6 +16,8 @@ interface PrimaryReportCardProps {
   logicDone: number;
   pixelDone: number;
   flowDone: number;
+  lineDone?: number;
+  smartHomeDone?: number;
 }
 
 export function PrimaryReportCard({
@@ -31,27 +33,31 @@ export function PrimaryReportCard({
   logicDone,
   pixelDone,
   flowDone,
+  lineDone = 0,
+  smartHomeDone = 0,
 }: PrimaryReportCardProps) {
   const [studentName, setStudentName] = useState("Genç Kodlayıcı");
 
+  const clamp = (n: number) => Math.min(15, Math.max(0, n));
   const skills = [
-    { name: "Blok Kodlama & Döngüler", score: blocksDone, total: 25, color: "bg-emerald-500" },
-    { name: "Sayısal Örüntü & Kod Matematiği", score: numbersDone, total: 25, color: "bg-indigo-500" },
-    { name: "Koşul (Eğer-İse) Mantığı", score: condDone, total: 25, color: "bg-amber-500" },
-    { name: "Robotik & Algoritma Bilgisi", score: quizDone, total: 25, color: "bg-cyan-500" },
-    { name: "İkili Kod (0 ve 1) Sistemi", score: binaryDone, total: 25, color: "bg-violet-500" },
-    { name: "Koordinat & Konum (x, y)", score: coordDone, total: 25, color: "bg-sky-500" },
-    { name: "Döngü Matematiği", score: loopDone, total: 25, color: "bg-orange-500" },
-    { name: "Hata Avı & Debugging", score: debugDone, total: 25, color: "bg-rose-500" },
-    { name: "Değişken Kutusu", score: varsDone, total: 25, color: "bg-teal-500" },
-    { name: "Mantık Kapıları (VE/VEYA/DEĞİL)", score: logicDone, total: 25, color: "bg-fuchsia-500" },
-    { name: "Piksel Kodlama (4×4)", score: pixelDone, total: 25, color: "bg-pink-500" },
-    { name: "Akış Sıralama", score: flowDone, total: 25, color: "bg-lime-600" },
+    { name: "Çizgi İzleyen Robot Pisti", score: clamp(lineDone), total: 15, color: "bg-sky-600" },
+    { name: "Akıllı Ev Mimarı (Sensör Kuralları)", score: clamp(smartHomeDone), total: 15, color: "bg-emerald-600" },
+    { name: "Blok Kodlama & Döngüler", score: clamp(blocksDone), total: 15, color: "bg-emerald-500" },
+    { name: "Sayısal Örüntü & Kod Matematiği", score: clamp(numbersDone), total: 15, color: "bg-indigo-500" },
+    { name: "Koşul (Eğer-İse) Mantığı", score: clamp(condDone), total: 15, color: "bg-amber-500" },
+    { name: "Robotik & Algoritma Bilgisi", score: clamp(quizDone), total: 15, color: "bg-cyan-500" },
+    { name: "İkili Kod (0 ve 1) Sistemi", score: clamp(binaryDone), total: 15, color: "bg-violet-500" },
+    { name: "Koordinat & Konum (x, y)", score: clamp(coordDone), total: 15, color: "bg-sky-500" },
+    { name: "Döngü Matematiği", score: clamp(loopDone), total: 15, color: "bg-orange-500" },
+    { name: "Hata Avı & Debugging", score: clamp(debugDone), total: 15, color: "bg-rose-500" },
+    { name: "Değişken Kutusu", score: clamp(varsDone), total: 15, color: "bg-teal-500" },
+    { name: "Mantık Kapıları (VE/VEYA/DEĞİL)", score: clamp(logicDone), total: 15, color: "bg-fuchsia-500" },
+    { name: "Piksel Kodlama (4×4)", score: clamp(pixelDone), total: 15, color: "bg-pink-500" },
+    { name: "Akış Sıralama", score: clamp(flowDone), total: 15, color: "bg-lime-600" },
   ];
 
-  const total =
-    blocksDone + numbersDone + condDone + quizDone + binaryDone + coordDone + loopDone + debugDone + varsDone + logicDone + pixelDone + flowDone;
-  const max = 300;
+  const total = skills.reduce((sum, s) => sum + s.score, 0);
+  const max = skills.length * 15;
 
   return (
     <div className="space-y-6">
@@ -108,10 +114,10 @@ export function PrimaryReportCard({
         </div>
 
         <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
-          {total >= 220
+          {total >= 150
             ? "🌟 Müthiş! Artık Ortaokul seviyesindeki Arduino Devre Stüdyosu'na hazırsın!"
-            : total >= 75
-            ? "👏 Harika ilerleme! 12 farklı kodlama kategorisinde çok güçlü adımlar atıyorsun."
+            : total >= 50
+            ? "👏 Harika ilerleme! 14 farklı kodlama kategorisinde çok güçlü adımlar atıyorsun."
             : "🚀 Harika bir başlangıç! Blok görevleriyle kodlama yolculuğuna başladın."}
         </div>
       </div>

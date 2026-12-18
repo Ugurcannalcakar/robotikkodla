@@ -402,9 +402,10 @@ export function PreschoolHub() {
         </div>
       )}
 
-      {/* Automatic Next-Game Banner when current game hits 25/25 */}
+      {/* Automatic Next-Game Banner when current game hits 15/15 */}
       {(() => {
         const order: { key: keyof ProgressState; label: string; next: TabId; nextLabel: string }[] = [
+          { key: "rhythm", label: "Ritim Kodlama", next: "maze", nextLabel: "Labirent" },
           { key: "maze", label: "Labirent", next: "pattern", nextLabel: "Örüntü Oyunu" },
           { key: "pattern", label: "Örüntü", next: "debug", nextLabel: "Hata Avı" },
           { key: "debug", label: "Hata Avı", next: "sequence", nextLabel: "Sıralama Oyunu" },
@@ -416,7 +417,7 @@ export function PreschoolHub() {
           { key: "simon", label: "Renk Sırası", next: "report", nextLabel: "Gelişim Karnesi" },
         ];
         const current = order.find((o) => o.key === tab);
-        if (!current || progress[current.key].length < 25) return null;
+        if (!current || basicCount(progress[current.key]) < 15) return null;
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm print:hidden">
             <span className="text-sm sm:text-base font-extrabold text-emerald-900">
@@ -521,15 +522,16 @@ export function PreschoolHub() {
       {tab === "cards" && <ActivityCards />}
       {tab === "report" && (
         <ReportCard
-          mazeDone={progress.maze.length}
-          patternDone={progress.pattern.length}
-          debugDone={progress.debug.length}
-          sequenceDone={progress.sequence.length}
-          sortingDone={progress.sorting.length}
-          memoryDone={progress.memory.length}
-          oddDone={progress.odd.length}
-          partsDone={progress.parts.length}
-          simonDone={progress.simon.length}
+          mazeDone={basicCount(progress.maze)}
+          patternDone={basicCount(progress.pattern)}
+          debugDone={basicCount(progress.debug)}
+          sequenceDone={basicCount(progress.sequence)}
+          sortingDone={basicCount(progress.sorting)}
+          memoryDone={basicCount(progress.memory)}
+          oddDone={basicCount(progress.odd)}
+          partsDone={basicCount(progress.parts)}
+          simonDone={basicCount(progress.simon)}
+          rhythmDone={basicCount(progress.rhythm)}
         />
       )}
     </div>

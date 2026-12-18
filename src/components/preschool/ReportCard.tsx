@@ -13,6 +13,7 @@ interface ReportCardProps {
   oddDone: number;
   partsDone: number;
   simonDone: number;
+  rhythmDone?: number;
 }
 
 export function ReportCard({
@@ -25,24 +26,26 @@ export function ReportCard({
   oddDone,
   partsDone,
   simonDone,
+  rhythmDone = 0,
 }: ReportCardProps) {
   const [childName, setChildName] = useState("Minik Mühendis");
 
+  const clamp = (n: number) => Math.min(15, Math.max(0, n));
   const skills = [
-    { name: "Yön Kavramı & Döngü (Labirent)", score: mazeDone, total: 25, color: "bg-amber-500" },
-    { name: "Örüntü & Renk/Şekil Algısı", score: patternDone, total: 25, color: "bg-emerald-500" },
-    { name: "Problem Çözme & Hata Ayıklama", score: debugDone, total: 25, color: "bg-purple-500" },
-    { name: "Sıralama (Günlük Hayat Algoritması)", score: sequenceDone, total: 25, color: "bg-sky-500" },
-    { name: "Sınıflandırma (Eğer-İse Mantığı)", score: sortingDone, total: 25, color: "bg-rose-500" },
-    { name: "Hafıza & Eşleştirme", score: memoryDone, total: 25, color: "bg-indigo-500" },
-    { name: "Dikkat & Farklı Olanı Bulma", score: oddDone, total: 25, color: "bg-teal-500" },
-    { name: "Robot Parçalarını Tanıma", score: partsDone, total: 25, color: "bg-cyan-500" },
-    { name: "Sesli Komut & Hafıza (Robot Söyledi)", score: simonDone, total: 25, color: "bg-orange-500" },
+    { name: "Ritim Kodlama & Müzikal Sıralama", score: clamp(rhythmDone), total: 15, color: "bg-pink-500" },
+    { name: "Yön Kavramı & Döngü (Labirent)", score: clamp(mazeDone), total: 15, color: "bg-amber-500" },
+    { name: "Örüntü & Renk/Şekil Algısı", score: clamp(patternDone), total: 15, color: "bg-emerald-500" },
+    { name: "Problem Çözme & Hata Ayıklama", score: clamp(debugDone), total: 15, color: "bg-purple-500" },
+    { name: "Sıralama (Günlük Hayat Algoritması)", score: clamp(sequenceDone), total: 15, color: "bg-sky-500" },
+    { name: "Sınıflandırma (Eğer-İse Mantığı)", score: clamp(sortingDone), total: 15, color: "bg-rose-500" },
+    { name: "Hafıza & Eşleştirme", score: clamp(memoryDone), total: 15, color: "bg-indigo-500" },
+    { name: "Dikkat & Farklı Olanı Bulma", score: clamp(oddDone), total: 15, color: "bg-teal-500" },
+    { name: "Robot Parçalarını Tanıma", score: clamp(partsDone), total: 15, color: "bg-cyan-500" },
+    { name: "Sesli Komut & Hafıza (Robot Söyledi)", score: clamp(simonDone), total: 15, color: "bg-orange-500" },
   ];
 
-  const totalStars =
-    mazeDone + patternDone + debugDone + sequenceDone + sortingDone + memoryDone + oddDone + partsDone + simonDone;
-  const maxStars = 225;
+  const totalStars = skills.reduce((sum, s) => sum + s.score, 0);
+  const maxStars = skills.length * 15;
 
   return (
     <div className="space-y-6">
@@ -101,10 +104,10 @@ export function ReportCard({
         </div>
 
         <div className="rounded-2xl bg-white/80 border border-slate-200 p-4 text-sm text-slate-700">
-          {totalStars >= 40
+          {totalStars >= 100
             ? "🌟 Olağanüstü! Algoritmik düşünme, dikkat, hafıza ve problem çözme becerileri çok güçlü."
-            : totalStars >= 15
-            ? "👏 Harika ilerleme! 7 farklı oyun kategorisinde çok güzel adımlar atıyor."
+            : totalStars >= 30
+            ? "👏 Harika ilerleme! 10 farklı oyun kategorisinde çok güzel adımlar atıyor."
             : "🌱 Harika bir başlangıç! Sesli yön ve eşleştirme oyunlarıyla temeller atılıyor."}
         </div>
       </div>
