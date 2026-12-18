@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   Award,
   BarChart3,
   CalendarDays,
+  Camera,
   CheckCircle2,
   Gamepad2,
   Gauge,
@@ -15,8 +16,10 @@ import {
   Lock,
   LogOut,
   Printer,
+  Sparkles,
   Star,
   Swords,
+  Trash2,
   Trophy,
   User,
 } from "lucide-react";
@@ -31,6 +34,11 @@ import {
   getAllDetailedGameProgress,
   type DetailedGameProgress,
 } from "@/lib/arenaStore";
+import {
+  GamificationState,
+  SHOP_ITEMS,
+  loadGamification,
+} from "@/lib/gamification";
 import { GamificationHUD } from "@/components/GamificationHUD";
 
 const LEVEL_ROUTE: Record<StudentAccount["level"], string> = {
@@ -47,11 +55,15 @@ export default function StudentProfilePage() {
   const [allWeeklyScores, setAllWeeklyScores] = useState<WeeklyScoreEntry[]>([]);
   const [gameStats, setGameStats] = useState<DetailedGameProgress[]>([]);
   const [catFilter, setCatFilter] = useState<"all" | "Okul Öncesi" | "İlkokul" | "Ortaokul" | "Lise">("all");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [gamify, setGamify] = useState<GamificationState | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const active = getActiveStudent();
     setStudent(active);
+    setGamify(loadGamification());
     if (active) {
       const data = loadPlatformData();
       setAllWeeklyScores(data.weeklyScores);
@@ -61,9 +73,60 @@ export default function StudentProfilePage() {
       setScores(mine);
       setGameStats(getAllDetailedGameProgress(active.id));
       setCatFilter(active.level);
+      try {
+        setPhotoUrl(localStorage.getItem(`rk_student_photo_${active.id}`));
+      } catch {
+        setPhotoUrl(null);
+      }
     }
     setLoaded(true);
+
+    const onGamify = () => setGamify(loadGamification());
+    window.addEventListener("rk-gamification-changed", onGamify);
+    return () => window.removeEventListener("rk-gamification-changed", onGamify);
   }, []);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !student) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        try {
+          localStorage.setItem(`rk_student_photo_${student.id}`, dataUrl);
+          setPhotoUrl(dataUrl);
+          window.dispatchEvent(new Event("rk-profile-photo-changed"));
+        } catch {
+          // ignore quota error
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemovePhoto = () => {
+    if (!student) return;
+    try {
+      localStorage.removeItem(`rk_student_photo_${student.id}`);
+      setPhotoUrl(null);
+      window.dispatchEvent(new Event("rk-profile-photo-changed"));
+    } catch {
+      // ignore
+    }
+  };
 
   const handleLogout = () => {
     setActiveStudent(null);
@@ -168,8 +231,43 @@ export default function StudentProfilePage() {
       <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl print:bg-slate-900 print:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600/30 border border-indigo-400/40 text-2xl font-extrabold">
-              {student.name.charAt(0).toUpperCase()}
+            <div className="relative group">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Profil fotoğrafı ekle veya değiştir"
+                className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-indigo-600/30 border-2 border-indigo-400/50 text-2xl font-extrabold hover:border-amber-400 transition"
+              >
+                {photoUrl ? (
+                  <img
+                    src={photoUrl}
+                    alt={student.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  student.name.charAt(0).toUpperCase()
+                )}
+                <span className="print:hidden absolute inset-x-0 bottom-0 flex items-center justify-center bg-slate-950/70 py-0.5 text-[10px] font-bold text-white opacity-90 group-hover:opacity-100">
+                  <Camera className="h-3 w-3" />
+                </span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+              {photoUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  title="Fotoğrafı kaldır"
+                  className="print:hidden absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow hover:bg-rose-500 transition"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -239,8 +337,45 @@ export default function StudentProfilePage() {
       </div>
 
       {/* Personal Robot, Badges, Daily Bonus & XP (Only for logged-in student) */}
-      <div className="print:hidden">
+      <div className="print:hidden space-y-3">
         <GamificationHUD />
+        {gamify && (() => {
+          const lockedSkins = SHOP_ITEMS.filter(
+            (i) => i.cost > 0 && !gamify.unlockedItems.includes(i.id)
+          ).sort((a, b) => a.cost - b.cost);
+          const readySkin = lockedSkins.find((i) => gamify.xp >= i.cost);
+          const nextSkin = lockedSkins.find((i) => gamify.xp < i.cost);
+          if (!readySkin && !nextSkin) return null;
+          return (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-bold shadow-xs ${
+                readySkin
+                  ? "border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 text-amber-950"
+                  : "border-indigo-200 bg-indigo-50/70 text-indigo-950"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Sparkles className={`h-4 w-4 shrink-0 ${readySkin ? "text-amber-500" : "text-indigo-600"}`} />
+                {readySkin ? (
+                  <span>
+                    🎉 <strong>Yeni Robot Skini Açılabilir!</strong> ({readySkin.label} • {readySkin.cost.toLocaleString("tr-TR")} XP) — Yukarıdaki <strong>Robotum</strong> butonundan hemen kuşan!
+                  </span>
+                ) : nextSkin ? (
+                  <span>
+                    Sıradaki Robot Skini: <strong>{nextSkin.label}</strong> ({nextSkin.cost.toLocaleString("tr-TR")} XP) — Açmana sadece{" "}
+                    <strong>{(nextSkin.cost - gamify.xp).toLocaleString("tr-TR")} XP</strong> kaldı! Seviye Arenası&apos;nda daha hızlı XP kazanabilirsin.
+                  </span>
+                ) : null}
+              </div>
+              <Link
+                href={targetRoute}
+                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-indigo-600 transition shrink-0"
+              >
+                XP Kazan <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Visual Student Analytics & PDF Report (Strictly Personal) */}

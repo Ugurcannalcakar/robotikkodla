@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, Trophy, User, X } from "lucide-react";
+import { Bot, CalendarDays, Code2, Cpu, GraduationCap, Menu, Puzzle, Sparkles, Trophy, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { RobotAvatar } from "./RobotAvatar";
+import {
+  GamificationState,
+  SHOP_ITEMS,
+  loadGamification,
+} from "@/lib/gamification";
 import {
   StudentAccount,
   TeacherAccount,
@@ -70,20 +76,47 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [activeStudent, setActiveStudent] = useState<StudentAccount | null>(null);
   const [activeTeacher, setActiveTeacher] = useState<TeacherAccount | null>(null);
+  const [gamify, setGamify] = useState<GamificationState | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const syncAuth = () => {
-      setActiveStudent(getActiveStudent());
+      const st = getActiveStudent();
+      setActiveStudent(st);
       setActiveTeacher(getActiveTeacher());
+      setGamify(loadGamification());
+      if (st) {
+        try {
+          setPhotoUrl(localStorage.getItem(`rk_student_photo_${st.id}`));
+        } catch {
+          setPhotoUrl(null);
+        }
+      } else {
+        setPhotoUrl(null);
+      }
     };
     syncAuth();
     window.addEventListener("rk-auth-changed", syncAuth);
+    window.addEventListener("rk-gamification-changed", syncAuth);
+    window.addEventListener("rk-profile-photo-changed", syncAuth);
     window.addEventListener("storage", syncAuth);
     return () => {
       window.removeEventListener("rk-auth-changed", syncAuth);
+      window.removeEventListener("rk-gamification-changed", syncAuth);
+      window.removeEventListener("rk-profile-photo-changed", syncAuth);
       window.removeEventListener("storage", syncAuth);
     };
   }, [pathname]);
+
+  const hasUnlockableSkin = Boolean(
+    gamify &&
+      SHOP_ITEMS.some(
+        (item) =>
+          item.cost > 0 &&
+          !gamify.unlockedItems.includes(item.id) &&
+          gamify.xp >= item.cost
+      )
+  );
 
   return (
     <header className="relative z-40 bg-transparent print:hidden">
@@ -132,11 +165,32 @@ export function Navbar() {
           {activeStudent ? (
             <Link
               href="/profil"
-              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-indigo-500"
-              title="Profilim, Robotum, Rozetlerim ve Gelişim Raporum"
+              className="group relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 pl-1.5 pr-3.5 py-1.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500"
+              title="Profilim, Robotum, Skin Mağazası ve Gelişim Raporum"
             >
-              <User className="h-4 w-4" />
-              <span>{activeStudent.name.split(" ")[0]} • Robotum &amp; Profil</span>
+              {photoUrl ? (
+                <img
+                  src={photoUrl}
+                  alt={activeStudent.name}
+                  className="h-7 w-7 rounded-full object-cover ring-2 ring-white/70"
+                />
+              ) : gamify ? (
+                <div className="h-7 w-7 rounded-full bg-white/95 p-0.5 flex items-center justify-center overflow-hidden ring-2 ring-white/50">
+                  <RobotAvatar config={gamify.avatar} size="sm" />
+                </div>
+              ) : null}
+              <span className="max-w-[90px] truncate">{activeStudent.name.split(" ")[0]}</span>
+              {gamify && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
+                  <Zap className="h-3 w-3 text-amber-300" />
+                  {gamify.xp.toLocaleString("tr-TR")} XP
+                </span>
+              )}
+              {hasUnlockableSkin && (
+                <span className="hidden sm:inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950 animate-pulse">
+                  <Sparkles className="h-3 w-3" /> Yeni Skin!
+                </span>
+              )}
             </Link>
           ) : activeTeacher ? (
             <Link
