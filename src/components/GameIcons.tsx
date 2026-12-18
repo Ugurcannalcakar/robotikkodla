@@ -13,7 +13,8 @@ interface GameTokenProps {
  * instead of inconsistent raw OS emojis. Falls back gracefully for any unmapped token.
  */
 export function GameToken({ value, className = "h-12 w-12" }: GameTokenProps) {
-  const v = value.trim();
+  const v = typeof value === "string" ? value.trim() : "";
+  if (!v) return null;
 
   switch (v) {
     case "🤖":

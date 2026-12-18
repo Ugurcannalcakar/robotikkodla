@@ -100,7 +100,8 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
   }, [level.id, arena.mode, arena.tier, arena.infSeed, level.items.length]);
 
   const pick = (displayIdx: number) => {
-    const origIdx = order[displayIdx] ?? displayIdx;
+    const safeOrder = order.length === level.items.length ? order : level.items.map((_, i) => i);
+    const origIdx = safeOrder[displayIdx] ?? displayIdx;
     setPickedIdx(displayIdx);
     if (origIdx === level.answerIdx) {
       setStatus("right");
@@ -148,23 +149,27 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
         {level.title} — Hangisi <span className="text-teal-700 underline">farklı</span>?
       </p>
 
+      {(() => {
+        const safeOrder = order.length === level.items.length ? order : level.items.map((_, i) => i);
+        return (
       <div
         className={`grid ${
-          order.length <= 3
+          safeOrder.length <= 3
             ? "grid-cols-3 max-w-xl"
-            : order.length >= 5
+            : safeOrder.length >= 5
             ? "grid-cols-2 sm:grid-cols-3 max-w-2xl"
             : "grid-cols-2 sm:grid-cols-4 max-w-2xl"
         } gap-3.5 sm:gap-4 mx-auto`}
       >
-        {order.map((origIdx, displayIdx) => {
+        {safeOrder.map((origIdx, displayIdx) => {
           const item = level.items[origIdx];
+          if (!item) return null;
           const isPicked = pickedIdx === displayIdx;
           const isRight = isPicked && status === "right";
           const isWrong = isPicked && status === "wrong";
           return (
             <button
-              key={`${level.id}-${origIdx}`}
+              key={`${level.id}-${origIdx}-${displayIdx}`}
               onClick={() => pick(displayIdx)}
               className={`relative flex h-36 sm:h-40 items-center justify-center rounded-3xl border-2 border-b-4 text-7xl shadow-sm active:translate-y-0.5 transition p-3 ${
                 isRight
@@ -181,6 +186,8 @@ export function OddOneOutGame({ solvedIds = [], onSolve }: OddOneOutGameProps) {
           );
         })}
       </div>
+        );
+      })()}
 
       {status === "right" && (
         <FeedbackBanner

@@ -420,7 +420,7 @@ export function PreschoolHub() {
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-5 py-4 shadow-sm print:hidden">
             <span className="text-sm sm:text-base font-extrabold text-emerald-900">
-              🎉 Tebrikler! <strong>{current.label}</strong> oyunundaki 25 bölümü de tamamladın!
+              🎉 Tebrikler! <strong>{current.label}</strong> oyunundaki 15 temel bölümü tamamladın!
             </span>
             <button
               onClick={() => setTab(current.next)}
