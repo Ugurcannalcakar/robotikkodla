@@ -72,7 +72,7 @@ function numOpts(rng: () => number, ans: number, spread = 8): string[] {
 }
 
 // 1. PROCEDURAL ALGO (12 distinct Tier-1 concepts so 1..15 never repeats!)
-function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion {
+function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 0): LiseQuestion {
   const id = `la-${week}`;
   if (tier === 1) {
     const variant = (week - 1) % 12;
@@ -225,12 +225,12 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
   }
 
   if (tier === 2) {
-    const variant = week % 4;
+    const variant = (week - 1 + seedOffset) % 8;
     if (variant === 0) {
       const nums = [randInt(rng, 2, 9), randInt(rng, 10, 35), randInt(rng, 5, 22), randInt(rng, 12, 48)];
       const mx = Math.max(...nums);
       return {
-        id, week, tier, tag: "Liste", title: `${week}. Hafta • En Büyük Eleman`,
+        id, week, tier, tag: "Liste", title: `En Büyük Eleman`,
         lesson: "`max()` listedeki en büyük sayıyı döndürür.",
         code: [`liste = [${nums.join(", ")}]`, `print(max(liste))`],
         prompt: "Ekran çıktısı nedir?",
@@ -242,7 +242,7 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
       const p = randInt(rng, 6, 14);
       const size = Math.pow(2, p);
       return {
-        id, week, tier, tag: "Binary Search", title: `${week}. Hafta • İkili Arama Adımı`,
+        id, week, tier, tag: "Binary Search", title: `İkili Arama Adımı`,
         lesson: "Sıralı listede ikili arama en fazla log₂(N) adım sürer.",
         prompt: `${size.toLocaleString("tr-TR")} elemanlı sıralı dizide hedef en fazla kaç adımda bulunur?`,
         options: numOpts(rng, p, 4), answer: String(p),
@@ -253,7 +253,7 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
       const a = randInt(rng, 17, 79);
       const b = randInt(rng, 5, 9);
       return {
-        id, week, tier, tag: "Mod (%)", title: `${week}. Hafta • Kalan Hesabı`,
+        id, week, tier, tag: "Mod (%)", title: `Kalan Hesabı`,
         lesson: "`%` operatörü bölme işleminden kalanı verir.",
         code: [`print(${a} % ${b})`],
         prompt: "Çıktı kaçtır?",
@@ -261,25 +261,76 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
         explain: `${a} mod ${b} = ${a % b}.`,
       };
     }
-    const n = randInt(rng, 4, 8);
-    const sum = (n * (n + 1)) / 2;
+    if (variant === 3) {
+      const n = randInt(rng, 4, 8);
+      const sum = (n * (n + 1)) / 2;
+      return {
+        id, week, tier, tag: "Döngü", title: `Toplam Döngüsü`,
+        lesson: "1'den n'e kadar toplam formülü: n·(n+1)/2.",
+        code: [`toplam = 0`, `for i in range(1, ${n + 1}):`, `    toplam += i`, `print(toplam)`],
+        prompt: "Ekrana kaç yazılır?",
+        options: numOpts(rng, sum, 6), answer: String(sum),
+        explain: `1+2+...+${n} = ${sum}.`,
+      };
+    }
+    if (variant === 4) {
+      const a = randInt(rng, 2, 6);
+      const b = randInt(rng, 3, 8);
+      const c = randInt(rng, 4, 9);
+      const ans = a * 2 + b * 2 + c * 2;
+      return {
+        id, week, tier, tag: "List Comprehension", title: `Liste Üreteci`,
+        lesson: "`[x*2 for x in liste]` her elemanı 2 ile çarparak yeni liste oluşturur.",
+        code: [`d = [${a}, ${b}, ${c}]`, `yeni = [x * 2 for x in d]`, `print(sum(yeni))`],
+        prompt: "Ekran çıktısı nedir?",
+        options: numOpts(rng, ans, 6), answer: String(ans),
+        explain: `[${a * 2}, ${b * 2}, ${c * 2}] toplamı = ${ans}.`,
+      };
+    }
+    if (variant === 5) {
+      const x = randInt(rng, 10, 30);
+      const y = randInt(rng, 5, 15);
+      return {
+        id, week, tier, tag: "Sözlük (dict)", title: `Anahtar-Değer Erişimi`,
+        lesson: "Python sözlüklerinde değerlere anahtar adıyla ulaşılır.",
+        code: [`skor = {'ali': ${x}, 'ece': ${y}}`, `skor['ece'] += 10`, `print(skor['ece'])`],
+        prompt: "Ekrana ne yazılır?",
+        options: numOpts(rng, y + 10, 5), answer: String(y + 10),
+        explain: `${y} + 10 = ${y + 10}.`,
+      };
+    }
+    if (variant === 6) {
+      const raw = [randInt(rng, 1, 4), randInt(rng, 5, 8), randInt(rng, 1, 4), randInt(rng, 9, 12)];
+      const uniq = new Set(raw).size;
+      return {
+        id, week, tier, tag: "Küme (set)", title: `Tekrarları Temizleme`,
+        lesson: "`set(liste)` tekrar eden elemanları kaldırır.",
+        code: [`veri = [${raw.join(", ")}]`, `print(len(set(veri)))`],
+        prompt: "Ekrana kaç yazılır?",
+        options: numOpts(rng, uniq, 2), answer: String(uniq),
+        explain: `Benzersiz eleman sayısı: ${uniq}.`,
+      };
+    }
+    const n = randInt(rng, 3, 5);
+    let fact = 1;
+    for (let k = 2; k <= n; k++) fact *= k;
     return {
-      id, week, tier, tag: "Döngü", title: `${week}. Hafta • Toplam Döngüsü`,
-      lesson: "1'den n'e kadar toplam formülü: n·(n+1)/2.",
-      code: [`toplam = 0`, `for i in range(1, ${n + 1}):`, `    toplam += i`, `print(toplam)`],
-      prompt: "Ekrana kaç yazılır?",
-      options: numOpts(rng, sum, 6), answer: String(sum),
-      explain: `1+2+...+${n} = ${sum}.`,
+      id, week, tier, tag: "Faktöriyel", title: `Çarpım Döngüsü (${n}!)`,
+      lesson: "Faktöriyel 1'den n'e kadar sayıların çarpımıdır.",
+      code: [`f = 1`, `for i in range(1, ${n + 1}): f *= i`, `print(f)`],
+      prompt: "`f` değeri kaç olur?",
+      options: numOpts(rng, fact, 8), answer: String(fact),
+      explain: `${n}! = ${fact}.`,
     };
   }
 
-  // Tier 3
-  const variant = week % 3;
+  // Tier 3 (6 distinct advanced procedural variants)
+  const variant = (week - 1 + seedOffset) % 6;
   if (variant === 0) {
     const fibs = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34];
     const n = randInt(rng, 5, 8);
     return {
-      id, week, tier, tag: "Recursion", title: `${week}. Hafta • Fibonacci(${n})`,
+      id, week, tier, tag: "Recursion", title: `Fibonacci(${n})`,
       lesson: "Özyinelemeli `fib(n)` önceki iki terimin toplamıdır.",
       code: [`def fib(n):`, `    return n if n<=1 else fib(n-1)+fib(n-2)`, `print(fib(${n}))`],
       prompt: `fib(${n}) kaç döndürür?`,
@@ -292,7 +343,7 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
     const d1 = randInt(rng, 1, 9);
     const d2 = randInt(rng, 10, 19);
     return {
-      id, week, tier, tag: "Bitwise XOR", title: `${week}. Hafta • Tek Elemanı Bul`,
+      id, week, tier, tag: "Bitwise XOR", title: `Tek Elemanı Bul`,
       lesson: "`a ^ a = 0` ve `0 ^ b = b` olduğundan çiftler birbirini götürür.",
       code: [`arr = [${d1}, ${unique}, ${d2}, ${d1}, ${d2}]`, `ans = 0`, `for x in arr: ans ^= x`],
       prompt: "`ans` değeri nedir?",
@@ -300,19 +351,56 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier): LiseQuestion
       explain: `Çift olan ${d1} ve ${d2} sıfırlanır; geriye ${unique} kalır.`,
     };
   }
+  if (variant === 2) {
+    const a = randInt(rng, 3, 12);
+    const shift = randInt(rng, 1, 3);
+    const ans = a << shift;
+    return {
+      id, week, tier, tag: "Bit Kaydırma", title: `Sola Kaydırma (<<)`,
+      lesson: "`a << k` işlemi sayıyı 2^k ile çarpar.",
+      code: [`print(${a} << ${shift})`],
+      prompt: "Ekrana hangi sayı yazılır?",
+      options: numOpts(rng, ans, 8), answer: String(ans),
+      explain: `${a} × 2^${shift} = ${ans}.`,
+    };
+  }
+  if (variant === 3) {
+    const n = randInt(rng, 4, 9);
+    const k = randInt(rng, 2, 4);
+    const ans = n * k;
+    return {
+      id, week, tier, tag: "Lambda", title: `Anonim Fonksiyon`,
+      lesson: "`lambda x: ...` tek satırlık hızlı fonksiyon tanımlar.",
+      code: [`f = lambda x: x * ${k}`, `print(f(${n}))`],
+      prompt: "Çıktı kaçtır?",
+      options: numOpts(rng, ans, 6), answer: String(ans),
+      explain: `${n} × ${k} = ${ans}.`,
+    };
+  }
+  if (variant === 4) {
+    const a = randInt(rng, 2, 5);
+    const b = randInt(rng, 3, 6);
+    const ans = a * b;
+    return {
+      id, week, tier, tag: "2D Matris", title: `Matris Eleman Sayısı`,
+      lesson: "m satır × n sütunluk bir matriste m·n hücre vardır.",
+      code: [`mat = [[0]*${b} for _ in range(${a})]`, `print(len(mat) * len(mat[0]))`],
+      prompt: "Toplam kaç hücre vardır?",
+      options: numOpts(rng, ans, 5), answer: String(ans),
+      explain: `${a} satır × ${b} sütun = ${ans}.`,
+    };
+  }
   const cases = [
     { code: ["for (int i=0; i<n; i++)", "  for (int j=1; j<n; j*=2)", "    // O(1)"], ans: "O(n log n)", why: "Dış n, iç log n kez çalışır." },
     { code: ["for (int i=0; i<n; i++)", "  for (int j=0; j<n; j++)", "    // O(1)"], ans: "O(n²)", why: "İki tam iç içe döngü n×n = O(n²)." },
     { code: ["for (int i=1; i<n; i*=2)", "  // O(1)"], ans: "O(log n)", why: "Her turda i iki katına çıkar." },
   ];
-  const cc = cases[week % cases.length];
+  const cc = cases[(week + seedOffset) % cases.length];
   return {
-    id, week, tier, tag: "Big-O", title: `${week}. Hafta • Zaman Karmaşıklığı`,
+    id, week, tier, tag: "Big-O", title: `Zaman Karmaşıklığı`,
     lesson: "Algoritmaların büyüme hızını Big-O notasyonuyla ölçeriz.",
     code: cc.code, prompt: "Bu kodun zaman karmaşıklığı nedir?",
-    options: shuffle(rng, ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)"]).slice(0, 4).includes(cc.ans)
-      ? shuffle(rng, ["O(log n)", "O(n)", "O(n log n)", "O(n²)"])
-      : ["O(log n)", "O(n)", "O(n log n)", "O(n²)"],
+    options: shuffle(rng, ["O(log n)", "O(n)", "O(n log n)", "O(n²)"]),
     answer: cc.ans, explain: cc.why,
   };
 }
@@ -323,8 +411,8 @@ function caesarShift(word: string, shift: number) {
   return word.split("").map((ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + shift) % 26) + 65)).join("");
 }
 
-function genCtf(rng: () => number, week: number, tier: LevelTier): LiseQuestion {
-  const id = `lc-${week}`;
+function genCtf(rng: () => number, week: number, tier: LevelTier, seedOffset = 0): LiseQuestion {
+  const id = `lc-${week}-${seedOffset}`;
   if (tier === 1) {
     const scenarios = [
       { tag: "Siber Hijyen", title: "Güçlü Şifre", lesson: "Tahmin edilmesi zor şifreler farklı karakter türlerini bir arada kullanır.", prompt: "Hangisi en güvenli şifredir?", options: ["12345678", "ali2010", "qwe123", `Rk!${week}#pQ${week + 2}$`], answer: `Rk!${week}#pQ${week + 2}$`, explain: "Büyük/küçük harf, rakam ve sembol kombinasyonu güvenlidir." },
@@ -340,7 +428,7 @@ function genCtf(rng: () => number, week: number, tier: LevelTier): LiseQuestion 
       { tag: "USB Güvenliği", title: "Bilinmeyen USB Bellek", lesson: "Yerde bulunan veya kaynağı belirsiz USB bellekler zararlı kod taşıyabilir.", prompt: "Okul bahçesinde bulduğun bilinmeyen bir USB belleği ne yapmalısın?", options: ["Kendi bilgisayarına takmamalı, görevliye teslim etmelisin", "Hemen takıp içindeki .exe dosyasını açmalısın", "Tüm sınıfta paylaşmalısın", "İçine şifrelerini kopyalamalısın"], answer: "Kendi bilgisayarına takmamalı, görevliye teslim etmelisin", explain: "USB Drop saldırıları fiziksel güvenlik testlerinde sıkça kullanılır." },
       { tag: "Parola Yönetimi", title: "Aynı Şifre Riski", lesson: "Her sitede aynı şifreyi kullanmak tek bir sızıntıda tüm hesapları riske atar.", prompt: "Neden her hesap için farklı şifre kullanmalıyız?", options: ["Bir site hacklenirse diğer hesaplar korunur", "Hatırlaması daha uzun sürer", "İnternet hızlanır", "Ekran daha net olur"], answer: "Bir site hacklenirse diğer hesaplar korunur", explain: "Credential Stuffing saldırılarına karşı en etkili yöntem benzersiz şifrelerdir." },
     ];
-    const s = scenarios[(week - 1) % scenarios.length];
+    const s = scenarios[(week - 1 + seedOffset) % scenarios.length];
     return { id, week, tier, ...s, options: shuffle(rng, s.options) };
   }
   if (tier === 2) {
@@ -372,13 +460,13 @@ function genCtf(rng: () => number, week: number, tier: LevelTier): LiseQuestion 
     { tag: "Hashing", title: "Şifre Saklama", lesson: "Şifreler veritabanında düz metin değil hash olarak tutulur.", prompt: "Hangisi güvenli şifre hashleme algoritmasıdır?", options: ["bcrypt / Argon2", "Düz metin (plain)", "Base64", "Sezar"], answer: "bcrypt / Argon2", explain: "Base64 şifreleme değil kodlamadır; bcrypt yavaş ve güvenlidir." },
     { tag: "Ağ Güvenlik", title: "Firewall (Güvenlik Duvarı)", lesson: "İzin verilmeyen port ve trafiği engeller.", prompt: "Sunucuda gereksiz portları kapatan katman hangisidir?", options: ["Firewall", "Ekran Kartı", "Yazıcı", "Hoparlör"], answer: "Firewall", explain: "Firewall gelen/giden ağ paketlerini filtreler." },
   ];
-  const a = adv[week % adv.length];
-  return { id, week, tier, ...a, title: `${week}. Hafta • ${a.title}`, options: shuffle(rng, a.options) };
+  const a = adv[(week + seedOffset) % adv.length];
+  return { id, week, tier, ...a, options: shuffle(rng, a.options) };
 }
 
 // 3. PROCEDURAL SYSTEM / ARDUINO / ESP32
-function genSystem(rng: () => number, week: number, tier: LevelTier): LiseQuestion {
-  const id = `ls-${week}`;
+function genSystem(rng: () => number, week: number, tier: LevelTier, seedOffset = 0): LiseQuestion {
+  const id = `ls-${week}-${seedOffset}`;
   if (tier === 1) {
     const bank = [
       { tag: "Elektronik", title: "LED Koruma", lesson: "Direnç aşırı akımı sınırlar.", prompt: "LED yanmasın diye seri olarak ne bağlanır?", options: ["Direnç", "Anten", "Hoparlör", "Ekran"], answer: "Direnç", explain: "220Ω–330Ω seri direnç kullanılır." },
@@ -394,7 +482,7 @@ function genSystem(rng: () => number, week: number, tier: LevelTier): LiseQuesti
       { tag: "ESP32", title: "Lojik Voltaj", lesson: "ESP32 modern ve hızlı bir karttır ancak 3.3V mantık seviyesiyle çalışır.", prompt: "ESP32 dijital pinlerinin çalışma voltajı kaç volttur?", options: ["3.3V", "12V", "24V", "220V"], answer: "3.3V", explain: "ESP32 pinlerine doğrudan 5V vermek karta zarar verebilir." },
       { tag: "Haberleşme", title: "Seri Monitör", lesson: "Sensör verilerini bilgisayarda izlemek için Seri Monitör başlatılır.", prompt: "Arduino'da Seri Monitörü 9600 hızında başlatan komut hangisidir?", options: ["Serial.begin(9600);", "Monitor.open();", "print(9600);", "pinMode(9600);"], answer: "Serial.begin(9600);", explain: "9600 baud hızı en yaygın seri iletişim hızıdır." },
     ];
-    const b = bank[(week - 1) % bank.length];
+    const b = bank[(week - 1 + seedOffset) % bank.length];
     return { id, week, tier, ...b, options: shuffle(rng, b.options) };
   }
   if (tier === 2) {
@@ -413,8 +501,8 @@ function genSystem(rng: () => number, week: number, tier: LevelTier): LiseQuesti
     { tag: "I2C", title: "2 Kablolu Bus", lesson: "SDA ve SCL hatlarıyla çoklu sensör bağlanır.", prompt: "Tek hatta adresleme ile çoklu sensör bağlayan protokol?", options: ["I2C", "Analog ADC", "PWM", "RS-232"], answer: "I2C", explain: "I2C 127'ye kadar cihaz destekler." },
     { tag: "ESP32", title: "Enerji Tasarrufu", lesson: "Deep Sleep mikroamper düzeyinde tüketim sağlar.", prompt: "Pille aylarca çalışan sensör düğümünde hangi mod açılır?", options: ["Deep Sleep", "LED hep açık", "delay(1)", "Max Wi-Fi"], answer: "Deep Sleep", explain: "Uykudan timer/pin ile uyanır." },
   ];
-  const a = adv[week % adv.length];
-  return { id, week, tier, ...a, title: `${week}. Hafta • ${a.title}`, options: shuffle(rng, a.options) };
+  const a = adv[(week + seedOffset) % adv.length];
+  return { id, week, tier, ...a, options: shuffle(rng, a.options) };
 }
 
 // 4. WEB (Expanded unique rotation)
@@ -474,14 +562,14 @@ const GIT_POOL: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]> 
   ],
 };
 
-export function generateLiseWeek(week: number) {
-  const rng = createRng(77000 + week * 409);
+export function generateLiseWeek(week: number, seedOffset = 0) {
+  const rng = createRng(77000 + week * 409 + seedOffset * 1307);
   const { tier } = getLiseTier(week);
 
   const pickRotating = (bank: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]>, prefix: string): LiseQuestion => {
     const list = bank[tier];
-    const q = list[(week - 1) % list.length];
-    return { ...q, options: shuffle(rng, q.options), id: `${prefix}-${week}`, week, tier };
+    const q = list[(week - 1 + seedOffset) % list.length];
+    return { ...q, options: shuffle(rng, q.options), id: `${prefix}-${week}-${seedOffset}`, week, tier };
   };
 
   // Real high-school data literacy: Outlier / Range / Threshold Count / Biggest Jump / Median
@@ -528,9 +616,9 @@ export function generateLiseWeek(week: number) {
           };
 
   return {
-    algo: genAlgo(rng, week, tier),
-    ctf: genCtf(rng, week, tier),
-    system: genSystem(rng, week, tier),
+    algo: genAlgo(rng, week, tier, seedOffset),
+    ctf: genCtf(rng, week, tier, seedOffset),
+    system: genSystem(rng, week, tier, seedOffset),
     web: pickRotating(WEB_POOL, "lw"),
     git: pickRotating(GIT_POOL, "lg"),
     data: dataMission,

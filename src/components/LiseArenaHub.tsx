@@ -77,6 +77,7 @@ export function LiseArenaHub() {
   const [arenaMode, setArenaMode] = useState<"basic" | "infinite">("basic");
   const [arenaTier, setArenaTier] = useState<InfiniteTier>("kolay");
   const [arenaInfSolved, setArenaInfSolved] = useState(0);
+  const [arenaSeed, setArenaSeed] = useState(0);
 
   const persistHighSchoolProgress = (nextDrone: number[], nextArena: number[]) => {
     try {
@@ -144,7 +145,7 @@ export function LiseArenaHub() {
   const [x1, setX1] = useState(1);
   const [x2, setX2] = useState(1);
 
-  const weekData = useMemo(() => generateLiseWeek(week), [week]);
+  const weekData = useMemo(() => generateLiseWeek(week, arenaMode === "infinite" ? arenaSeed : 0), [week, arenaMode, arenaSeed]);
   const tierMeta = getLiseTier(week);
 
   const markSolved = (id: string, pts = 100) => {
@@ -204,12 +205,14 @@ export function LiseArenaHub() {
   const nextTabOrWeek = () => {
     setPick(null);
     if (arenaMode === "infinite") {
+      setArenaSeed((s) => s + 1);
       selectWeek(pickLiseArenaWeek(arenaTier));
     } else if (week < 15) {
       selectWeek(week + 1);
     } else {
       markArenaUnlocked("highschool_arena");
       setArenaMode("infinite");
+      setArenaSeed((s) => s + 1);
       selectWeek(pickLiseArenaWeek(arenaTier));
     }
   };
@@ -508,6 +511,7 @@ export function LiseArenaHub() {
         tier={arenaTier}
         onTierChange={(t) => {
           setArenaTier(t);
+          setArenaSeed((s) => s + 1);
           selectWeek(pickLiseArenaWeek(t));
         }}
         basicDoneCount={arenaSolved.filter((id) => id <= 15).length}
@@ -549,7 +553,10 @@ export function LiseArenaHub() {
           <span>⚔️ Seviye Arenası • {arenaTier.toUpperCase()} Mühendislik Görevi (Set #{week})</span>
           <button
             type="button"
-            onClick={() => selectWeek(pickLiseArenaWeek(arenaTier))}
+            onClick={() => {
+              setArenaSeed((s) => s + 1);
+              selectWeek(pickLiseArenaWeek(arenaTier));
+            }}
             className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
           >
             Yeni Oyun
