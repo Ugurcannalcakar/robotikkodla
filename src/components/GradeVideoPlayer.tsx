@@ -278,7 +278,14 @@ function GradeStage({
 }
 
 export function GradeVideoPlayer({ grade }: { grade: GradeLevelKey }) {
-  const lessons = [...GRADE_VIDEO_LESSONS[grade], ...(EXTRA_GRADE_LESSONS[grade] ?? [])];
+  const seen = new Set<string>();
+  const lessons = [...GRADE_VIDEO_LESSONS[grade], ...(EXTRA_GRADE_LESSONS[grade] ?? [])].filter(
+    (item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    }
+  );
   const [lessonIdx, setLessonIdx] = useState(0);
   const [sceneIdx, setSceneIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
