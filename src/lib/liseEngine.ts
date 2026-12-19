@@ -71,11 +71,11 @@ function numOpts(rng: () => number, ans: number, spread = 8): string[] {
   return shuffle(rng, Array.from(s)).map(String);
 }
 
-// 1. PROCEDURAL ALGO (12 distinct Tier-1 concepts so 1..15 never repeats!)
+// 1. PROCEDURAL ALGO (12 Tier-1, 8 Tier-2, 8 Tier-3 procedural variants — seedOffset aware!)
 function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 0): LiseQuestion {
-  const id = `la-${week}`;
+  const id = seedOffset > 0 ? `la-${week}-${seedOffset}` : `la-${week}`;
   if (tier === 1) {
-    const variant = (week - 1) % 12;
+    const variant = (week - 1 + seedOffset) % 12;
     if (variant === 0) {
       const a = randInt(rng, 4, 25);
       const b = randInt(rng, 3, 18);
@@ -115,8 +115,8 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
       };
     }
     if (variant === 3) {
-      const words = ["ROBOT", "KODLA", "VERI", "DEVRE", "PYTHON", "SENSOR", "YAPAY"];
-      const w = words[week % words.length];
+      const words = ["ROBOT", "KODLA", "VERI", "DEVRE", "PYTHON", "SENSOR", "YAPAY", "ALGORITMA", "DRONE", "SERVO"];
+      const w = words[randInt(rng, 0, words.length - 1)];
       return {
         id, week, tier, tag: "String", title: `Metin Uzunluğu`,
         lesson: "`len(metin)` bir metindeki toplam karakter sayısını verir.",
@@ -210,15 +210,17 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
         explain: `${items.join(" + ")} = ${sum}.`,
       };
     }
-    const w = "PYTHON";
+    const sliceWords = ["PYTHON", "ROBOTIK", "ARDUINO", "YAZILIM", "SENSORE", "KODLAMA"];
+    const w = sliceWords[randInt(rng, 0, sliceWords.length - 1)];
     const cut = randInt(rng, 2, 4);
     const ans = w.slice(0, cut);
+    const optSet = Array.from(new Set([ans, w.slice(cut), w, w.slice(1, cut + 1), w.slice(0, cut + 1)])).slice(0, 4);
     return {
       id, week, tier, tag: "Dilimleme", title: `String Slicing`,
       lesson: "`metin[:k]` ifadesi metnin ilk k karakterini alır.",
       code: [`s = '${w}'`, `print(s[:${cut}])`],
       prompt: "Ekran çıktısı nedir?",
-      options: shuffle(rng, [ans, w.slice(cut), w, w.slice(1, cut + 1)]),
+      options: shuffle(rng, optSet),
       answer: ans,
       explain: `İlk ${cut} karakter: '${ans}'.`,
     };
@@ -324,8 +326,8 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
     };
   }
 
-  // Tier 3 (6 distinct advanced procedural variants)
-  const variant = (week - 1 + seedOffset) % 6;
+  // Tier 3 (8 distinct advanced procedural variants)
+  const variant = (week - 1 + seedOffset) % 8;
   if (variant === 0) {
     const fibs = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34];
     const n = randInt(rng, 5, 8);
@@ -339,9 +341,9 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
     };
   }
   if (variant === 1) {
-    const unique = randInt(rng, 3, 15);
-    const d1 = randInt(rng, 1, 9);
-    const d2 = randInt(rng, 10, 19);
+    const d1 = randInt(rng, 1, 7);
+    const unique = randInt(rng, 8, 14);
+    const d2 = randInt(rng, 15, 22);
     return {
       id, week, tier, tag: "Bitwise XOR", title: `Tek Elemanı Bul`,
       lesson: "`a ^ a = 0` ve `0 ^ b = b` olduğundan çiftler birbirini götürür.",
@@ -365,21 +367,22 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
     };
   }
   if (variant === 3) {
-    const n = randInt(rng, 4, 9);
-    const k = randInt(rng, 2, 4);
-    const ans = n * k;
+    const n = randInt(rng, 4, 11);
+    const k = randInt(rng, 2, 5);
+    const add = randInt(rng, 1, 4);
+    const ans = n * k + add;
     return {
       id, week, tier, tag: "Lambda", title: `Anonim Fonksiyon`,
       lesson: "`lambda x: ...` tek satırlık hızlı fonksiyon tanımlar.",
-      code: [`f = lambda x: x * ${k}`, `print(f(${n}))`],
+      code: [`f = lambda x: x * ${k} + ${add}`, `print(f(${n}))`],
       prompt: "Çıktı kaçtır?",
       options: numOpts(rng, ans, 6), answer: String(ans),
-      explain: `${n} × ${k} = ${ans}.`,
+      explain: `${n} × ${k} + ${add} = ${ans}.`,
     };
   }
   if (variant === 4) {
-    const a = randInt(rng, 2, 5);
-    const b = randInt(rng, 3, 6);
+    const a = randInt(rng, 2, 6);
+    const b = randInt(rng, 3, 7);
     const ans = a * b;
     return {
       id, week, tier, tag: "2D Matris", title: `Matris Eleman Sayısı`,
@@ -390,17 +393,45 @@ function genAlgo(rng: () => number, week: number, tier: LevelTier, seedOffset = 
       explain: `${a} satır × ${b} sütun = ${ans}.`,
     };
   }
+  if (variant === 5) {
+    const nums = [randInt(rng, 2, 6), randInt(rng, 7, 11), randInt(rng, 12, 16), randInt(rng, 17, 21)];
+    const k = randInt(rng, 1, 3);
+    const ans = nums[nums.length - k];
+    return {
+      id, week, tier, tag: "Negatif İndeks", title: `Sondan Erişim`,
+      lesson: "Python'da negatif indeks `-1` son elemanı, `-2` sondan ikinciyi verir.",
+      code: [`veri = [${nums.join(", ")}]`, `print(veri[-${k}])`],
+      prompt: "Ekrana hangi sayı yazılır?",
+      options: shuffle(rng, nums.map(String)), answer: String(ans),
+      explain: `Sondan ${k}. eleman ${ans} değeridir.`,
+    };
+  }
+  if (variant === 6) {
+    const a = randInt(rng, 5, 14);
+    const b = randInt(rng, 3, 12);
+    const ans = a & b;
+    return {
+      id, week, tier, tag: "Bitwise AND", title: `Bit Düzeyinde VE (&)`,
+      lesson: "`&` operatörü iki sayının ikili gösteriminde her iki biti de 1 olan yerleri korur.",
+      code: [`print(${a} & ${b})  # ${a.toString(2)} & ${b.toString(2)}`],
+      prompt: "Sonuç onluk tabanda kaç olur?",
+      options: numOpts(rng, ans, 5), answer: String(ans),
+      explain: `${a} (${a.toString(2)}) & ${b} (${b.toString(2)}) = ${ans}.`,
+    };
+  }
   const cases = [
     { code: ["for (int i=0; i<n; i++)", "  for (int j=1; j<n; j*=2)", "    // O(1)"], ans: "O(n log n)", why: "Dış n, iç log n kez çalışır." },
     { code: ["for (int i=0; i<n; i++)", "  for (int j=0; j<n; j++)", "    // O(1)"], ans: "O(n²)", why: "İki tam iç içe döngü n×n = O(n²)." },
     { code: ["for (int i=1; i<n; i*=2)", "  // O(1)"], ans: "O(log n)", why: "Her turda i iki katına çıkar." },
+    { code: ["for (int i=0; i<n; i++)", "  sum += arr[i];"], ans: "O(n)", why: "Dizi tek geçişte taranır → O(n)." },
+    { code: ["return arr[0] + arr[n-1];"], ans: "O(1)", why: "Girdi boyutundan bağımsız sabit süre → O(1)." },
   ];
   const cc = cases[(week + seedOffset) % cases.length];
   return {
     id, week, tier, tag: "Big-O", title: `Zaman Karmaşıklığı`,
     lesson: "Algoritmaların büyüme hızını Big-O notasyonuyla ölçeriz.",
     code: cc.code, prompt: "Bu kodun zaman karmaşıklığı nedir?",
-    options: shuffle(rng, ["O(log n)", "O(n)", "O(n log n)", "O(n²)"]),
+    options: shuffle(rng, Array.from(new Set([cc.ans, "O(log n)", "O(n)", "O(n log n)", "O(n²)"])).slice(0, 4)),
     answer: cc.ans, explain: cc.why,
   };
 }
@@ -432,7 +463,8 @@ function genCtf(rng: () => number, week: number, tier: LevelTier, seedOffset = 0
     return { id, week, tier, ...s, options: shuffle(rng, s.options) };
   }
   if (tier === 2) {
-    if (week % 2 === 0) {
+    const mode = (week + seedOffset) % 3;
+    if (mode === 0) {
       const dec = randInt(rng, 18, 240);
       const hex = "0x" + dec.toString(16).toUpperCase();
       return {
@@ -443,15 +475,26 @@ function genCtf(rng: () => number, week: number, tier: LevelTier, seedOffset = 0
         explain: `${hex} = ${dec}.`,
       };
     }
-    const word = CAESAR_WORDS[week % CAESAR_WORDS.length];
-    const shift = randInt(rng, 1, 3);
-    const enc = caesarShift(word, shift);
+    if (mode === 1) {
+      const word = CAESAR_WORDS[randInt(rng, 0, CAESAR_WORDS.length - 1)];
+      const shift = randInt(rng, 1, 4);
+      const enc = caesarShift(word, shift);
+      return {
+        id, week, tier, tag: "Crypto", title: `${week}. Hafta • Sezar Şifresi (-${shift})`,
+        lesson: `Her harfi İngiliz alfabesinde ${shift} adım geri kaydır.`,
+        prompt: `\`${enc}\` metni ${shift} harf geri kaydırılırsa hangi kelime çıkar?`,
+        options: shuffle(rng, [word, ...shuffle(rng, CAESAR_WORDS.filter((w) => w !== word)).slice(0, 3)]),
+        answer: word, explain: `${enc} → ${word} (shift -${shift}).`,
+      };
+    }
+    const dec = randInt(rng, 10, 62);
+    const bin = dec.toString(2).padStart(6, "0");
     return {
-      id, week, tier, tag: "Crypto", title: `${week}. Hafta • Sezar Şifresi (-${shift})`,
-      lesson: `Her harfi İngiliz alfabesinde ${shift} adım geri kaydır.`,
-      prompt: `\`${enc}\` metni ${shift} harf geri kaydırılırsa hangi kelime çıkar?`,
-      options: shuffle(rng, [word, ...shuffle(rng, CAESAR_WORDS.filter((w) => w !== word)).slice(0, 3)]),
-      answer: word, explain: `${enc} → ${word} (shift -${shift}).`,
+      id, week, tier, tag: "Binary CTF", title: `${week}. Hafta • İkili Kod Çözme`,
+      lesson: "İkili (binary) bit değerleri sağdan sola 1, 2, 4, 8, 16, 32 şeklindedir.",
+      prompt: `\`0b${bin}\` ikili bayrağının onluk (decimal) karşılığı nedir?`,
+      options: numOpts(rng, dec, 8), answer: String(dec),
+      explain: `0b${bin} = ${dec}.`,
     };
   }
   const adv = [
@@ -459,7 +502,26 @@ function genCtf(rng: () => number, week: number, tier: LevelTier, seedOffset = 0
     { tag: "XSS", title: "Cross-Site Scripting", lesson: "Filtrelenmeyen HTML/JS tarayıcıda çalışır.", prompt: "Basit bir XSS test girdisi hangisidir?", options: ["<script>alert(1)</script>", "SELECT * FROM users", "git status", "ping 1.1.1.1"], answer: "<script>alert(1)</script>", explain: "Input escape edilmezse JavaScript çalışır." },
     { tag: "Hashing", title: "Şifre Saklama", lesson: "Şifreler veritabanında düz metin değil hash olarak tutulur.", prompt: "Hangisi güvenli şifre hashleme algoritmasıdır?", options: ["bcrypt / Argon2", "Düz metin (plain)", "Base64", "Sezar"], answer: "bcrypt / Argon2", explain: "Base64 şifreleme değil kodlamadır; bcrypt yavaş ve güvenlidir." },
     { tag: "Ağ Güvenlik", title: "Firewall (Güvenlik Duvarı)", lesson: "İzin verilmeyen port ve trafiği engeller.", prompt: "Sunucuda gereksiz portları kapatan katman hangisidir?", options: ["Firewall", "Ekran Kartı", "Yazıcı", "Hoparlör"], answer: "Firewall", explain: "Firewall gelen/giden ağ paketlerini filtreler." },
+    { tag: "Portlar", title: "HTTPS Portu", lesson: "Standart ağ servisleri bilinen port numaraları üzerinden dinler.", prompt: "Güvenli web trafiği (HTTPS) varsayılan olarak hangi portu kullanır?", options: ["443", "21", "25", "3306"], answer: "443", explain: "HTTP 80, HTTPS 443, SSH 22 portunu kullanır." },
+    { tag: "SQL Savunma", title: "Prepared Statement", lesson: "SQL Injection'ı kökten önlemek için kullanıcı girdisi sorgu yapısından ayrılır.", prompt: "SQL Injection saldırısını engelleyen en doğru yöntem hangisidir?", options: ["Parametreli sorgu (Prepared Statement)", "Daha uzun tablo adı", "CSS gizleme", "HTML yorum satırı"], answer: "Parametreli sorgu (Prepared Statement)", explain: "Parametreli sorgularda girdi kod olarak değil veri olarak işlenir." },
+    { tag: "Web Güvenlik", title: "CSRF Koruması", lesson: "Kullanıcının haberi olmadan başka bir siteden istek gönderilmesini önlemek gerekir.", prompt: "Form işlemlerinde CSRF saldırısını engellemek için ne kullanılır?", options: ["CSRF Token + SameSite Cookie", "Sadece koyu tema", "Base64 başlık", "Daha büyük buton"], answer: "CSRF Token + SameSite Cookie", explain: "Benzersiz oturum token'ı yetkisiz dış istekleri reddeder." },
+    { tag: "Kriptografi", title: "Asimetrik Şifreleme", lesson: "Açık anahtar (public key) ile şifrelenen veri yalnızca gizli anahtarla açılır.", prompt: "Hangisi açık/gizli anahtar çifti kullanan asimetrik şifrelemedir?", options: ["RSA / ECC", "MD5", "ROT13", "ASCII"], answer: "RSA / ECC", explain: "RSA ve ECC, TLS/HTTPS el sıkışmasında kullanılan asimetrik algoritmalardır." },
+    { tag: "Ağ Saldırısı", title: "DDoS Nedir?", lesson: "Binlerce cihazdan eşzamanlı trafik göndererek servisi erişilemez kılma saldırısıdır.", prompt: "Bir web sunucusunu aşırı sahte istekle çökertmeye çalışan saldırı türü?", options: ["DDoS", "Compile", "Refactoring", "Caching"], answer: "DDoS", explain: "Distributed Denial of Service saldırıları Rate Limit ve CDN ile hafifletilir." },
+    { tag: "Kimlik", title: "JWT (JSON Web Token)", lesson: "API kimlik doğrulamasında imzalı token'lar kullanılır.", prompt: "Bir JWT'nin değiştirilmediğini doğrulayan üçüncü bölüm nedir?", options: ["Signature (İmza)", "CSS Stili", "DNS Kaydı", "MAC Adresi"], answer: "Signature (İmza)", explain: "JWT: Header.Payload.Signature yapısındadır; imza gizli anahtarla doğrulanır." },
   ];
+  if ((week + seedOffset) % 4 === 0) {
+    const plain = randInt(rng, 12, 45);
+    const key = randInt(rng, 3, 15);
+    const cipher = plain ^ key;
+    return {
+      id, week, tier, tag: "XOR Kripto", title: `${week}. Hafta • XOR Anahtar Çözme`,
+      lesson: "XOR simetriktir: `(şifreli ^ anahtar) = açık_metin`.",
+      code: [`sifreli = ${cipher}`, `anahtar = ${key}`, `cozulmus = sifreli ^ anahtar`],
+      prompt: "`cozulmus` değeri kaçtır?",
+      options: numOpts(rng, plain, 7), answer: String(plain),
+      explain: `${cipher} ^ ${key} = ${plain}.`,
+    };
+  }
   const a = adv[(week + seedOffset) % adv.length];
   return { id, week, tier, ...a, options: shuffle(rng, a.options) };
 }
@@ -486,20 +548,83 @@ function genSystem(rng: () => number, week: number, tier: LevelTier, seedOffset 
     return { id, week, tier, ...b, options: shuffle(rng, b.options) };
   }
   if (tier === 2) {
-    const cells = (week % 4) + 2; // 2S..5S LiPo
-    const fullV = (cells * 4.2).toFixed(1);
+    const mode = (week + seedOffset) % 5;
+    if (mode === 0) {
+      const cells = randInt(rng, 2, 6); // 2S..6S LiPo
+      const fullV = (cells * 4.2).toFixed(1);
+      return {
+        id, week, tier, tag: "Batarya", title: `${week}. Hafta • ${cells}S LiPo Voltajı`,
+        lesson: "Her LiPo hücresi tam şarjda 4.2V, nominalde 3.7V verir.",
+        prompt: `${cells}S LiPo bataryanın tam şarj voltajı kaç V'tur?`,
+        options: shuffle(rng, [`${fullV} V`, `${(cells * 3.7).toFixed(1)} V`, `${(cells * 5.0).toFixed(1)} V`, `${(cells * 3.2).toFixed(1)} V`]),
+        answer: `${fullV} V`, explain: `${cells} × 4.2V = ${fullV}V.`,
+      };
+    }
+    if (mode === 1) {
+      const vSrc = [5, 9, 12][randInt(rng, 0, 2)];
+      const iMa = [10, 20][randInt(rng, 0, 1)];
+      const rOhms = Math.round(((vSrc - 2) / (iMa / 1000)));
+      return {
+        id, week, tier, tag: "Ohm Kanunu", title: `${week}. Hafta • LED Direnç Hesabı`,
+        lesson: "Seri direnç formülü: R = (V_kaynak - V_LED) / I.",
+        code: [`V_kaynak = ${vSrc} V`, `V_LED = 2 V`, `Hedef I = ${iMa} mA`],
+        prompt: "LED için en uygun seri direnç kaç Ω olur?",
+        options: shuffle(rng, [`${rOhms} Ω`, `${rOhms * 2} Ω`, `${Math.round(rOhms / 2)} Ω`, `${rOhms + 100} Ω`]),
+        answer: `${rOhms} Ω`,
+        explain: `R = (${vSrc} - 2) / ${iMa / 1000} A = ${rOhms} Ω.`,
+      };
+    }
+    if (mode === 2) {
+      const pct = [20, 40, 50, 60, 80][randInt(rng, 0, 4)];
+      const pwmVal = Math.round((pct / 100) * 255);
+      const avgV = ((5 * pct) / 100).toFixed(1);
+      return {
+        id, week, tier, tag: "PWM", title: `${week}. Hafta • PWM Ortalama Gerilim`,
+        lesson: "5V Arduino pininde PWM duty cycle oranı ortalama çıkış gerilimini belirler.",
+        code: [`analogWrite(9, ${pwmVal}); // %${pct} görev döngüsü`],
+        prompt: `5V sistemde %${pct} PWM sinyali ortalama kaç Volt verir?`,
+        options: shuffle(rng, [`${avgV} V`, `${(5 - Number(avgV)).toFixed(1)} V`, "5.0 V", `${(Number(avgV) / 2).toFixed(1)} V`]),
+        answer: `${avgV} V`,
+        explain: `5V × %${pct} = ${avgV}V.`,
+      };
+    }
+    if (mode === 3) {
+      const cap = [1200, 1800, 2400, 3000, 4000][randInt(rng, 0, 4)];
+      const draw = [200, 300, 400, 600][randInt(rng, 0, 3)];
+      const hrs = Number((cap / draw).toFixed(1));
+      return {
+        id, week, tier, tag: "Enerji", title: `${week}. Hafta • Pil Çalışma Süresi`,
+        lesson: "Çalışma süresi ≈ Pil Kapasitesi (mAh) / Çekilen Akım (mA).",
+        prompt: `${cap} mAh batarya ortalama ${draw} mA çeken bir robotu yaklaşık kaç saat çalıştırır?`,
+        options: shuffle(rng, Array.from(new Set([`${hrs} saat`, `${hrs * 2} saat`, `${Math.max(1, Number((hrs / 2).toFixed(1)))} saat`, `${hrs + 3} saat`])).slice(0, 4)),
+        answer: `${hrs} saat`,
+        explain: `${cap} / ${draw} = ${hrs} saat.`,
+      };
+    }
+    const adcQuarter = randInt(rng, 1, 3);
+    const adcVal = adcQuarter * 256;
+    const mapped = adcQuarter * 45;
     return {
-      id, week, tier, tag: "Batarya", title: `${week}. Hafta • ${cells}S LiPo Voltajı`,
-      lesson: "Her LiPo hücresi tam şarjda 4.2V verir.",
-      prompt: `${cells}S LiPo bataryanın tam şarj voltajı kaç V'tur?`,
-      options: shuffle(rng, [`${fullV} V`, `${(cells * 3.7).toFixed(1)} V`, `${(cells * 5.0).toFixed(1)} V`, `${(cells * 2.5).toFixed(1)} V`]),
-      answer: `${fullV} V`, explain: `${cells} × 4.2V = ${fullV}V.`,
+      id, week, tier, tag: "ADC & map()", title: `${week}. Hafta • Sensör Ölçekleme`,
+      lesson: "`map(deger, 0, 1024, 0, 180)` potansiyometreyi servo açısına dönüştürür.",
+      code: [`int aci = map(${adcVal}, 0, 1024, 0, 180);`],
+      prompt: "`aci` değişkeni kaç derece olur?",
+      options: shuffle(rng, ["45°", "90°", "135°", "180°"]),
+      answer: `${mapped}°`,
+      explain: `${adcVal} / 1024 = ${adcQuarter}/4 → 180 × ${adcQuarter}/4 = ${mapped}°.`,
     };
   }
   const adv = [
     { tag: "PID", title: "Salınım Sönümleme", lesson: "D (Türev) terimi ani hataya frenleme yapar.", prompt: "Çizgi izleyen robotta titremeyi azaltan PID terimi?", options: ["D (Türev)", "Sadece delay()", "Baud rate", "Pull-up"], answer: "D (Türev)", explain: "D terimi overshoot'u sönümler." },
     { tag: "I2C", title: "2 Kablolu Bus", lesson: "SDA ve SCL hatlarıyla çoklu sensör bağlanır.", prompt: "Tek hatta adresleme ile çoklu sensör bağlayan protokol?", options: ["I2C", "Analog ADC", "PWM", "RS-232"], answer: "I2C", explain: "I2C 127'ye kadar cihaz destekler." },
     { tag: "ESP32", title: "Enerji Tasarrufu", lesson: "Deep Sleep mikroamper düzeyinde tüketim sağlar.", prompt: "Pille aylarca çalışan sensör düğümünde hangi mod açılır?", options: ["Deep Sleep", "LED hep açık", "delay(1)", "Max Wi-Fi"], answer: "Deep Sleep", explain: "Uykudan timer/pin ile uyanır." },
+    { tag: "SPI", title: "Yüksek Hızlı İletişim", lesson: "OLED ekran ve SD kartlarda MOSI, MISO, SCK, CS hatları kullanılır.", prompt: "SD kart ve hızlı ekranlar için 4 hatlı (MOSI/MISO/SCK/CS) protokol?", options: ["SPI", "1-Wire", "Bluetooth", "Analog"], answer: "SPI", explain: "SPI tam çift yönlü (full-duplex) ve I2C'den çok daha hızlıdır." },
+    { tag: "Kesme (ISR)", title: "Donanım Kesmesi (Interrupt)", lesson: "Acil buton veya enkoder sinyali `delay()` beklenmeden anında yakalanır.", prompt: "Enkoder darbelerini kaçırmadan okumak için hangi yapı kullanılır?", options: ["Interrupt (attachInterrupt)", "delay(5000)", "Serial.print", "analogRead"], answer: "Interrupt (attachInterrupt)", explain: "Donanım kesmesi ana döngüyü bekletmeden anında tetiklenir." },
+    { tag: "Pull-Up", title: "Dalgalanan Pin Önleme", lesson: "Boşta kalan buton pini elektriksel gürültü nedeniyle rastgele 0/1 okuyabilir.", prompt: "Buton pini gürültüden etkilenmesin diye hangi mod seçilir?", options: ["INPUT_PULLUP", "OUTPUT_LOW", "PWM_FAST", "ANALOG_MAX"], answer: "INPUT_PULLUP", explain: "Dahili pull-up direnci pinin kararlı HIGH durumunda kalmasını sağlar." },
+    { tag: "PID", title: "Kalıcı Hata Giderme", lesson: "Küçük ama sürekli kalan açı/konum hatasını zamanla biriktirip sıfırlayan PID terimi vardır.", prompt: "Robot hedefe çok yaklaşıp tam oturamadığında kalıcı hatayı sıfırlayan terim?", options: ["I (İntegral)", "Baud Rate", "GND", "VCC"], answer: "I (İntegral)", explain: "İntegral (I) biriken hatayı telafi eder." },
+    { tag: "Motor Sürücü", title: "H-Köprüsü (L298N / TB6612)", lesson: "DC motorları hem ileri hem geri döndürmek ve yüksek akım sürmek için sürücü kartı gerekir.", prompt: "Arduino pininden doğrudan DC motor yerine neden H-köprüsü sürücü kullanılır?", options: ["Yüksek akım ve çift yön kontrolü için", "Sadece renk değiştirmek için", "Wi-Fi hızlandırmak için", "Ekran büyütmek için"], answer: "Yüksek akım ve çift yön kontrolü için", explain: "Mikrodenetleyici pinleri ~20–40 mA verebilir; motorlar çok daha yüksek akım çeker." },
+    { tag: "UART", title: "Seri Haberleşme Eşleşmesi", lesson: "TX (gönder) hattı karşı cihazın RX (al) hattına bağlanır.", prompt: "ESP32 ile GPS modülü UART ile bağlanırken ESP32 TX pini nereye gider?", options: ["GPS RX pinine", "GPS TX pinine", "5V hattına", "Reset pinine"], answer: "GPS RX pinine", explain: "UART bağlantısı çapraz yapılır: TX ↔ RX." },
+    { tag: "Watchdog", title: "Donma Kurtarıcı (WDT)", lesson: "Otonom İHA veya roket yazılımı kilitlenirse sistemin otomatik yeniden başlaması gerekir.", prompt: "Gömülü sistem kilitlendiğinde kartı otomatik resetleyen donanım zamanlayıcısı?", options: ["Watchdog Timer (WDT)", "LDR Sensörü", "Buzzer", "Potansiyometre"], answer: "Watchdog Timer (WDT)", explain: "WDT belirli sürede beslenmezse sistemi güvenli şekilde yeniden başlatır." },
   ];
   const a = adv[(week + seedOffset) % adv.length];
   return { id, week, tier, ...a, options: shuffle(rng, a.options) };
@@ -526,11 +651,24 @@ const WEB_POOL: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]> 
     { tag: "JS", title: "Sabit Değişken", lesson: "Modern JavaScript'te değerin değişip değişmeyeceğine göre farklı tanımlamalar yapılır.", prompt: "Sabit değer için hangi anahtar kelime?", options: ["const", "var", "if", "for"], answer: "const", explain: "Modern JS'te varsayılan olarak const tercih edilir." },
     { tag: "CSS", title: "İç Boşluk", lesson: "Kutu modelinde iç ve dış boşluklar farklı özelliklerle ayarlanır.", prompt: "Kutunun içindeki boşluğu artıran özellik?", options: ["padding", "margin", "border", "z-index"], answer: "padding", explain: "padding iç, margin dış boşluk." },
     { tag: "JS", title: "Dizi Uzunluğu", lesson: "Dizilerle çalışırken eleman sayısını veren hazır bir özellik bulunur.", prompt: "`[10, 20, 30].length` sonucu?", options: ["3", "2", "30", "10"], answer: "3", explain: "Dizide 3 eleman vardır." },
+    { tag: "CSS Grid", title: "3 Sütunlu Izgara", lesson: "CSS Grid ile kartları eşit genişlikte sütunlara kolayca bölebiliriz.", prompt: "3 eşit sütun oluşturan CSS Grid tanımı?", options: ["grid-template-columns: repeat(3, 1fr);", "flex-columns: 3;", "table-span: 3;", "margin-grid: 3;"], answer: "grid-template-columns: repeat(3, 1fr);", explain: "1fr kalan alanın eşit payını temsil eder." },
+    { tag: "DOM", title: "Eleman Seçme", lesson: "JavaScript ile HTML sayfasındaki öğelere CSS seçicisiyle ulaşılabilir.", prompt: "ID'si `btn` olan öğeyi seçen modern JS metodu?", options: ["document.querySelector('#btn')", "window.findCss('btn')", "html.get('#btn')", "console.select('btn')"], answer: "document.querySelector('#btn')", explain: "querySelector CSS seçicisiyle ilk eşleşen elemanı döner." },
+    { tag: "JS", title: "Dizi Dönüştürme", lesson: "Bir dizideki her elemanı işleyip yeni dizi üretmek için yüksek seviye metodlar kullanılır.", prompt: "`[1, 2, 3].map(x => x * 2)` sonucu nedir?", options: ["[2, 4, 6]", "[1, 2, 3]", "6", "[3, 4, 5]"], answer: "[2, 4, 6]", explain: "map() her elemana fonksiyonu uygulayıp yeni dizi döndürür." },
+    { tag: "JS", title: "Katı Eşitlik", lesson: "JavaScript'te tip dönüşümü yapmadan hem değer hem tip kontrolü önerilir.", prompt: "`'5' === 5` ifadesinin sonucu nedir?", options: ["false", "true", "5", "undefined"], answer: "false", explain: "=== hem değeri hem türü (string vs number) kontrol eder." },
+    { tag: "Responsive", title: "Medya Sorgusu", lesson: "Sayfanın telefon ve bilgisayarda farklı görünmesi için ekran genişliğine göre stil yazılır.", prompt: "CSS'te ekran boyutuna göre kural yazmak için ne kullanılır?", options: ["@media", "@import", "@font", "@loop"], answer: "@media", explain: "@media (max-width: 768px) mobil görünümleri yönetir." },
+    { tag: "Storage", title: "Tarayıcı Kaydı", lesson: "Kullanıcı tercihlerini sayfa yenilense de tarayıcıda tutmak mümkündür.", prompt: "Tarayıcıda kalıcı anahtar-değer saklayan Web API hangisidir?", options: ["localStorage", "console.log", "Math.random", "setTimeout"], answer: "localStorage", explain: "localStorage tarayıcı kapansa bile veriyi saklar." },
   ],
   3: [
     { tag: "HTTP", title: "Başarılı Yanıt", lesson: "HTTP durum kodlarında 2xx başarı, 4xx istemci, 5xx sunucu hatasını gösterir.", prompt: "Başarılı REST API GET yanıtı?", options: ["200", "404", "500", "401"], answer: "200", explain: "404 bulunamadı, 500 sunucu hatası." },
     { tag: "Async", title: "fetch() Bekleme", lesson: "Ağ istekleri zaman aldığı için sonuç gelene kadar programın beklemesi gerekir.", prompt: "Asenkron `fetch` içinde beklemek için?", options: ["await", "break", "switch", "typeof"], answer: "await", explain: "async fonksiyon içinde kullanılır." },
     { tag: "HTTP", title: "Yetki Kodu", lesson: "4xx kodları istemci kaynaklı erişim ve istek hatalarını ifade eder.", prompt: "Yetkisiz erişim (Unauthorized) durum kodu?", options: ["401", "200", "302", "201"], answer: "401", explain: "401 kimlik doğrulama gerekir demektir." },
+    { tag: "REST API", title: "Yeni Kayıt Oluşturma", lesson: "REST mimarisinde her HTTP metodu belirli bir işlemi temsil eder.", prompt: "Sunucuda yeni bir veri kaydı oluşturmak için hangi HTTP metodu kullanılır?", options: ["POST", "GET", "HEAD", "OPTIONS"], answer: "POST", explain: "GET okur, POST yeni kayıt oluşturur, DELETE siler." },
+    { tag: "JSON", title: "Veri Ayrıştırma", lesson: "API'den gelen metin biçimindeki JSON verisi JS nesnesine dönüştürülür.", prompt: "JSON metnini JavaScript nesnesine çeviren metod hangisidir?", options: ["JSON.parse()", "JSON.css()", "Object.text()", "Array.join()"], answer: "JSON.parse()", explain: "JSON.parse() metni nesneye, JSON.stringify() nesneyi metne çevirir." },
+    { tag: "React", title: "Durum Yönetimi", lesson: "React bileşenlerinde ekranda değişecek veriler özel hook ile tutulur.", prompt: "React bileşeninde durum (state) tanımlayan hook hangisidir?", options: ["useState", "useCss", "useSql", "useHtml"], answer: "useState", explain: "useState değiştiğinde bileşen otomatik yeniden çizilir." },
+    { tag: "CORS", title: "Kaynak Paylaşımı", lesson: "Tarayıcı güvenlik politikası farklı alan adlarına yapılan izinsiz API isteklerini kısıtlar.", prompt: "Farklı alan adından API çağrısı yapıldığında sunucunun izin verdiği mekanizma?", options: ["CORS", "JPEG", "HDMI", "BIOS"], answer: "CORS", explain: "Cross-Origin Resource Sharing başlıkları hangi kaynakların erişebileceğini belirler." },
+    { tag: "HTTP", title: "Kaynak Oluşturuldu", lesson: "POST isteği başarıyla yeni kayıt eklediğinde özel bir 2xx kodu döner.", prompt: "Yeni bir kaynak başarıyla oluşturulduğunda (Created) dönen HTTP kodu?", options: ["201", "404", "503", "304"], answer: "201", explain: "201 Created yeni kaydın başarıyla oluşturulduğunu belirtir." },
+    { tag: "Performans", title: "Debounce Tekniği", lesson: "Arama kutusunda her harfte API çağırmak yerine kullanıcı duraklayınca istek atılır.", prompt: "Hızlı ardışık olayları bekletip tek istek gönderen teknik nedir?", options: ["Debounce", "Overflow", "Recursion", "Syntax"], answer: "Debounce", explain: "Debounce gereksiz ağ isteklerini ciddi ölçüde azaltır." },
+    { tag: "TypeScript", title: "Tip Güvenliği", lesson: "TypeScript derleme aşamasında tür hatalarını yakalayarak çalışma zamanı çökmelerini azaltır.", prompt: "Bir nesnenin şeklini tanımlamak için TypeScript'te ne kullanılır?", options: ["interface / type", "div / span", "margin / padding", "echo / print"], answer: "interface / type", explain: "interface ve type nesne özelliklerini ve türlerini garanti altına alır." },
   ],
 };
 
@@ -554,11 +692,21 @@ const GIT_POOL: Record<LevelTier, Omit<LiseQuestion, "id" | "week" | "tier">[]> 
     { tag: "Branch", title: "Yeni Dal", lesson: "Takım çalışmasında ana kodu etkilemeden yeni özellik geliştirmek için ayrı dallar kullanılır.", prompt: "Yeni dal açıp ona geçen komut?", options: ["git checkout -b feat", "git init", "git status", "git push"], answer: "git checkout -b feat", explain: "`-b` dal oluşturur ve geçer." },
     { tag: "Ignore", title: "Gizli Dosyalar", lesson: "Hassas anahtarlar ve geçici klasörler sürüm kontrolü dışında bırakılmalıdır.", prompt: "Yok sayılacak dosyalar nereye yazılır?", options: [".gitignore", "README.md", "index.html", "package.json"], answer: ".gitignore", explain: "Şifre ve bağımlılıkları gizler." },
     { tag: "Git", title: "Son Değişiklikleri Çekme", lesson: "Güncel kodla çalışmak için uzak depodaki yenilikler düzenli olarak yerel depoya alınır.", prompt: "Takım arkadaşının yüklediği kodu alma komutu?", options: ["git pull", "git push", "git init", "git clean"], answer: "git pull", explain: "fetch + merge işlemini yapar." },
+    { tag: "Git", title: "Uzak Depo Adresi", lesson: "Yerel deponun hangi GitHub adresine bağlı olduğunu kontrol edebiliriz.", prompt: "Bağlı uzak depoları (origin vb.) listeleyen komut?", options: ["git remote -v", "git status -a", "git add -r", "git init -v"], answer: "git remote -v", explain: "remote -v fetch ve push URL'lerini gösterir." },
+    { tag: "Git", title: "Dal Değiştirme", lesson: "Modern Git sürümlerinde dallar arası geçiş için okunaklı bir komut bulunur.", prompt: "`main` dalına geçmek için kullanılan modern komut?", options: ["git switch main", "git push main", "git clone main", "git log main"], answer: "git switch main", explain: "git switch dal geçişleri için özel olarak tasarlanmıştır." },
+    { tag: "Git", title: "Sürüm Etiketi", lesson: "Yayınlanan kararlı sürümleri (v1.0 gibi) işaretlemek için etiketleme yapılır.", prompt: "Belirli bir commit'e `v1.0` sürüm etiketi ekleyen komut?", options: ["git tag v1.0", "git label v1.0", "git save v1.0", "git branch -d v1.0"], answer: "git tag v1.0", explain: "Tag'ler yayın (release) noktalarını kalıcı işaretler." },
+    { tag: "Git", title: "Tek Dosyayı Geri Alma", lesson: "Henüz commit edilmemiş hatalı dosya değişiklikleri temizlenebilir.", prompt: "Çalışma dizinindeki `app.py` değişikliğini geri alan modern komut?", options: ["git restore app.py", "git push app.py", "git clone app.py", "git merge app.py"], answer: "git restore app.py", explain: "git restore dosyayı son commit durumuna döndürür." },
+    { tag: "Git", title: "Kısa Geçmiş", lesson: "Çok sayıda commit varken her birini tek satırda görmek okunabilirliği artırır.", prompt: "Commit geçmişini tek satırlık özetler halinde gösteren komut?", options: ["git log --oneline", "git status --short", "git init --one", "git add --line"], answer: "git log --oneline", explain: "--oneline kısa hash ve başlıkla hızlı özet verir." },
   ],
   3: [
     { tag: "PR", title: "Kod İnceleme", lesson: "Kaliteyi korumak için ana dala birleştirme öncesi ekip içi inceleme süreci başlatılır.", prompt: "Bir dalı `main`'e birleştirmeden inceleme isteme?", options: ["Pull Request (PR)", "Hard Reset", "Force Push", "Init"], answer: "Pull Request (PR)", explain: "Kod inceleme ve CI çalıştırır." },
     { tag: "Undo", title: "Güvenli Geri Alma", lesson: "Paylaşılan geçmişi bozmadan hatalı bir değişikliği tersine çevirmenin güvenli yolu vardır.", prompt: "Paylaşılmış bir commit'i güvenle geri alan komut?", options: ["git revert", "git delete --all", "rm -rf .git", "git format"], answer: "git revert", explain: "Takım geçmişini korur." },
     { tag: "Diff", title: "Satır Farkı", lesson: "Değişiklikleri göndermeden önce satır bazlı karşılaştırma yapmak hataları önler.", prompt: "Commit öncesi satır farklarını gösteren komut?", options: ["git diff", "git log", "git branch", "git who"], answer: "git diff", explain: "Eklenen/silinen satırları listeler." },
+    { tag: "Çakışma", title: "Merge Conflict", lesson: "İki kişi aynı dosyanın aynı satırlarını değiştirdiğinde Git otomatik birleştiremez.", prompt: "Aynı satırda çakışma (Merge Conflict) oluştuğunda ne yapılmalıdır?", options: ["Çakışan satırları elle çözüp add + commit yapmak", "Tüm projeyi silmek", "Bilgisayarı kapatmak", "Yeni GitHub hesabı açmak"], answer: "Çakışan satırları elle çözüp add + commit yapmak", explain: "<<<<<<< ve >>>>>>> işaretleri temizlenip doğru kod seçilir." },
+    { tag: "Cherry-Pick", title: "Tek Commit Taşıma", lesson: "Bütün bir dalı değil, yalnızca kritik bir hata düzeltme commit'ini başka dala alabilirsin.", prompt: "Başka bir daldaki tek bir commit'i aktif dala kopyalayan komut?", options: ["git cherry-pick <hash>", "git clone <hash>", "git init <hash>", "git stash <hash>"], answer: "git cherry-pick <hash>", explain: "cherry-pick hedef commit'i seçip mevcut dala uygular." },
+    { tag: "CI/CD", title: "GitHub Actions", lesson: "Her push veya PR sonrası test ve build işlemlerinin otomatik çalışması hataları erken yakalar.", prompt: "GitHub deposunda otomatik test ve derleme çalıştıran yerleşik sistem?", options: ["GitHub Actions", "Git Stash", "Git Ignore", "Git Blame"], answer: "GitHub Actions", explain: ".github/workflows/*.yml dosyalarıyla otomasyon kurulur." },
+    { tag: "Hata Avı", title: "git bisect", lesson: "Yüzlerce commit arasında hatanın tam hangisinde başladığını ikili arama ile bulabilirsin.", prompt: "Hatayı başlatan commit'i ikili arama (binary search) ile bulan komut?", options: ["git bisect", "git tag", "git remote", "git init"], answer: "git bisect", explain: "git bisect good/bad işaretleriyle O(log n) adımda hatalı commit'i bulur." },
+    { tag: "Geçmiş", title: "git rebase", lesson: "Özellik dalındaki commit'leri güncel `main` ucuna doğrusal şekilde taşımak mümkündür.", prompt: "Özellik dalını güncel `main` üzerine doğrusal geçmişle yeniden tabanlayan komut?", options: ["git rebase main", "git delete main", "git status main", "git tag main"], answer: "git rebase main", explain: "Rebase temiz ve düz bir commit geçmişi oluşturur (paylaşılmamış dallarda önerilir)." },
   ],
 };
 
@@ -572,8 +720,17 @@ export function generateLiseWeek(week: number, seedOffset = 0) {
     return { ...q, options: shuffle(rng, q.options), id: `${prefix}-${week}-${seedOffset}`, week, tier };
   };
 
-  // Real high-school data literacy: Outlier / Range / Threshold Count / Biggest Jump / Median
-  const vals = [0, 1, 2, 3, 4].map((i) => 12 + ((week * 9 + i * 11) % 24) + randInt(rng, 2, tier * 6));
+  // Real high-school data literacy: Threshold / Median / Range / Biggest Jump / Average (5 variants, seedOffset-aware!)
+  const dataId = seedOffset > 0 ? `data-${week}-${seedOffset}` : `data-${week}`;
+  const rawVals = [0, 1, 2, 3, 4].map((i) => 10 + randInt(rng, 2, 16 + tier * 8) + ((i * 3 + seedOffset) % 7));
+  // Ensure clean integer average when variant === 4
+  const dataVariant = (week + seedOffset) % 5;
+  const vals = [...rawVals];
+  if (dataVariant === 4) {
+    const sum = vals.reduce((a, b) => a + b, 0);
+    const rem = sum % 5;
+    if (rem !== 0) vals[4] += 5 - rem;
+  }
   const labels = ["Pzt", "Sal", "Çar", "Per", "Cum"];
   const maxV = Math.max(...vals);
   const minV = Math.min(...vals);
@@ -582,38 +739,71 @@ export function generateLiseWeek(week: number, seedOffset = 0) {
   const median = sorted[2];
   const thresh = Math.round((maxV + minV) / 2);
   const aboveCount = vals.filter((v) => v >= thresh).length;
-  const dataVariant = week % 3;
+  const avg = Math.round(vals.reduce((a, b) => a + b, 0) / 5);
+  let maxJump = 0;
+  for (let i = 1; i < vals.length; i++) {
+    const diff = Math.abs(vals[i] - vals[i - 1]);
+    if (diff > maxJump) maxJump = diff;
+  }
+
+  const countOpts = shuffle(
+    rng,
+    Array.from(new Set([aboveCount, 1, 2, 3, 4, 5].filter((n) => n >= 0 && n <= 5))).slice(0, 4).map(String)
+  );
+  if (!countOpts.includes(String(aboveCount))) {
+    countOpts[0] = String(aboveCount);
+  }
 
   const dataMission: LiseDataMission =
     dataVariant === 0
       ? {
-          id: `data-${week}`, week, tier,
+          id: dataId, week, tier,
           title: `${week}. Hafta • Eşik Aşım Analizi`,
           labels, values: vals,
           prompt: `Sensör alarm eşiği ${thresh} olarak ayarlandı. Grafikte bu eşiğe ULAŞAN veya AŞAN kaç gün var?`,
-          options: shuffle(rng, Array.from(new Set([String(aboveCount), String(Math.max(0, aboveCount - 1)), String(Math.min(5, aboveCount + 1)), String(Math.min(5, aboveCount + 2))]))),
+          options: shuffle(rng, countOpts),
           answer: String(aboveCount),
           explain: `${thresh} ve üzerindeki değerlere sahip toplam ${aboveCount} gün bulunuyor.`,
         }
       : dataVariant === 1
         ? {
-            id: `data-${week}`, week, tier,
+            id: dataId, week, tier,
             title: `${week}. Hafta • Medyan (Ortanca) Bulma`,
             labels, values: vals,
             prompt: "Veriler küçükten büyüğe sıralandığında tam ORTADAKİ değer (medyan) kaçtır?",
-            options: shuffle(rng, Array.from(new Set([String(median), String(maxV), String(minV), String(median + 3)])).slice(0, 4)),
+            options: numOpts(rng, median, 6),
             answer: String(median),
             explain: `Sıralı veri: [${sorted.join(", ")}] → ortanca (medyan) = ${median}.`,
           }
-        : {
-            id: `data-${week}`, week, tier,
-            title: `${week}. Hafta • Açıklık / Dalgalanma (Range)`,
-            labels, values: vals,
-            prompt: "En yüksek ve en düşük ölçüm arasındaki fark (açıklık / range) kaçtır?",
-            options: numOpts(rng, rangeV, 6),
-            answer: String(rangeV),
-            explain: `Max (${maxV}) − Min (${minV}) = ${rangeV}.`,
-          };
+        : dataVariant === 2
+          ? {
+              id: dataId, week, tier,
+              title: `${week}. Hafta • Açıklık / Dalgalanma (Range)`,
+              labels, values: vals,
+              prompt: "En yüksek ve en düşük ölçüm arasındaki fark (açıklık / range) kaçtır?",
+              options: numOpts(rng, rangeV, 6),
+              answer: String(rangeV),
+              explain: `Max (${maxV}) − Min (${minV}) = ${rangeV}.`,
+            }
+          : dataVariant === 3
+            ? {
+                id: dataId, week, tier,
+                title: `${week}. Hafta • En Büyük Günlük Değişim`,
+                labels, values: vals,
+                prompt: "Ardışık iki gün arasındaki en büyük fark (mutlak değişim) kaçtır?",
+                options: numOpts(rng, maxJump, 5),
+                answer: String(maxJump),
+                explain: `Ardışık gün farklarının en büyüğü ${maxJump} birimdir.`,
+              }
+            : {
+                id: dataId, week, tier,
+                title: `${week}. Hafta • Aritmetik Ortalama`,
+                labels, values: vals,
+                prompt: "5 günlük sensör ölçümlerinin aritmetik ortalaması kaçtır?",
+                options: numOpts(rng, avg, 5),
+                answer: String(avg),
+                explain: `Toplam ${vals.reduce((a, b) => a + b, 0)} ÷ 5 = ${avg}.`,
+              };
 
   return {
     algo: genAlgo(rng, week, tier, seedOffset),

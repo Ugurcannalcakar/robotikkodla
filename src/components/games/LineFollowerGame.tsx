@@ -5,11 +5,22 @@ import { Play, RotateCcw } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
-type Action = "FWD" | "LEFT" | "RIGHT";
-type TrackPoint = { x: number; y: number; curve: "straight" | "left" | "right" };
+type Action = "FWD" | "LEFT" | "RIGHT" | "STOP";
+type TrackPoint = { x: number; y: number; curve: "straight" | "left" | "right" | "gap" };
+interface LineTrack {
+  id: number;
+  title: string;
+  desc: string;
+  inverted?: boolean;
+  hasGap?: boolean;
+  gapGoal?: Action;
+  speedMs?: number;
+  points: TrackPoint[];
+}
 
-const TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[] = [
+const TRACKS: LineTrack[] = [
   {
     id: 1,
     title: "1. İlk Viraj",
@@ -152,31 +163,92 @@ const EXTRA_TRACK_NAMES = [
   "25. Büyük MEB Finali",
 ];
 
-const ALL_TRACKS: { id: number; title: string; desc: string; points: TrackPoint[] }[] = [
+const ALL_TRACKS: LineTrack[] = [
   ...TRACKS,
   ...EXTRA_TRACK_NAMES.map((title, i) => {
     const base = TRACKS[(i + 1) % TRACKS.length];
+    const inverted = i % 3 === 1;
+    const hasGap = i >= 2 && i % 2 === 0;
+    const pts: TrackPoint[] = base.points.map((p, idx) => ({
+      x: p.x,
+      y: Math.max(45, Math.min(180, p.y + ((i + idx) % 2 === 0 ? -10 : 10))),
+      curve: hasGap && idx === Math.floor(base.points.length / 2) ? "gap" : p.curve,
+    }));
     return {
       id: 9 + i,
       title,
-      desc: base.desc,
-      points: base.points.map((p, idx) => ({
-        x: p.x,
-        y: Math.max(45, Math.min(180, p.y + ((i + idx) % 2 === 0 ? -8 : 8))),
-        curve: p.curve,
-      })),
+      desc: inverted
+        ? "Ters kontrast pist! Siyah zemin üzerindeki BEYAZ çizgiyi takip et."
+        : hasGap
+        ? "Kesik çizgi parkuru! İki sensör de boşlukta kalınca ileri devam et."
+        : base.desc,
+      inverted,
+      hasGap,
+      gapGoal: hasGap ? ("FWD" as Action) : undefined,
+      points: pts,
     };
   }),
 ];
 
-function MiniSensorDiagram({ mode }: { mode: "both" | "left" | "right" }) {
+function generateArenaTrack(tier: ArenaTier, seed: number): LineTrack {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const ptCount = tier === "kolay" ? 7 : tier === "orta" ? 9 : tier === "zor" ? 10 : 12;
+  const inverted = tier === "orta" ? rnd() % 2 === 1 : tier === "zor" ? rnd() % 2 === 0 : tier === "ultra";
+  const hasGap = tier === "zor" || tier === "ultra";
+  const gapGoal: Action | undefined = hasGap ? (tier === "ultra" && rnd() % 2 === 0 ? "STOP" : "FWD") : undefined;
+  const speedMs = tier === "kolay" ? 360 : tier === "orta" ? 300 : tier === "zor" ? 260 : 220;
+
+  const points: TrackPoint[] = [];
+  let y = 70 + (rnd() % 90);
+  const gapIdx = hasGap ? 2 + (rnd() % (ptCount - 4)) : -1;
+  for (let i = 0; i < ptCount; i++) {
+    const x = Math.round(55 + (i * 495) / (ptCount - 1));
+    if (i === 0 || i === ptCount - 1) {
+      points.push({ x, y, curve: "straight" });
+    } else if (i === gapIdx) {
+      points.push({ x, y, curve: "gap" });
+    } else {
+      const prevY = y;
+      const step = (25 + (rnd() % 45)) * (rnd() % 2 === 0 ? -1 : 1);
+      y = Math.max(50, Math.min(175, y + step));
+      const diff = y - prevY;
+      const curve: TrackPoint["curve"] = Math.abs(diff) < 12 ? "straight" : diff < 0 ? "left" : "right";
+      points.push({ x, y, curve });
+    }
+  }
+
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  const desc = inverted
+    ? `Ters Kontrast (${tName}): Siyah pistte BEYAZ çizgiyi izle!${gapGoal === "STOP" ? " Kesik çizgide acil DUR!" : hasGap ? " Kesik çizgide İLERİ geç!" : ""}`
+    : hasGap
+    ? `Kesik Çizgi Pisti (${tName}): Virajları dön ve çizgi kesildiğinde ${gapGoal === "STOP" ? "DUR" : "İLERİ GİT"}!`
+    : `${tName} Yarış Pisti: ${ptCount} noktalı virajlı parkuru hatasız tamamla!`;
+
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${tName} #${seed}`,
+    desc,
+    inverted,
+    hasGap,
+    gapGoal,
+    speedMs,
+    points,
+  };
+}
+
+function MiniSensorDiagram({ mode, inverted = false }: { mode: "both" | "left" | "right" | "none"; inverted?: boolean }) {
+  const bg = inverted ? "#0f172a" : "#ffffff";
+  const line = inverted ? "#f8fafc" : "#0f172a";
   return (
-    <svg viewBox="0 0 80 40" className="h-9 w-16 shrink-0 rounded-lg border border-slate-200 bg-white">
-      {/* Black line */}
-      {mode === "both" && <rect x="33" y="0" width="14" height="40" fill="#0f172a" />}
-      {mode === "left" && <rect x="16" y="0" width="14" height="40" fill="#0f172a" />}
-      {mode === "right" && <rect x="50" y="0" width="14" height="40" fill="#0f172a" />}
-      {/* Left & Right sensor dots */}
+    <svg viewBox="0 0 80 40" className="h-9 w-16 shrink-0 rounded-lg border border-slate-300" style={{ background: bg }}>
+      {mode === "both" && <rect x="33" y="0" width="14" height="40" fill={line} />}
+      {mode === "left" && <rect x="16" y="0" width="14" height="40" fill={line} />}
+      {mode === "right" && <rect x="50" y="0" width="14" height="40" fill={line} />}
       <circle cx="24" cy="20" r="6" fill={mode === "both" || mode === "left" ? "#ef4444" : "#cbd5e1"} stroke="#fff" strokeWidth="2" />
       <circle cx="56" cy="20" r="6" fill={mode === "both" || mode === "right" ? "#ef4444" : "#cbd5e1"} stroke="#fff" strokeWidth="2" />
     </svg>
@@ -195,12 +267,14 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
     allItems: ALL_TRACKS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaTrack(tier, seed),
   });
   const track = arena.currentItem;
 
-  const [bothBlack, setBothBlack] = useState<Action>("FWD");
-  const [leftBlack, setLeftBlack] = useState<Action>("RIGHT");
-  const [rightBlack, setRightBlack] = useState<Action>("LEFT");
+  const [bothOnLine, setBothOnLine] = useState<Action>("LEFT");
+  const [leftOnLine, setLeftOnLine] = useState<Action>("RIGHT");
+  const [rightOnLine, setRightOnLine] = useState<Action>("LEFT");
+  const [noneOnLine, setNoneOnLine] = useState<Action>("LEFT");
 
   const [stepIdx, setStepIdx] = useState(0);
   const [running, setRunning] = useState(false);
@@ -222,9 +296,15 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
     setFailReason("");
   };
 
+  // Scramble rules on every new level / arena round so student configures logic each time
   useEffect(() => {
     reset();
-  }, [track.id, arena.mode, arena.tier, arena.infSeed]);
+    const s = track.id + arena.infSeed;
+    setBothOnLine(s % 2 === 0 ? "LEFT" : "RIGHT");
+    setLeftOnLine(s % 3 === 0 ? "FWD" : "RIGHT");
+    setRightOnLine(s % 2 === 0 ? "LEFT" : "FWD");
+    setNoneOnLine(track.gapGoal === "STOP" ? "LEFT" : "STOP");
+  }, [track.id, track.gapGoal, arena.mode, arena.tier, arena.infSeed]);
 
   const loadTrack = (i: number) => {
     if (arena.selectBasicIdx(i)) {
@@ -232,32 +312,46 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
     }
   };
 
+  const lineWord = track.inverted ? "BEYAZ" : "SİYAH";
+  const floorWord = track.inverted ? "SİYAH" : "BEYAZ";
+
   const runTrack = () => {
     if (running) return;
     reset();
     setRunning(true);
+    const delay = track.speedMs ?? 320;
 
     let i = 0;
     const tick = () => {
       const pt = track.points[i];
       setStepIdx(i);
 
-      if (pt.curve === "straight" && bothBlack !== "FWD") {
+      if (pt.curve === "straight" && bothOnLine !== "FWD") {
         setRunning(false);
         setStatus("offtrack");
-        setFailReason("İki sensör de siyah çizgideyken robot İleri Gitmeli!");
+        setFailReason(`İki sensör de ${lineWord.toLowerCase()} çizgideyken robot İleri Gitmeli!`);
         return;
       }
-      if (pt.curve === "left" && leftBlack !== "LEFT") {
+      if (pt.curve === "left" && leftOnLine !== "LEFT") {
         setRunning(false);
         setStatus("offtrack");
-        setFailReason("Çizgi sola kıvrıldı (Sol Sensör Siyah)! Sol sensör kuralını 'Sola Dön' yapmalısın.");
+        setFailReason(`Çizgi sola kıvrıldı (Sol Sensör ${lineWord})! Sol sensör kuralını 'Sola Dön' yapmalısın.`);
         return;
       }
-      if (pt.curve === "right" && rightBlack !== "RIGHT") {
+      if (pt.curve === "right" && rightOnLine !== "RIGHT") {
         setRunning(false);
         setStatus("offtrack");
-        setFailReason("Çizgi sağa kıvrıldı (Sağ Sensör Siyah)! Sağ sensör kuralını 'Sağa Dön' yapmalısın.");
+        setFailReason(`Çizgi sağa kıvrıldı (Sağ Sensör ${lineWord})! Sağ sensör kuralını 'Sağa Dön' yapmalısın.`);
+        return;
+      }
+      if (pt.curve === "gap" && track.gapGoal && noneOnLine !== track.gapGoal) {
+        setRunning(false);
+        setStatus("offtrack");
+        setFailReason(
+          track.gapGoal === "STOP"
+            ? "Çizgi kesildi (İki sensör boşta)! Güvenlik kuralı gereği 'Dur' seçmelisin."
+            : "Çizgi kısa süreliğine kesildi (İki sensör boşta)! Karşıya geçmek için 'İleri Git' seçmelisin."
+        );
         return;
       }
 
@@ -268,7 +362,7 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
         return;
       }
       i += 1;
-      timerRef.current = window.setTimeout(tick, 340);
+      timerRef.current = window.setTimeout(tick, delay);
     };
 
     timerRef.current = window.setTimeout(tick, 180);
@@ -282,8 +376,8 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
       ? Math.atan2(nextPt.y - bot.y, nextPt.x - bot.x)
       : Math.atan2(bot.y - prevPt.y, bot.x - prevPt.x);
   const headingDeg = Math.round((headingRad * 180) / Math.PI);
-  const leftSeesBlack = bot.curve === "straight" || bot.curve === "left";
-  const rightSeesBlack = bot.curve === "straight" || bot.curve === "right";
+  const leftSeesLine = bot.curve === "straight" || bot.curve === "left";
+  const rightSeesLine = bot.curve === "straight" || bot.curve === "right";
   const pathD = track.points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
 
   return (
@@ -311,42 +405,50 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
         <div className="flex items-center gap-2 text-xs font-extrabold">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border ${
-              leftSeesBlack
+              leftSeesLine
                 ? "bg-slate-900 text-white border-slate-900"
                 : "bg-slate-100 text-slate-500 border-slate-200"
             }`}
           >
-            <span className={`h-2 w-2 rounded-full ${leftSeesBlack ? "bg-rose-400" : "bg-slate-400"}`} />
-            Sol Sensör: {leftSeesBlack ? "SİYAH" : "BEYAZ"}
+            <span className={`h-2 w-2 rounded-full ${leftSeesLine ? "bg-rose-400" : "bg-slate-400"}`} />
+            Sol Sensör: {leftSeesLine ? lineWord : floorWord}
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 border ${
-              rightSeesBlack
+              rightSeesLine
                 ? "bg-slate-900 text-white border-slate-900"
                 : "bg-slate-100 text-slate-500 border-slate-200"
             }`}
           >
-            <span className={`h-2 w-2 rounded-full ${rightSeesBlack ? "bg-rose-400" : "bg-slate-400"}`} />
-            Sağ Sensör: {rightSeesBlack ? "SİYAH" : "BEYAZ"}
+            <span className={`h-2 w-2 rounded-full ${rightSeesLine ? "bg-rose-400" : "bg-slate-400"}`} />
+            Sağ Sensör: {rightSeesLine ? lineWord : floorWord}
           </span>
         </div>
       </div>
 
       <p className="text-xs sm:text-sm font-semibold text-slate-600">
-        {track.desc} Aşağıdaki 3 sensör şekline bak ve robotun ne yapacağını seç:
+        {track.desc} Aşağıdaki sensör kurallarını ayarla:
       </p>
 
       {/* Live SVG Racetrack */}
-      <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-[#f8fafc] p-3">
+      <div className={`overflow-hidden rounded-3xl border-2 p-3 ${track.inverted ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-[#f8fafc]"}`}>
         <svg viewBox="0 0 600 220" className="w-full h-auto">
           <defs>
             <pattern id="trackGridV2" width="30" height="30" patternUnits="userSpaceOnUse">
-              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#e2e8f0" strokeWidth="1" />
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke={track.inverted ? "#1e293b" : "#e2e8f0"} strokeWidth="1" />
             </pattern>
           </defs>
           <rect width="600" height="220" fill="url(#trackGridV2)" rx="16" />
-          <path d={pathD} fill="none" stroke="#cbd5e1" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={pathD} fill="none" stroke="#0f172a" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={pathD} fill="none" stroke={track.inverted ? "#334155" : "#cbd5e1"} strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d={pathD}
+            fill="none"
+            stroke={track.inverted ? "#f8fafc" : "#0f172a"}
+            strokeWidth="14"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={track.hasGap ? "28 10" : undefined}
+          />
 
           {/* Start & Finish */}
           <circle cx={track.points[0].x} cy={track.points[0].y} r="10" fill="#0ea5e9" stroke="#fff" strokeWidth="3" />
@@ -370,25 +472,28 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
             {/* Front sensor bar */}
             <rect x="10" y="-12" width="7" height="24" rx="3" fill="#0f172a" />
             {/* Left sensor (top when facing right) */}
-            <circle cx="14" cy="-7" r="4.5" fill={leftSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
+            <circle cx="14" cy="-7" r="4.5" fill={leftSeesLine ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
             {/* Right sensor (bottom when facing right) */}
-            <circle cx="14" cy="7" r="4.5" fill={rightSeesBlack ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
+            <circle cx="14" cy="7" r="4.5" fill={rightSeesLine ? "#ef4444" : "#e2e8f0"} stroke="#ffffff" strokeWidth="1.2" />
             {/* Direction arrow inside body */}
             <polygon points="4,0 -5,-5 -5,5" fill="#bae6fd" />
           </g>
         </svg>
       </div>
 
-      {/* 3 Visual Rule Cards with Mini Sensor Diagrams */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {/* 3 or 4 Visual Rule Cards with Mini Sensor Diagrams */}
+      <div className={`grid grid-cols-1 ${track.hasGap ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"} gap-3`}>
         {[
-          { mode: "both" as const, title: "İki Sensör Siyah", sub: "Çizgi tam ortada", val: bothBlack, set: setBothBlack },
-          { mode: "left" as const, title: "Sol Sensör Siyah", sub: "Çizgi sola kıvrıldı", val: leftBlack, set: setLeftBlack },
-          { mode: "right" as const, title: "Sağ Sensör Siyah", sub: "Çizgi sağa kıvrıldı", val: rightBlack, set: setRightBlack },
+          { mode: "both" as const, title: `İki Sensör ${lineWord}`, sub: "Çizgi tam ortada", val: bothOnLine, set: setBothOnLine },
+          { mode: "left" as const, title: `Sol Sensör ${lineWord}`, sub: "Çizgi sola kıvrıldı", val: leftOnLine, set: setLeftOnLine },
+          { mode: "right" as const, title: `Sağ Sensör ${lineWord}`, sub: "Çizgi sağa kıvrıldı", val: rightOnLine, set: setRightOnLine },
+          ...(track.hasGap
+            ? [{ mode: "none" as const, title: `İkisi de ${floorWord}`, sub: track.gapGoal === "STOP" ? "Kesik çizgi (Güvenlik)" : "Kesik çizgi (Geçiş)", val: noneOnLine, set: setNoneOnLine }]
+            : []),
         ].map((rule) => (
           <div key={rule.mode} className="rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-4 space-y-3">
             <div className="flex items-center gap-3">
-              <MiniSensorDiagram mode={rule.mode} />
+              <MiniSensorDiagram mode={rule.mode} inverted={Boolean(track.inverted)} />
               <div>
                 <div className="text-xs font-extrabold text-slate-900">{rule.title}</div>
                 <div className="text-[11px] font-semibold text-slate-500">{rule.sub}</div>
@@ -406,6 +511,7 @@ export function LineFollowerGame({ solvedIds = [], onSolve }: LineFollowerGamePr
               <option value="FWD">→ İleri Git</option>
               <option value="LEFT">↺ Sola Dön</option>
               <option value="RIGHT">↻ Sağa Dön</option>
+              {track.hasGap && <option value="STOP">⏹ Dur</option>}
             </select>
           </div>
         ))}

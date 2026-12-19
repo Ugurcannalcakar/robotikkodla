@@ -6,21 +6,94 @@ import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
-import { pickTierBandItem, useGameArena } from "@/lib/useGameArena";
+import { useGameArena } from "@/lib/useGameArena";
 import type { ArenaTier } from "@/lib/arenaStore";
 
-function generateArenaSorting(tier: ArenaTier, seed: number) {
-  const base = pickTierBandItem(tier, seed, GAMES);
+const ARENA_SORT_BANK: {
+  title: string;
+  labelA: string;
+  emojiA: string;
+  labelB: string;
+  emojiB: string;
+  itemsA: [string, string][];
+  itemsB: [string, string][];
+}[] = [
+  {
+    title: "Meyve / Sebze", labelA: "Meyve", emojiA: "🍎", labelB: "Sebze", emojiB: "🥦",
+    itemsA: [["🍎", "Elma"], ["🍓", "Çilek"], ["🍌", "Muz"], ["🍇", "Üzüm"], ["🍉", "Karpuz"], ["🍊", "Portakal"]],
+    itemsB: [["🥕", "Havuç"], ["🥦", "Brokoli"], ["🌽", "Mısır"], ["🍅", "Domates"], ["🥒", "Salatalık"], ["🧅", "Soğan"]],
+  },
+  {
+    title: "Uçan / Yüzen", labelA: "Uçar", emojiA: "☁️", labelB: "Yüzer", emojiB: "🌊",
+    itemsA: [["✈️", "Uçak"], ["🦅", "Kartal"], ["🚁", "Helikopter"], ["🦋", "Kelebek"], ["🐝", "Arı"], ["🚀", "Roket"]],
+    itemsB: [["🚢", "Gemi"], ["🐠", "Balık"], ["🐳", "Balina"], ["🐬", "Yunus"], ["🐙", "Ahtapot"], ["🦈", "Köpek Balığı"]],
+  },
+  {
+    title: "Canlı / Robotik", labelA: "Canlı", emojiA: "🌱", labelB: "Robotik", emojiB: "🤖",
+    itemsA: [["🐱", "Kedi"], ["🐶", "Köpek"], ["🌻", "Çiçek"], ["🌳", "Ağaç"], ["🦋", "Kelebek"], ["🦁", "Aslan"]],
+    itemsB: [["🤖", "Robot"], ["🔋", "Pil"], ["💻", "Bilgisayar"], ["⚙️", "Dişli"], ["📷", "Kamera"], ["💡", "LED"]],
+  },
+  {
+    title: "Sıcak / Soğuk", labelA: "Sıcak", emojiA: "🔥", labelB: "Soğuk", emojiB: "❄️",
+    itemsA: [["☀️", "Güneş"], ["🔥", "Ateş"], ["🍵", "Çay"], ["🌋", "Yanardağ"], ["🍲", "Çorba"], ["🕯️", "Mum"]],
+    itemsB: [["🍦", "Dondurma"], ["⛄", "Kardan Adam"], ["❄️", "Kar"], ["🧊", "Buz"], ["🐧", "Penguen"], ["🧤", "Eldiven"]],
+  },
+  {
+    title: "Kara / Deniz", labelA: "Karada", emojiA: "🌳", labelB: "Denizde", emojiB: "🌊",
+    itemsA: [["🦁", "Aslan"], ["🐘", "Fil"], ["🦊", "Tilki"], ["🐰", "Tavşan"], ["🐻", "Ayı"], ["🐴", "At"]],
+    itemsB: [["🐳", "Balina"], ["🐙", "Ahtapot"], ["🐠", "Balık"], ["🦀", "Yengeç"], ["🐬", "Yunus"], ["🐢", "Deniz Kaplumbağası"]],
+  },
+  {
+    title: "Doğal / Yapay", labelA: "Doğal", emojiA: "🌲", labelB: "Yapay", emojiB: "💻",
+    itemsA: [["🍎", "Elma"], ["🌊", "Deniz"], ["🌲", "Ağaç"], ["☀️", "Güneş"], ["🌻", "Çiçek"], ["🌙", "Ay"]],
+    itemsB: [["📱", "Telefon"], ["🚗", "Araba"], ["💻", "Laptop"], ["🤖", "Robot"], ["🪑", "Sandalye"], ["🔦", "Fener"]],
+  },
+  {
+    title: "Pilli / Pillsiz", labelA: "Pilli", emojiA: "🔋", labelB: "Pilsiz", emojiB: "📚",
+    itemsA: [["💻", "Laptop"], ["🔦", "Fener"], ["🤖", "Robot"], ["📱", "Telefon"], ["🎮", "Kumanda"], ["⌚", "Akıllı Saat"]],
+    itemsB: [["📚", "Kitap"], ["🪑", "Sandalye"], ["✏️", "Kalem"], ["⚽", "Top"], ["🧦", "Çorap"], ["🥄", "Kaşık"]],
+  },
+  {
+    title: "Sensör / Hareket", labelA: "Algılar", emojiA: "👀", labelB: "Hareket Eder", emojiB: "⚙️",
+    itemsA: [["📷", "Kamera"], ["🎤", "Mikrofon"], ["🌡️", "Termometre"], ["👀", "Mesafe Sensörü"], ["🔦", "Işık Sensörü"], ["🧭", "Pusula"]],
+    itemsB: [["🚀", "Roket"], ["🚗", "Araba"], ["🚁", "Dron"], ["🚂", "Tren"], ["🚲", "Bisiklet"], ["⛵", "Gemi"]],
+  },
+];
+
+function generateArenaSorting(tier: ArenaTier, seed: number): SortGame {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleLocal = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
   const targetCount = tier === "kolay" ? 4 : tier === "orta" ? 6 : tier === "zor" ? 8 : 10;
-  const items: SortItem[] = [];
-  for (let i = 0; i < targetCount; i++) {
-    items.push(base.items[i % base.items.length]);
-  }
+  const cat = ARENA_SORT_BANK[rnd() % ARENA_SORT_BANK.length];
+  const half = targetCount / 2;
+  const aItems: SortItem[] = shuffleLocal(cat.itemsA)
+    .slice(0, half)
+    .map(([emoji, label]) => ({ emoji, label, group: "A" }));
+  const bItems: SortItem[] = shuffleLocal(cat.itemsB)
+    .slice(0, half)
+    .map(([emoji, label]) => ({ emoji, label, group: "B" }));
+  const items = shuffleLocal([...aItems, ...bItems]);
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
   return {
-    ...base,
     id: 10000 + seed,
-    title: `${tName} • ${base.title} (${targetCount} Kart)`,
+    title: `${tName} • ${cat.title} (${targetCount} Kart)`,
+    labelA: cat.labelA,
+    emojiA: cat.emojiA,
+    labelB: cat.labelB,
+    emojiB: cat.emojiB,
     items,
   };
 }

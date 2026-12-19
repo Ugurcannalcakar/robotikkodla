@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ListOrdered, RotateCcw } from "lucide-react";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface FlowPuzzle {
   id: number;
@@ -39,11 +40,61 @@ const FLOWS: FlowPuzzle[] = [
   { id: 25, title: "25. Yarışma Günü", steps: ["Projeyi tasarla", "Prototipi kur", "Hataları gider", "Jüriye sun"] },
 ];
 
+const ARENA_FLOWS: Record<ArenaTier, { title: string; steps: string[] }[]> = {
+  kolay: [
+    { title: "LED Yakma", steps: ["Pini OUTPUT yap", "LED'i HIGH yap", "LED'i LOW yap"] },
+    { title: "Buton Okuma", steps: ["Butonu oku", "Basıldı mı bak", "Buzzer çal"] },
+    { title: "Skor Artırma", steps: ["skor = 0 yap", "Yıldızı topla", "skor = skor + 1"] },
+    { title: "Kapı Sensörü", steps: ["Hareketi algıla", "Motoru çalıştır", "Kapıyı aç"] },
+    { title: "Gece Lambası", steps: ["Işığı ölç", "Karanlık mı bak", "Lambayı yak"] },
+    { title: "Robot Şarjı", steps: ["Pili kontrol et", "Şarja bağla", "Tam dolunca başlat"] },
+  ],
+  orta: [
+    { title: "Park Sensörü", steps: ["Ses dalgası gönder", "Yankı süresini ölç", "Mesafeyi hesapla", "Yakınsa buzzer çal"] },
+    { title: "Akıllı Sulama", steps: ["Toprak nemini oku", "Kuru mu kontrol et", "Pompayı çalıştır", "Islanınca kapat"] },
+    { title: "Devre Kurulumu", steps: ["Pili çıkar", "Parçaları yerleştir", "Kabloları bağla", "Pili takıp test et"] },
+    { title: "Sıcaklık Fanı", steps: ["Sensörü oku", "°C'ye çevir", "30°C üstü mü bak", "Üstüyse fanı aç"] },
+    { title: "Çizgi İzleyen", steps: ["Sensörleri oku", "Çizgi yönünü bul", "Dönüş kararını ver", "Motorları sür"] },
+    { title: "Program Geliştirme", steps: ["Sorunu anla", "Algoritmayı çiz", "Kodu yaz", "Test edip düzelt"] },
+  ],
+  zor: [
+    { title: "Akıllı Sera Otomasyonu", steps: ["Sensörleri başlat", "Sıcaklık ve nemi oku", "Eşik değerle karşılaştır", "Fan veya pompayı aç", "Durumu ekrana yaz"] },
+    { title: "Otonom Engel Kaçınma", steps: ["Mesafe sensörünü oku", "Engel 20 cm altında mı bak", "Motorları durdur", "90° sağa dön", "Yol açıksa ilerle"] },
+    { title: "Şifreli Kasa Sistemi", steps: ["Tuş takımından kodu oku", "Kayıtlı şifreyle karşılaştır", "Doğruysa yeşil LED yak", "Servo kilidi 90° aç", "5 sn sonra kilidi kapat"] },
+    { title: "3D Baskı Süreci", steps: ["CAD modelini tasarla", "STL olarak dışa aktar", "Dilimleyicide G-code üret", "Yazıcı tablasını ısıt", "Parçayı bas ve çıkar"] },
+    { title: "Drone Görev Uçuşu", steps: ["Pil ve GPS kontrolü yap", "Pervaneleri başlat", "Hedef koordinata uç", "Yardım paketini bırak", "Başlangıç üssüne dön"] },
+  ],
+  ultra: [
+    { title: "IoT Akıllı Ev Sistemi", steps: ["Wi-Fi bağlantısını kur", "Sensör verisini oku", "Veriyi JSON formatına çevir", "Bulut sunucuya gönder", "Eşik aşıldıysa röleyi tetikle", "Telefona bildirim yolla"] },
+    { title: "Yapay Zekâ Görüntü Tanıma", steps: ["Kameradan kare yakala", "Görüntüyü boyutlandır", "Yapay zekâ modeline ver", "Tahmin olasılığını hesapla", "Sınıfı ekranda işaretle", "Robota yön komutu yolla"] },
+    { title: "Hata Ayıklama Döngüsü", steps: ["Hata belirtisini gözlemle", "Seri Monitörde veriyi izle", "Hatalı satırı tespit et", "Kodu ve devreyi düzelt", "Yeni test senaryosu koş", "Çalışan sürümü kaydet"] },
+    { title: "Otonom Yarışma Robotu", steps: ["Kalibrasyon verisini yükle", "IR dizisini yüksek hızda oku", "PID hata değerini hesapla", "Sol-sağ PWM hızını ayarla", "Bitiş çizgisini algıla", "Motorları frenleyip dur"] },
+  ],
+};
+
+function generateArenaFlow(tier: ArenaTier, seed: number): FlowPuzzle {
+  const pool = ARENA_FLOWS[tier];
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  const idx = Math.abs((seed * 7 + tierSalt) >>> 0) % pool.length;
+  const picked = pool[idx];
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `${tName} • ${picked.title} (${picked.steps.length} Adım)`,
+    steps: picked.steps,
+  };
+}
+
 function mix(steps: string[], seed: number) {
   const arr = steps.map((text, idx) => ({ text, idx }));
+  let s = ((seed * 1664525 + 1013904223) ^ 0x5bd1e995) >>> 0;
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = (seed * 5 + i * 3) % (i + 1);
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i + 1);
     [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (arr.length > 1 && arr.every((item, i) => item.idx === i)) {
+    [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
   }
   return arr;
 }
@@ -60,6 +111,7 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
     allItems: FLOWS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaFlow(tier, seed),
   });
   const flow = arena.currentItem;
   const [picked, setPicked] = useState<number[]>([]);
@@ -112,7 +164,7 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
         <p className="text-xs font-extrabold text-violet-700">⚔️ Seviye Arenası: {flow.title}</p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-lime-50 border border-lime-200 rounded-2xl p-4">
+      <div className={`grid grid-cols-1 ${flow.steps.length <= 3 ? "sm:grid-cols-3" : flow.steps.length === 4 ? "sm:grid-cols-4" : flow.steps.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-3 lg:grid-cols-6"} gap-2.5 bg-lime-50 border border-lime-200 rounded-2xl p-4`}>
         {flow.steps.map((_, i) => (
           <div key={i} className={`rounded-xl border-2 p-3 text-center min-h-[72px] flex flex-col justify-center ${picked[i] !== undefined ? "bg-white border-emerald-400" : "bg-white/60 border-dashed border-lime-400"}`}>
             <span className="text-[10px] font-bold text-slate-400">{i + 1}. Adım</span>
@@ -158,7 +210,7 @@ export function FlowOrderGame({ solvedIds = [], onSolve }: FlowOrderGameProps) {
         ) : wrong ? (
           <p className="text-xs font-bold text-rose-600">Önce farklı bir adım olmalı, tekrar dene!</p>
         ) : (
-          <span className="text-xs text-slate-500">4 adımı doğru sırayla seç.</span>
+          <span className="text-xs text-slate-500">{flow.steps.length} adımı doğru sırayla seç.</span>
         )}
         <button
           onClick={() => {

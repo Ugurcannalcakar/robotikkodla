@@ -30,16 +30,23 @@ interface SimonRobotGameProps {
   onSolve?: (id: number) => void;
 }
 
-function generateArenaSimon(tier: ArenaTier, seed: number): { id: number; title: string; seq: ColorId[] } {
+function generateArenaSimon(tier: ArenaTier, seed: number): { id: number; title: string; seq: ColorId[]; speedMs?: number } {
   const len = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const speedMs = tier === "kolay" ? 540 : tier === "orta" ? 440 : tier === "zor" ? 360 : 290;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const seq: ColorId[] = [];
   for (let i = 0; i < len; i++) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    seq.push(COLOR_IDS[s % COLOR_IDS.length]);
+    let next = COLOR_IDS[s % COLOR_IDS.length];
+    // Avoid boring 3-in-a-row identical colors
+    if (i >= 2 && seq[i - 1] === next && seq[i - 2] === next) {
+      next = COLOR_IDS[(s + 1) % COLOR_IDS.length];
+    }
+    seq.push(next);
   }
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
-  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} (${len} Renk)`, seq };
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} (${len} Renk)`, seq, speedMs };
 }
 
 export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps) {
@@ -67,13 +74,14 @@ export function SimonRobotGame({ solvedIds = [], onSolve }: SimonRobotGameProps)
     setPlaying(true);
     setUserSeq([]);
     setStatus("idle");
+    const stepDelay = ("speedMs" in level && typeof level.speedMs === "number") ? level.speedMs : 520;
     for (const c of targetSeq) {
       const def = COLORS.find((x) => x.id === c)!;
       setLit(c);
-      playTone(def.freq, 260, 0.12);
-      await new Promise((r) => setTimeout(r, 520));
+      playTone(def.freq, Math.min(260, stepDelay - 60), 0.12);
+      await new Promise((r) => setTimeout(r, stepDelay));
       setLit(null);
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => setTimeout(r, Math.round(stepDelay * 0.35)));
     }
     setPlaying(false);
   };

@@ -55,10 +55,11 @@ interface PatternGameProps {
   onSolve?: (id: number) => void;
 }
 
-const TOKEN_POOL = ["🍎", "⭐", "🔴", "🔵", "🟢", "🟡", "🟣", "🔺", "🔷", "🌙", "☀️", "☁️", "🚀", "🚗", "💡", "🔋", "🌸", "🌳", "🎈"];
+const TOKEN_POOL = ["🍎", "⭐", "🔴", "🔵", "🟢", "🟡", "🟣", "🔺", "🔷", "🌙", "☀️", "☁️", "🚀", "🚗", "💡", "🔋", "🌸", "🌳", "🎈", "🤖", "🍓", "🍌", "⚽", "🎵"];
 
 function generateInfinitePattern(tier: InfiniteTier, seed: number): PatternPuzzle {
-  let s = (seed * 1664525 + 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const pickIdx = (max: number) => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s % max;
@@ -70,20 +71,30 @@ function generateInfinitePattern(tier: InfiniteTier, seed: number): PatternPuzzl
     chosen.push(pool.splice(k, 1)[0]);
   }
   const [a, b, c, d] = chosen;
+  const variant = pickIdx(4);
 
   if (tier === "kolay") {
-    return { id: 1000 + seed, title: `Seviye Arenası • Kolay #${seed}`, sequence: [a, b, a, b], options: [a, b, c], answer: a };
+    if (variant === 0) return { id: 1000 + seed, title: `Seviye Arenası • Kolay (AB) #${seed}`, sequence: [a, b, a, b], options: [a, b, c], answer: a };
+    if (variant === 1) return { id: 1000 + seed, title: `Seviye Arenası • Kolay (AB) #${seed}`, sequence: [a, b, a], options: [a, b, c], answer: b };
+    if (variant === 2) return { id: 1000 + seed, title: `Seviye Arenası • Kolay (AB) #${seed}`, sequence: [a, b, a, b, a], options: [a, b, c], answer: b };
+    return { id: 1000 + seed, title: `Seviye Arenası • Kolay (AA-B) #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
   }
   if (tier === "orta") {
-    return { id: 1000 + seed, title: `Seviye Arenası • Orta #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
+    if (variant === 0) return { id: 1000 + seed, title: `Seviye Arenası • Orta (AAB) #${seed}`, sequence: [a, a, b, a, a], options: [a, b, c], answer: b };
+    if (variant === 1) return { id: 1000 + seed, title: `Seviye Arenası • Orta (ABB) #${seed}`, sequence: [a, b, b, a, b], options: [a, b, c], answer: b };
+    if (variant === 2) return { id: 1000 + seed, title: `Seviye Arenası • Orta (AABB) #${seed}`, sequence: [a, a, b, b, a], options: [a, b, c], answer: a };
+    return { id: 1000 + seed, title: `Seviye Arenası • Orta (ABC) #${seed}`, sequence: [a, b, c, a, b], options: [a, b, c], answer: c };
   }
   if (tier === "zor") {
-    return { id: 1000 + seed, title: `Seviye Arenası • Zor #${seed}`, sequence: [a, b, c, a, b, c], options: [a, b, c, d], answer: a };
+    if (variant === 0) return { id: 1000 + seed, title: `Seviye Arenası • Zor (ABC) #${seed}`, sequence: [a, b, c, a, b, c], options: [a, b, c, d], answer: a };
+    if (variant === 1) return { id: 1000 + seed, title: `Seviye Arenası • Zor (AABC) #${seed}`, sequence: [a, a, b, c, a, a], options: [a, b, c, d], answer: b };
+    if (variant === 2) return { id: 1000 + seed, title: `Seviye Arenası • Zor (ABBC) #${seed}`, sequence: [a, b, b, c, a, b], options: [a, b, c, d], answer: b };
+    return { id: 1000 + seed, title: `Seviye Arenası • Zor (ABAC) #${seed}`, sequence: [a, b, a, c, a, b], options: [a, b, c, d], answer: a };
   }
-  if (seed % 2 === 0) {
-    return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor #${seed}`, sequence: [a, b, a, c, a, b, a], options: [a, b, c, d], answer: c };
-  }
-  return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor #${seed}`, sequence: [a, b, c, d, a, b, c], options: [a, b, c, d], answer: d };
+  if (variant === 0) return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor (ABAC) #${seed}`, sequence: [a, b, a, c, a, b, a], options: [a, b, c, d], answer: c };
+  if (variant === 1) return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor (ABCD) #${seed}`, sequence: [a, b, c, d, a, b, c], options: [a, b, c, d], answer: d };
+  if (variant === 2) return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor (ABCB) #${seed}`, sequence: [a, b, c, b, a, b], options: [a, b, c, d], answer: c };
+  return { id: 1000 + seed, title: `Seviye Arenası • Ultra Zor (AABB-C) #${seed}`, sequence: [a, a, b, b, c, a, a], options: [a, b, c, d], answer: b };
 }
 
 const GAME_KEY = "preschool_pattern";
@@ -102,6 +113,15 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
   const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicPuzzles.length - 1 : firstUnsolvedIdx;
 
   const [idx, setIdx] = useState(0);
+  const [syncedInitial, setSyncedInitial] = useState(false);
+
+  useEffect(() => {
+    if (!syncedInitial && solvedIds.length > 0) {
+      setSyncedInitial(true);
+      setIdx(maxUnlockedIdx);
+    }
+  }, [solvedIds.length, maxUnlockedIdx, syncedInitial]);
+
   const [feedback, setFeedback] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<string | null>(null);
   const puzzle =
@@ -111,6 +131,7 @@ export function PatternGame({ solvedIds = [], onSolve }: PatternGameProps) {
   const [shuffledOpts, setShuffledOpts] = useState<string[]>(puzzle.options);
 
   useEffect(() => {
+    setInfSeed(1 + Math.floor(Math.random() * 899));
     const hasStudent = Boolean(getActiveStudent());
     setLoggedIn(hasStudent);
     const params = new URLSearchParams(window.location.search);

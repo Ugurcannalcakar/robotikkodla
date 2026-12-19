@@ -437,6 +437,11 @@ const ELEC_QUIZ_BANK: { title: string; goal: string; formula: string; options: s
   { title: "Elektriksel Güç (Watt)", goal: "5V ve 0.2A çeken bir sensör modülü kaç Watt güç harcar?", formula: "P = V × I", options: ["0.5 W", "1 W", "2.5 W", "10 W"], answer: "1 W", hint: "Voltaj ile akımı (Amper) çarp." },
   { title: "Pil Ömrü Hesabı", goal: "2000 mAh pil, 200 mA çeken robotu kaç saat çalıştırır?", formula: "Süre = Kapasite / Akım", options: ["5 saat", "10 saat", "20 saat", "100 saat"], answer: "10 saat", hint: "2000'i 200'e böl." },
   { title: "Diyotun Görevi", goal: "Elektronik devrede diyot akımı nasıl geçirir?", formula: "Anot (+) → Katot (-)", options: ["Tek yönde", "Çift yönde", "Hiç geçirmez", "Sadece AC"], answer: "Tek yönde", hint: "LED de bir ışık yayan diyottur." },
+  { title: "Kondansatör (Kapasitör)", goal: "Kısa süreli elektrik enerjisi depolayıp voltaj dalgalanmasını yumuşatan parça?", formula: "Q = C × V", options: ["Kondansatör", "Buzzer", "LDR", "Servo"], answer: "Kondansatör", hint: "Mikrofarad (µF) birimiyle ölçülür." },
+  { title: "Gerilim Bölücü", goal: "5V kaynakta iki eşit 10kΩ direnç seri bağlanırsa orta noktada kaç Volt ölçülür?", formula: "V_out = V × R2 / (R1 + R2)", options: ["1.0 V", "2.5 V", "5.0 V", "10 V"], answer: "2.5 V", hint: "İki eşit direnç voltajı tam ikiye böler." },
+  { title: "Potansiyometre", goal: "Çevirerek direnci ayarlayabildiğimiz 3 bacaklı eleman hangisidir?", formula: "Değişken Direnç (0..R_max)", options: ["Potansiyometre", "Diyot", "Röle", "Sigorta"], answer: "Potansiyometre", hint: "Ses ve parlaklık ayar düğmelerinde kullanılır." },
+  { title: "Röle Modülü", goal: "Arduino'nun 5V düşük akımıyla 220V lamba gibi yüksek güçlü cihazı güvenle açıp kapatan anahtar?", formula: "Elektromanyetik Anahtar", options: ["Röle", "Direnç", "LDR", "Buton"], answer: "Röle", hint: "Röle tık sesiyle mekanik kontağı açıp kapatır." },
+  { title: "Pull-Down Direnci", goal: "Butona basılmadığında pini kararlı 0V (LOW) seviyesinde tutan direnç nereye bağlanır?", formula: "Pin — R(10kΩ) — GND", options: ["GND hattına", "9V hattına", "Buzzer'a", "Motor miline"], answer: "GND hattına", hint: "Pull-down aşağı (0V / GND) çeker." },
 ];
 
 const IOT_BANK: Omit<IotMission, "id" | "week">[] = [
@@ -446,7 +451,185 @@ const IOT_BANK: Omit<IotMission, "id" | "week">[] = [
   { title: "HTTPS Güvenliği", prompt: "Tarayıcıdaki `https://` öneki neyi ifade eder?", options: ["Veriler şifreli iletilir", "Site reklamsızdır", "İnternet hızlanır", "Dosyalar silinir"], answer: "Veriler şifreli iletilir", explain: "HTTPS (SSL/TLS) verileri şifreleyerek dinlenmesini önler." },
   { title: "MQTT Protokolü", prompt: "IoT sensörlerinin küçük paketlerle hızlı haberleştiği popüler protokol?", options: ["MQTT", "MP3", "JPEG", "PDF"], answer: "MQTT", explain: "MQTT hafif yapısı sayesinde IoT cihazlarında çok sık kullanılır." },
   { title: "Phishing (Oltalama)", prompt: "Bilinmeyen e-postadaki 'Şifrenizi hemen girin' linkine ne yapılmalı?", options: ["Tıklamadan sil/bildir", "Hemen şifreyi yaz", "Arkadaşına gönder", "İndir"], answer: "Tıklamadan sil/bildir", explain: "Şüpheli linkler kimlik avı (phishing) saldırısı olabilir." },
+  { title: "Bulut (Cloud) Verisi", prompt: "Sera sensör verilerini dünyanın her yerinden telefondan izlemek için veriler nereye gönderilir?", options: ["Bulut Sunucuya (Cloud)", "Sadece SD Karta", "Yazıcıya", "Hoparlöre"], answer: "Bulut Sunucuya (Cloud)", explain: "İnternet üzerinden buluta aktarılan veriler her yerden izlenebilir." },
+  { title: "ESP32 Wi-Fi Kartı", prompt: "Arduino Uno'dan farklı olarak dahili Wi-Fi ve Bluetooth'a sahip popüler IoT kartı?", options: ["ESP32", "Breadboard", "Buzzer", "HC-SR04"], answer: "ESP32", explain: "ESP32 dahili kablosuz bağlantı çipiyle IoT projelerinin gözdesidir." },
+  { title: "DNS Görevi", prompt: "`robotikkodla.com` alan adını IP adresine çeviren internet rehberi nedir?", options: ["DNS", "USB", "PWM", "LED"], answer: "DNS", explain: "Domain Name System insan dostu alan adlarını IP adresine eşler." },
+  { title: "İki Adımlı Doğrulama", prompt: "Akıllı ev uygulamasına girerken şifreye ek SMS/uygulama kodu isteme özelliğine ne denir?", options: ["2FA (İki Adımlı Doğrulama)", "Bluetooth", "HDMI", "Ping"], answer: "2FA (İki Adımlı Doğrulama)", explain: "Şifre sızsa bile 2FA hesabı korur." },
+  { title: "JSON Veri Formatı", prompt: "IoT cihazlarının sunucuya `{\"sicaklik\": 24}` gibi veri gönderdiği metin formatı?", options: ["JSON", "PNG", "WAV", "DOCX"], answer: "JSON", explain: "JSON anahtar-değer yapısıyla hafif ve kolay okunur." },
+  { title: "MAC Adresi", prompt: "Bir ağ kartının fabrikada kazınmış benzersiz fiziksel donanım adresi nedir?", options: ["MAC Adresi", "URL", "FPS", "DPI"], answer: "MAC Adresi", explain: "Her Wi-Fi/Ethernet çipinin kendine özgü MAC adresi vardır." },
+  { title: "LoRaWAN", prompt: "Tarım arazisinde kilometrelerce uzaklıktan az pille sensör verisi göndermek için hangi teknoloji uygundur?", options: ["LoRa / LoRaWAN", "Kızılötesi (IR)", "NFC", "AUX Kablo"], answer: "LoRa / LoRaWAN", explain: "LoRa uzun menzilli, düşük güçlü kablosuz haberleşme sunar." },
+  { title: "Güvenlik Güncellemesi", prompt: "Akıllı ev cihazlarının yazılımını güncel tutmanın temel amacı nedir?", options: ["Bilinen güvenlik açıklarını kapatmak", "Ekran rengini değiştirmek", "Pili hızlı bitirmek", "Kabloyu uzatmak"], answer: "Bilinen güvenlik açıklarını kapatmak", explain: "Firmware güncellemeleri siber saldırı açıklarını yamalar." },
 ];
+
+function hasRobotPath(
+  size: number,
+  start: { x: number; y: number },
+  goal: { x: number; y: number },
+  obstacles: { x: number; y: number }[]
+): number {
+  const blocked = new Set(obstacles.map((o) => `${o.x},${o.y}`));
+  const seen = new Set<string>([`${start.x},${start.y}`]);
+  const q: { x: number; y: number; d: number }[] = [{ ...start, d: 0 }];
+  while (q.length > 0) {
+    const cur = q.shift()!;
+    if (cur.x === goal.x && cur.y === goal.y) return cur.d;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const k = `${nx},${ny}`;
+      if (nx >= 0 && nx < size && ny >= 0 && ny < size && !blocked.has(k) && !seen.has(k)) {
+        seen.add(k);
+        q.push({ x: nx, y: ny, d: cur.d + 1 });
+      }
+    }
+  }
+  return -1;
+}
+
+function buildProceduralRobotMission(
+  rng: () => number,
+  week: number,
+  tier: number,
+  idx: number,
+  idSuffix: string
+): RobotMission {
+  const gridSize = tier <= 4 ? 4 : 5;
+  const obsCount = tier <= 4 ? 2 + (idx % 2) : tier <= 8 ? 4 + (idx % 2) : 6 + (idx % 2);
+  const minDist = tier <= 4 ? 3 : tier <= 8 ? 4 : 5;
+  const titles = ["Otonom Rota", "Engel Kaçınma", "Kanyon Geçişi", "Zikzak Parkuru", "Lojistik Görevi", "Saha Navigasyonu"];
+  const titleName = titles[Math.floor(rng() * titles.length)];
+
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const start = { x: Math.floor(rng() * gridSize), y: Math.floor(rng() * gridSize) };
+    const goal = { x: Math.floor(rng() * gridSize), y: Math.floor(rng() * gridSize) };
+    if (Math.abs(start.x - goal.x) + Math.abs(start.y - goal.y) < minDist) continue;
+    const obstacles: { x: number; y: number }[] = [];
+    const used = new Set<string>([`${start.x},${start.y}`, `${goal.x},${goal.y}`]);
+    for (let t = 0; t < 40 && obstacles.length < obsCount; t++) {
+      const ox = Math.floor(rng() * gridSize);
+      const oy = Math.floor(rng() * gridSize);
+      const k = `${ox},${oy}`;
+      if (!used.has(k)) {
+        used.add(k);
+        obstacles.push({ x: ox, y: oy });
+      }
+    }
+    const dist = hasRobotPath(gridSize, start, goal, obstacles);
+    if (dist >= minDist) {
+      return {
+        id: `r-${week}-${idx}${idSuffix}`,
+        week,
+        title: `${week}. Hafta • ${titleName}`,
+        gridSize,
+        start,
+        goal,
+        obstacles,
+        hint: `Robot başlangıçta SAĞA bakıyor. En kısa rota ${dist} adım.`,
+      };
+    }
+  }
+  const fallback = ROBOT_BOARDS[(week + idx) % ROBOT_BOARDS.length];
+  return { ...fallback, id: `r-${week}-${idx}${idSuffix}`, week, title: `${week}. Hafta • ${fallback.title}` };
+}
+
+function buildProceduralAlgo(
+  rng: () => number,
+  week: number,
+  tier: number,
+  idx: number,
+  idSuffix: string,
+  shuffle: <T>(arr: T[]) => T[]
+): AlgoMission {
+  const randInt = (min: number, max: number) => Math.floor(rng() * (max - min + 1)) + min;
+  const mode = (week + idx + randInt(0, 4)) % 5;
+  const numOptions = (ans: number, spread = 6) => {
+    const s = new Set<number>([ans]);
+    while (s.size < 4) {
+      const c = ans + randInt(1, spread) * (rng() < 0.5 ? -1 : 1);
+      if (c >= 0) s.add(c);
+    }
+    return shuffle(Array.from(s).map(String));
+  };
+
+  if (mode === 0) {
+    const n = tier <= 4 ? randInt(3, 5) : tier <= 8 ? randInt(5, 7) : randInt(6, 9);
+    const step = tier >= 7 ? 2 : 1;
+    let sum = 0;
+    for (let i = 1; i <= n; i += step) sum += i;
+    return {
+      id: `a-${week}-${idx}${idSuffix}`,
+      week,
+      title: "For Döngüsü Toplamı",
+      code: ["int toplam = 0;", `for (int i = 1; i <= ${n}; i += ${step}) {`, "  toplam += i;", "}"],
+      prompt: "Döngü bittiğinde `toplam` kaç olur?",
+      options: numOptions(sum, 6),
+      answer: String(sum),
+      explain: `1'den ${n}'e +${step} artışla toplam = ${sum}.`,
+    };
+  }
+  if (mode === 1) {
+    const div = randInt(3, 9);
+    const num = randInt(div * 2 + 1, div * 6 + div - 1);
+    const rem = num % div;
+    return {
+      id: `a-${week}-${idx}${idSuffix}`,
+      week,
+      title: "Mod (%) Operatörü",
+      code: [`sayi = ${num}`, `kalan = sayi % ${div}`],
+      prompt: "`kalan` değişkeninin değeri nedir?",
+      options: numOptions(rem, Math.max(3, div - 1)),
+      answer: String(rem),
+      explain: `${num} sayısının ${div} ile bölümünden kalan ${rem}.`,
+    };
+  }
+  if (mode === 2) {
+    const base = randInt(2, 5);
+    const lim = base * (tier <= 5 ? 8 : 16);
+    let x = base;
+    let steps = 0;
+    while (x < lim) {
+      x *= 2;
+      steps++;
+    }
+    return {
+      id: `a-${week}-${idx}${idSuffix}`,
+      week,
+      title: "While Döngü Sayısı",
+      code: [`x = ${base}`, `while x < ${lim}:`, "    x = x * 2"],
+      prompt: "Döngü toplam kaç kez çalışır?",
+      options: numOptions(steps, 3),
+      answer: String(steps),
+      explain: `Her turda 2 katına çıkarak ${steps} adımda ${lim} değerine ulaşır.`,
+    };
+  }
+  if (mode === 3) {
+    const a = randInt(2, 6);
+    const b = randInt(2, 6);
+    const ans = a * a + b * b;
+    return {
+      id: `a-${week}-${idx}${idSuffix}`,
+      week,
+      title: "Fonksiyon Hesabı",
+      code: ["def kare(n): return n * n", `print(kare(${a}) + kare(${b}))`],
+      prompt: "Ekran çıktısı nedir?",
+      options: numOptions(ans, 8),
+      answer: String(ans),
+      explain: `${a}² + ${b}² = ${a * a} + ${b * b} = ${ans}.`,
+    };
+  }
+  const arr = [randInt(10, 29), randInt(30, 49), randInt(50, 69), randInt(70, 99)];
+  const pickIdx = randInt(0, 3);
+  return {
+    id: `a-${week}-${idx}${idSuffix}`,
+    week,
+    title: "Dizi (Array) İndeksi",
+    code: [`int veri[] = {${arr.join(", ")}};`, `Serial.print(veri[${pickIdx}]);`],
+    prompt: "Seri Monitörde hangi sayı görünür?",
+    options: shuffle(arr.map(String)),
+    answer: String(arr[pickIdx]),
+    explain: `İndeks 0'dan başlar: veri[${pickIdx}] = ${arr[pickIdx]}.`,
+  };
+}
 
 export function generateOrtaokulWeek(week: number, seedOffset = 0): {
   sensors: SensorMission[];
@@ -470,6 +653,8 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     return out;
   };
 
+  const idSuffix = seedOffset > 0 ? `-${seedOffset}` : "";
+  const tier = getOrtaokulTier(week).tier;
   const stage: 1 | 2 | 3 = week <= 12 ? 1 : week <= 24 ? 2 : 3;
   const distThresh = 12 + Math.floor(rng() * 35); // 12..46 cm
   const lightThresh = 150 + Math.floor(rng() * 450); // 150..599 lux
@@ -623,7 +808,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
   const logics: LogicMission[] = shuffle(gateSpecs)
     .slice(0, 3)
     .map((g, i) => ({
-      id: `l-${week}-${i}`,
+      id: `l-${week}-${i}${idSuffix}`,
       week,
       title: `${week}. Hafta • ${g.title}`,
       goal: g.goal,
@@ -633,17 +818,30 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
 
   const debugs: DebugChallenge[] = shuffle(DEBUG_BANK)
     .slice(0, 3)
-    .map((d, i) => ({ ...d, id: `d-${week}-${i}`, week }));
+    .map((d, i) => ({ ...d, id: `d-${week}-${i}${idSuffix}`, week }));
 
-  const robots: RobotMission[] = shuffle(ROBOT_BOARDS)
-    .slice(0, 2)
-    .map((b, i) => ({ ...b, id: `r-${week}-${i}`, week, title: `${week}. Hafta • ${b.title}` }));
+  const robots: RobotMission[] = [
+    buildProceduralRobotMission(rng, week, tier, 0, idSuffix),
+    buildProceduralRobotMission(rng, week, tier, 1, idSuffix),
+  ];
 
-  const voltages = shuffle([3.3, 5, 9]);
-  const elecQuiz = pick(ELEC_QUIZ_BANK);
+  const voltages = shuffle([3.3, 5, 9, 12]);
+  const r1 = [100, 150, 220, 330, 470][Math.floor(rng() * 5)];
+  const r2 = [100, 150, 220, 330, 470][Math.floor(rng() * 5)];
+  const useProceduralElec = rng() < 0.5;
+  const elecQuiz = useProceduralElec
+    ? {
+        title: "Seri Direnç Hesabı",
+        goal: `${r1}Ω ve ${r2}Ω dirençler seri bağlanırsa eşdeğer direnç (R_eş) kaç Ω olur?`,
+        formula: "Seri: R_eş = R1 + R2",
+        options: Array.from(new Set([`${r1 + r2} Ω`, `${Math.abs(r1 - r2) + 50} Ω`, `${r1 + r2 + 100} Ω`, `${Math.round((r1 + r2) / 2)} Ω`])).slice(0, 4),
+        answer: `${r1 + r2} Ω`,
+        hint: "Seri bağlı dirençlerin değerleri doğrudan toplanır.",
+      }
+    : pick(ELEC_QUIZ_BANK);
   const electronics: ElectronicsMission[] = shuffle([
     {
-      id: `e-${week}-0`,
+      id: `e-${week}-0${idSuffix}`,
       week,
       kind: "ohm" as const,
       title: `${week}. Hafta • ${voltages[0]}V LED Koruma`,
@@ -655,7 +853,7 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
       hint: "Ohm Kanunu: I = (V - 2V) / R. Akım 25 mA üstüne çıkarsa LED yanar!",
     },
     {
-      id: `e-${week}-1`,
+      id: `e-${week}-1${idSuffix}`,
       week,
       kind: "quiz" as const,
       title: `${week}. Hafta • ${elecQuiz.title}`,
@@ -671,17 +869,21 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     },
   ]);
 
-  const algos: AlgoMission[] = shuffle(ALGO_BANK)
-    .slice(0, 2)
-    .map((a, i) => ({ ...a, options: shuffle(a.options), id: `a-${week}-${i}`, week }));
+  const staticAlgoPick = shuffle(ALGO_BANK)[0];
+  const algos: AlgoMission[] = [
+    buildProceduralAlgo(rng, week, tier, 0, idSuffix, shuffle),
+    seedOffset > 0
+      ? buildProceduralAlgo(rng, week, tier, 1, idSuffix, shuffle)
+      : { ...staticAlgoPick, options: shuffle(staticAlgoPick.options), id: `a-${week}-1${idSuffix}`, week },
+  ];
 
-  const tier = getOrtaokulTier(week).tier;
   const bits = tier <= 4 ? [8, 4, 2, 1] : tier <= 8 ? [16, 8, 4, 2, 1] : [32, 16, 8, 4, 2, 1];
   const maxBin = bits.reduce((s, b) => s + b, 0);
-  const binTarget = Math.max(3, Math.min(maxBin - 1, Math.floor(rng() * maxBin)));
+  const minBin = tier <= 4 ? 3 : tier <= 8 ? 10 : 24;
+  const binTarget = minBin + Math.floor(rng() * (maxBin - minBin));
   const binaries: BinaryMission[] = [
     {
-      id: `b-${week}-0`,
+      id: `b-${week}-0${idSuffix}`,
       week,
       title: `${week}. Hafta • İkili (Binary) Dönüşüm`,
       bits,
@@ -690,22 +892,23 @@ export function generateOrtaokulWeek(week: number, seedOffset = 0): {
     },
   ];
 
-  const servoTargets = shuffle([30, 45, 60, 90, 120, 135, 150, 180]);
+  const servoAngle = 15 + Math.floor(rng() * 33) * 5; // 15..175 in steps of 5
+  const servoTolerance = tier <= 4 ? 5 : tier <= 8 ? 3 : 2;
   const servos: ServoMission[] = [
     {
-      id: `sv-${week}-0`,
+      id: `sv-${week}-0${idSuffix}`,
       week,
-      title: `${week}. Hafta • Bariyer Kolu (${servoTargets[0]}°)`,
-      targetAngle: servoTargets[0],
-      tolerance: 5,
-      goal: `Servo motor kolunu tam ${servoTargets[0]}° açısına getir!`,
+      title: `${week}. Hafta • Bariyer Kolu (${servoAngle}°)`,
+      targetAngle: servoAngle,
+      tolerance: servoTolerance,
+      goal: `Servo motor kolunu tam ${servoAngle}° (±${servoTolerance}°) açısına getir!`,
       hint: "Kaydırıcıyı oynatarak `servo.write(açı)` komutunun kolu nasıl döndürdüğünü izle.",
     },
   ];
 
   const iots: IotMission[] = shuffle(IOT_BANK)
     .slice(0, 2)
-    .map((q, i) => ({ ...q, options: shuffle(q.options), id: `iot-${week}-${i}`, week }));
+    .map((q, i) => ({ ...q, options: shuffle(q.options), id: `iot-${week}-${i}${idSuffix}`, week }));
 
   return { sensors, logics, debugs, robots, electronics, algos, binaries, servos, iots };
 }

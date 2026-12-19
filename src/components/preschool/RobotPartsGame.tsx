@@ -7,6 +7,7 @@ import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { RobotSprite } from "@/components/GameSprites";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface PartQuiz {
   id: number;
@@ -44,6 +45,78 @@ const QUIZZES: PartQuiz[] = [
   { id: 25, title: "25. Robot Ustası", question: "Kendi robotunu tasarlayan kişiye ne denir?", hint: "Yeni icatlar yapan bilim insanı!", options: [{ emoji: "🧑‍🔬", label: "Mühendis", isCorrect: true }, { emoji: "🐸", label: "Kurbağa", isCorrect: false }, { emoji: "🌳", label: "Ağaç", isCorrect: false }] },
 ];
 
+const PART_CATALOG: { emoji: string; label: string; question: string; hint: string; hardQuestion: string }[] = [
+  { emoji: "🔋", label: "Pil", question: "Robot çalışmak için enerjisini hangisinden alır?", hint: "Tıpkı oyuncak arabanın içindeki gibi!", hardQuestion: "Robotun motor ve ışıkları hiç çalışmıyor. İlk önce hangi enerji parçasını kontrol etmeliyiz?" },
+  { emoji: "⚙️", label: "Tekerlek / Motor", question: "Robot ileri ve geri gitmek için hangisini kullanır?", hint: "Dönerek robotu hareket ettirir!", hardQuestion: "Robotun olduğu yerde kalmayıp piste ilerlemesini sağlayan hareket parçası hangisidir?" },
+  { emoji: "👀", label: "Mesafe Sensörü", question: "Robot önündeki engeli hangisiyle görür?", hint: "Uzaklığı ölçen akıllı sensör!", hardQuestion: "Duvara çarpmadan önce durması gereken bir robotta hangi parça uzaklığı ölçer?" },
+  { emoji: "💡", label: "LED Işık", question: "Robot renkli ışık yakmak için hangisini kullanır?", hint: "Küçük renkli ampule benzer!", hardQuestion: "Robot görevi tamamladığında yeşil sinyal yakmak için hangi çıkış elemanını kullanır?" },
+  { emoji: "🔊", label: "Hoparlör / Buzzer", question: "Robot 'bip bip' diye ses çıkarmak için hangisini kullanır?", hint: "Müzik ve uyarı sesi verir!", hardQuestion: "Robot tehlike anında sesli uyarı (alarm) vermek için hangi parçayı çalıştırır?" },
+  { emoji: "🧠", label: "Kontrol Kartı", question: "Robot komutları hangisiyle düşünüp uygular?", hint: "İçinde kodlar saklanan küçük kart!", hardQuestion: "Sensörden gelen bilgiyi okuyup motorlara emir gönderen robot beyni hangisidir?" },
+  { emoji: "🔌", label: "Kablo", question: "Robotun parçalarını birbirine hangisi bağlar?", hint: "İnce ve renkli ipler gibidir!", hardQuestion: "Elektriği ve sinyalleri pilden sensörlere taşıyan bağlantı elemanı hangisidir?" },
+  { emoji: "🔘", label: "Buton", question: "Robotu başlatmak için hangisine basarız?", hint: "Parmağımızla bastığımız düğme!", hardQuestion: "Kullanıcının tek dokunuşla robota başla komutu verdiği giriş elemanı hangisidir?" },
+  { emoji: "🖥️", label: "Ekran", question: "Robot yazıları veya gülen yüzü nerede gösterir?", hint: "Televizyon gibi parlar!", hardQuestion: "Robotun pil yüzdesini ve puanı görsel olarak yansıttığı parça hangisidir?" },
+  { emoji: "☀️", label: "Güneş Paneli", question: "Doğa dostu robot enerjisini hangisinden alabilir?", hint: "Gökyüzünde parlayan büyük ışık!", hardQuestion: "Uzayda veya bahçede ışıktan elektrik üreten yenilenebilir enerji parçası hangisidir?" },
+  { emoji: "🌡️", label: "Sıcaklık Sensörü", question: "Robot odanın sıcak mı soğuk mu olduğunu nasıl anlar?", hint: "Havanın ısısını ölçer!", hardQuestion: "Akıllı serada fanı sıcaklığa göre açan algılayıcı parça hangisidir?" },
+  { emoji: "🦾", label: "Robot Kol", question: "Robot kutu veya oyuncak tutmak için hangisini kullanır?", hint: "Açılıp kapanan parmak gibi!", hardQuestion: "Fabrikada nesneleri tutup başka bir rafa taşıyan mekanik parça hangisidir?" },
+  { emoji: "🔦", label: "Işık Sensörü", question: "Robot karanlık olduğunu nasıl anlar?", hint: "Işık gelince değerini değiştirir!", hardQuestion: "Akşam olunca gece lambasını otomatik yakan sensör hangisidir?" },
+  { emoji: "🎤", label: "Mikrofon", question: "Robot bizim sesimizi hangisiyle duyar?", hint: "Şarkı söylerken kullandığımız alet!", hardQuestion: "Alkış sesiyle robotu dans ettirmek için hangi giriş sensörü gerekir?" },
+  { emoji: "📷", label: "Kamera", question: "Robot etrafındaki renkleri ve nesneleri hangi parçayla çeker?", hint: "Fotoğraf makinesi gibidir!", hardQuestion: "Yapay zekâlı robotun trafik levhalarını tanıması için hangi sensör şarttır?" },
+  { emoji: "🧲", label: "Mıknatıs", question: "Metal parçaları kendine çeken şey nedir?", hint: "Buzdolabına yapışan taş!", hardQuestion: "Robotun demir vidaları dokunmadan toplaması için ucuna ne takılır?" },
+];
+
+const FUN_DISTRACTORS = [
+  { emoji: "🍎", label: "Elma" },
+  { emoji: "🪑", label: "Sandalye" },
+  { emoji: "🧦", label: "Çorap" },
+  { emoji: "🍉", label: "Karpuz" },
+  { emoji: "🍞", label: "Ekmek" },
+  { emoji: "🍌", label: "Muz" },
+  { emoji: "🌸", label: "Çiçek" },
+  { emoji: "🥕", label: "Havuç" },
+  { emoji: "🍪", label: "Kurabiye" },
+  { emoji: "🍕", label: "Pizza" },
+];
+
+function generateArenaRobotPart(tier: ArenaTier, seed: number): PartQuiz {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleLocal = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
+  const correct = PART_CATALOG[rnd() % PART_CATALOG.length];
+  const otherParts = shuffleLocal(PART_CATALOG.filter((p) => p.label !== correct.label));
+  const distractors =
+    tier === "kolay"
+      ? shuffleLocal(FUN_DISTRACTORS).slice(0, 2)
+      : tier === "orta"
+      ? otherParts.slice(0, 2).map((p) => ({ emoji: p.emoji, label: p.label }))
+      : otherParts.slice(0, 3).map((p) => ({ emoji: p.emoji, label: p.label }));
+
+  const options = shuffleLocal([
+    { emoji: correct.emoji, label: correct.label, isCorrect: true },
+    ...distractors.map((d) => ({ emoji: d.emoji, label: d.label, isCorrect: false })),
+  ]);
+
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `${tName} • ${correct.label} #${seed}`,
+    question: tier === "ultra" || tier === "zor" ? correct.hardQuestion : correct.question,
+    hint: correct.hint,
+    options,
+  };
+}
+
 interface RobotPartsGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -56,6 +129,7 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
     allItems: QUIZZES,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaRobotPart(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedLabel, setPickedLabel] = useState<string | null>(null);
@@ -123,7 +197,7 @@ export function RobotPartsGame({ solvedIds = [], onSolve }: RobotPartsGameProps)
         <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">{quiz.question}</h3>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+      <div className={`grid grid-cols-1 ${shuffledOpts.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4 max-w-3xl" : "sm:grid-cols-3 max-w-2xl"} gap-4 mx-auto`}>
         {shuffledOpts.map((opt) => {
           const isPicked = pickedLabel === opt.label;
           const isRight = isPicked && status === "right";
