@@ -1,13 +1,38 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronRight, Cpu } from "lucide-react";
 import { LiseArenaHub } from "@/components/LiseArenaHub";
 
 export const metadata: Metadata = {
-  title: "Lise Mühendislik & Proje Merkezi (14–18 Yaş)",
+  title: "Lise Mühendislik ve Proje Merkezi (14–18 Yaş)",
   description:
-    "14-18 yaş lise öğrencileri için 35 haftalık Python/C++, Yapay Zekâ (Perceptron), Siber Güvenlik, Arduino/ESP32, Veri Bilimi, Web Geliştirme ve Git eğitimleri.",
+    "14–18 yaş lise öğrencileri için Python/C++, yapay zekâ sınıflandırıcıları, siber güvenlik, Arduino/ESP32, veri bilimi, web geliştirme, Git ve otonom drone uygulamaları.",
   alternates: { canonical: "/lise" },
 };
 
 export default function LisePage() {
-  return <LiseArenaHub />;
+  return (
+    <div>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500">
+          <nav aria-label="Sayfa yolu" className="flex items-center gap-1.5">
+            <Link href="/" className="hover:text-[#0f2942] transition-colors">
+              Ana Sayfa
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            <span className="text-slate-800 font-semibold">Lise</span>
+          </nav>
+          <Link
+            href="/studyo"
+            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#0f2942] transition-colors"
+          >
+            <Cpu className="h-3.5 w-3.5 text-slate-400" />
+            <span>Devre ve Kod Stüdyosu</span>
+          </Link>
+        </div>
+      </div>
+
+      <LiseArenaHub />
+    </div>
+  );
 }
