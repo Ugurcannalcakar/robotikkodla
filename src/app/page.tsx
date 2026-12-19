@@ -17,7 +17,12 @@ const tiers = [
     id: "okul-oncesi",
     href: "/okul-oncesi",
     age: "4–6 Yaş",
-    dotColor: "bg-sky-600",
+    cardBorder: "border-sky-200/80 hover:border-sky-400",
+    agePill: "bg-sky-500 text-white",
+    subtitleColor: "text-sky-700",
+    checkColor: "text-sky-600",
+    ctaClass:
+      "bg-sky-50 text-sky-800 border-sky-200 group-hover:bg-sky-600 group-hover:border-sky-600 group-hover:text-white",
     title: "Okul Öncesi",
     subtitle: "Okuma-yazma gerektirmeyen sesli algoritma",
     description:
@@ -34,7 +39,12 @@ const tiers = [
     id: "ilkokul",
     href: "/ilkokul",
     age: "7–10 Yaş",
-    dotColor: "bg-amber-500",
+    cardBorder: "border-amber-200/80 hover:border-amber-400",
+    agePill: "bg-amber-500 text-white",
+    subtitleColor: "text-amber-700",
+    checkColor: "text-amber-600",
+    ctaClass:
+      "bg-amber-50 text-amber-800 border-amber-200 group-hover:bg-amber-500 group-hover:border-amber-500 group-hover:text-white",
     title: "İlkokul",
     subtitle: "Görsel blok kodlama ve problem çözme",
     description:
@@ -51,7 +61,12 @@ const tiers = [
     id: "ortaokul",
     href: "/ortaokul",
     age: "10–14 Yaş",
-    dotColor: "bg-emerald-600",
+    cardBorder: "border-emerald-200/80 hover:border-emerald-400",
+    agePill: "bg-emerald-600 text-white",
+    subtitleColor: "text-emerald-700",
+    checkColor: "text-emerald-600",
+    ctaClass:
+      "bg-emerald-50 text-emerald-800 border-emerald-200 group-hover:bg-emerald-600 group-hover:border-emerald-600 group-hover:text-white",
     title: "Ortaokul",
     subtitle: "Sensör, devre ve algoritma laboratuvarı",
     description:
@@ -68,7 +83,12 @@ const tiers = [
     id: "lise",
     href: "/lise",
     age: "14–18 Yaş",
-    dotColor: "bg-indigo-600",
+    cardBorder: "border-indigo-200/80 hover:border-indigo-400",
+    agePill: "bg-indigo-600 text-white",
+    subtitleColor: "text-indigo-700",
+    checkColor: "text-indigo-600",
+    ctaClass:
+      "bg-indigo-50 text-indigo-800 border-indigo-200 group-hover:bg-indigo-600 group-hover:border-indigo-600 group-hover:text-white",
     title: "Lise",
     subtitle: "Mühendislik, yapay zekâ ve proje hazırlığı",
     description:
@@ -86,18 +106,24 @@ const tiers = [
 const steps = [
   {
     number: "01",
+    badgeClass: "bg-sky-100 text-sky-700",
+    accentBorder: "border-t-4 border-t-sky-500",
     title: "Yaş grubuna uygun parkur seçilir",
     description:
       "Okul öncesi, ilkokul, ortaokul veya lise kademesinden başlanır. Bilgisayar, tablet ya da telefondan herhangi bir program kurmadan doğrudan tarayıcıda çalışır.",
   },
   {
     number: "02",
+    badgeClass: "bg-amber-100 text-amber-700",
+    accentBorder: "border-t-4 border-t-amber-500",
     title: "Adım adım görevlerle pratik yapılır",
     description:
       "Her kategoride 15 aşamalı temel parkur bulunur. Öğrenci sesli ve görsel rehberlikle görevleri çözer, ilerledikçe Seviye Arenası ve haftalık lig görevlerine geçer.",
   },
   {
     number: "03",
+    badgeClass: "bg-emerald-100 text-emerald-700",
+    accentBorder: "border-t-4 border-t-emerald-500",
     title: "Karne ve sınıf panelinden takip edilir",
     description:
       "Tamamlanan görevler, doğruluk oranları ve haftalık sıralama puanları öğrenci profilinde toplanır. Veliler PDF karne alabilir, öğretmenler sınıf ilerlemesini tek panelden izler.",
@@ -129,15 +155,15 @@ const faqs = [
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col bg-white">
+    <div className="flex flex-col bg-transparent">
       {/* Hero Section */}
       <section className="relative pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-800">
-                <BookOpen className="h-4 w-4 text-sky-700" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-sky-800 shadow-xs">
+                <BookOpen className="h-4 w-4 text-sky-600" />
                 <span>K–12 Robotik Kodlama ve Algoritma Platformu</span>
               </div>
 
@@ -157,21 +183,21 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="#kademeler"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f2942] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-bold text-white shadow-md shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-orange-400 hover:to-amber-400"
                 >
                   Kademeni Seç
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/haftalik-plan"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-xs transition hover:border-amber-300 hover:bg-amber-50"
                 >
-                  <Trophy className="h-4 w-4 text-amber-600" />
+                  <Trophy className="h-4 w-4 text-amber-500" />
                   Haftalık Kodlama Ligi
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm text-slate-600">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm font-medium text-slate-700">
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-emerald-600" />
                   Program kurulumu gerekmez
@@ -188,11 +214,12 @@ export default function HomePage() {
             </div>
 
             {/* Right Illustration */}
-            <div className="lg:col-span-5 flex justify-center lg:justify-end">
+            <div className="relative lg:col-span-5 flex justify-center lg:justify-end">
+              <div className="pointer-events-none absolute inset-6 rounded-full bg-sky-300/20 blur-3xl" />
               <img
                 src="/images/hero-robot.png"
                 alt="RobotikKodla Eğitim Maskotu"
-                className="h-auto w-full max-w-[360px] sm:max-w-[400px] object-contain drop-shadow-[0_14px_24px_rgba(15,41,66,0.10)]"
+                className="relative h-auto w-full max-w-[360px] sm:max-w-[400px] object-contain drop-shadow-[0_14px_24px_rgba(15,41,66,0.12)]"
               />
             </div>
           </div>
@@ -202,11 +229,11 @@ export default function HomePage() {
       {/* 4 Education Tiers */}
       <section
         id="kademeler"
-        className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50/70 py-14 sm:py-20"
+        className="scroll-mt-20 border-y border-sky-100/80 bg-gradient-to-b from-white/70 via-sky-50/45 to-white py-14 sm:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-sky-700">
               4 Kademeli Müfredat
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2942]">
@@ -222,26 +249,25 @@ export default function HomePage() {
             {tiers.map((tier) => (
               <article
                 key={tier.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${tier.cardBorder}`}
               >
                 <div>
                   <div className="relative h-44 w-full overflow-hidden bg-slate-100">
                     <img
                       src={tier.image}
                       alt={`${tier.title} (${tier.age})`}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                     />
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-xs backdrop-blur-xs">
-                      <span className={`h-2 w-2 rounded-full ${tier.dotColor}`} />
+                    <span className={`absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${tier.agePill}`}>
                       {tier.age}
                     </span>
                   </div>
 
                   <div className="p-5">
-                    <h3 className="text-lg font-bold text-[#0f2942]">
+                    <h3 className="text-lg font-extrabold text-[#0f2942]">
                       {tier.title}
                     </h3>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-500">
+                    <p className={`mt-0.5 text-xs font-bold ${tier.subtitleColor}`}>
                       {tier.subtitle}
                     </p>
                     <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -254,7 +280,7 @@ export default function HomePage() {
                           key={feat}
                           className="flex items-start gap-2 text-xs text-slate-700 leading-snug"
                         >
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${tier.checkColor}`} />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -265,7 +291,7 @@ export default function HomePage() {
                 <div className="px-5 pb-5">
                   <Link
                     href={tier.href}
-                    className="inline-flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-[#0f2942] transition group-hover:border-[#0f2942] group-hover:bg-[#0f2942] group-hover:text-white"
+                    className={`inline-flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${tier.ctaClass}`}
                   >
                     <span>{tier.ctaLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -278,10 +304,10 @@ export default function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section id="nasil-calisir" className="scroll-mt-20 py-14 sm:py-20">
+      <section id="nasil-calisir" className="scroll-mt-20 py-14 sm:py-20 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-orange-600">
               Nasıl Çalışır?
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2942]">
@@ -297,12 +323,12 @@ export default function HomePage() {
             {steps.map((step) => (
               <div
                 key={step.number}
-                className="rounded-2xl border border-slate-200/80 bg-white p-6"
+                className={`rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition hover:shadow-md ${step.accentBorder}`}
               >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 font-mono text-sm font-bold text-[#0f2942]">
+                <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl font-mono text-sm font-extrabold ${step.badgeClass}`}>
                   {step.number}
                 </span>
-                <h3 className="mt-4 text-base font-bold text-[#0f2942]">
+                <h3 className="mt-4 text-base font-extrabold text-[#0f2942]">
                   {step.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -317,11 +343,11 @@ export default function HomePage() {
       {/* Parents & Teachers Trust Section */}
       <section
         id="veli-ogretmen"
-        className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50/70 py-14 sm:py-20"
+        className="scroll-mt-20 border-y border-sky-100/80 bg-gradient-to-b from-sky-50/40 via-white to-amber-50/30 py-14 sm:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Evde ve Sınıfta Güvenli Kullanım
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2942]">
@@ -331,12 +357,12 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Parents */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8">
+            <div className="flex flex-col justify-between rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/70 via-white to-white p-6 sm:p-8 shadow-xs">
               <div>
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm shadow-sky-600/20">
                   <Users className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-lg font-bold text-[#0f2942]">
+                <h3 className="mt-4 text-lg font-extrabold text-[#0f2942]">
                   Veliler için
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
@@ -351,16 +377,16 @@ export default function HomePage() {
                     "Tablet, telefon ve bilgisayarda kurulumsuz erişim",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-6 pt-5 border-t border-slate-100">
+              <div className="mt-6 pt-5 border-t border-sky-100">
                 <Link
                   href="/okul-oncesi"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f2942] hover:text-orange-600 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition hover:bg-sky-700"
                 >
                   Kademeleri incele
                   <ArrowRight className="h-4 w-4" />
@@ -369,12 +395,12 @@ export default function HomePage() {
             </div>
 
             {/* Teachers & Schools */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8">
+            <div className="flex flex-col justify-between rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-white p-6 sm:p-8 shadow-xs">
               <div>
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm shadow-amber-500/20">
                   <GraduationCap className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-lg font-bold text-[#0f2942]">
+                <h3 className="mt-4 text-lg font-extrabold text-[#0f2942]">
                   Öğretmenler ve okullar için
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
@@ -389,25 +415,25 @@ export default function HomePage() {
                     "Fiziksel donanım olmadan da kullanılabilen devre ve sensör simülatörü",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center gap-5">
+              <div className="mt-6 pt-5 border-t border-amber-100 flex flex-wrap items-center gap-4">
                 <Link
                   href="/ogretmen-paneli"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f2942] hover:text-orange-600 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition hover:bg-amber-600"
                 >
                   Öğretmen paneline git
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/studyo"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0f2942] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-amber-900 transition hover:bg-amber-50"
                 >
-                  <Cpu className="h-4 w-4 text-slate-400" />
+                  <Cpu className="h-4 w-4 text-amber-600" />
                   Devre &amp; Blok Stüdyosu
                 </Link>
               </div>
@@ -417,11 +443,11 @@ export default function HomePage() {
       </section>
 
       {/* Weekly Leaderboard */}
-      <section className="py-14 sm:py-16">
+      <section className="py-14 sm:py-16 bg-white">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-600">
                 Canlı Sıralama
               </p>
               <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0f2942]">
@@ -440,11 +466,11 @@ export default function HomePage() {
       {/* FAQ Section */}
       <section
         id="sss"
-        className="scroll-mt-20 border-t border-slate-200/80 bg-slate-50/50 py-14 sm:py-20"
+        className="scroll-mt-20 border-t border-sky-100/80 bg-sky-50/35 py-14 sm:py-20"
       >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
               Sıkça Sorulan Sorular
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f2942]">
@@ -452,7 +478,7 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+          <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-xs">
             {faqs.map((item) => (
               <details key={item.q} className="group p-5 sm:p-6">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm sm:text-base font-semibold text-[#0f2942] [&::-webkit-details-marker]:hidden">
@@ -471,17 +497,17 @@ export default function HomePage() {
       {/* Bottom CTA */}
       <section className="py-12 sm:py-16 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#0f2942] px-6 py-8 sm:px-10 sm:py-10 text-white">
+          <div className="rounded-3xl bg-gradient-to-r from-[#0f2942] via-[#173b66] to-indigo-900 px-6 py-9 sm:px-10 sm:py-11 text-white shadow-lg shadow-sky-900/15">
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-xl space-y-2">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200">
-                  <ShieldCheck className="h-4 w-4" />
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-200">
+                  <ShieldCheck className="h-4 w-4 text-amber-300" />
                   <span>Okul Öncesi · İlkokul · Ortaokul · Lise</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
                   Sınıfınız veya çocuğunuz için bugün başlayın
                 </h2>
-                <p className="text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-sky-100/90 leading-relaxed">
                   Yaşa uygun parkuru inceleyin ya da öğretmen ve öğrenci hesabınızla
                   giriş yaparak ilerlemenizi kayıt altına alın.
                 </p>
@@ -489,13 +515,13 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Link
                   href="/ogretmen-paneli"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
                 >
                   Öğretmen &amp; Öğrenci Paneli
                 </Link>
                 <Link
                   href="/haftalik-plan"
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-500"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-bold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-400 hover:to-amber-400"
                 >
                   Haftalık Lige Göz At
                   <ArrowRight className="h-4 w-4" />

@@ -24,9 +24,9 @@ export default function LisePage() {
           </nav>
           <Link
             href="/studyo"
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#0f2942] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white/90 px-3 py-1 font-semibold text-indigo-700 shadow-xs hover:bg-indigo-50 transition-colors"
           >
-            <Cpu className="h-3.5 w-3.5 text-slate-400" />
+            <Cpu className="h-3.5 w-3.5 text-indigo-600" />
             <span>Devre ve Kod Stüdyosu</span>
           </Link>
         </div>

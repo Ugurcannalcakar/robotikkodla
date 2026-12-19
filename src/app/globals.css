@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #f4f8ff;
   --surface: #f8fafc;
   --foreground: #0f172a;
   --brand-navy: #0f2942;
@@ -24,7 +24,7 @@
   }
 
   body {
-    background: linear-gradient(180deg, #f6f8fb 0px, #ffffff 320px) no-repeat;
+    background: linear-gradient(180deg, #e8f2ff 0px, #f5f9ff 360px, #ffffff 760px) no-repeat;
     background-color: #ffffff;
     color: #0f172a;
     font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;

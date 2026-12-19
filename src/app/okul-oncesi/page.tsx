@@ -26,10 +26,10 @@ export default function OkulOncesiPage() {
       </nav>
 
       {/* Editorial 2-Column Header */}
-      <header className="grid grid-cols-1 items-center gap-6 border-b border-slate-200/80 pb-6 lg:grid-cols-12 print:hidden">
+      <header className="grid grid-cols-1 items-center gap-6 border-b border-sky-200/70 pb-6 lg:grid-cols-12 print:hidden">
         <div className="lg:col-span-8 space-y-3">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-800">
-            <Puzzle className="h-4 w-4 text-sky-700" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sky-700 shadow-xs">
+            <Puzzle className="h-3.5 w-3.5 text-sky-600" />
             <span>4–6 Yaş · Okul Öncesi ve Anaokulu</span>
           </div>
 
@@ -59,7 +59,7 @@ export default function OkulOncesiPage() {
         </div>
 
         <div className="hidden lg:flex lg:col-span-4 justify-end">
-          <div className="w-full max-w-[290px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-xs">
+          <div className="w-full max-w-[290px] overflow-hidden rounded-3xl border-4 border-white bg-sky-100 shadow-[0_12px_28px_rgba(14,116,144,0.14)]">
             <img
               src="/images/level-preschool.jpg"
               alt="Okul Öncesi Kodlama (4–6 Yaş)"

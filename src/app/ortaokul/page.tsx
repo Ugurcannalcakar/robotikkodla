@@ -24,9 +24,9 @@ export default function OrtaokulPage() {
           </nav>
           <Link
             href="/studyo"
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#0f2942] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/90 px-3 py-1 font-semibold text-emerald-700 shadow-xs hover:bg-emerald-50 transition-colors"
           >
-            <Cpu className="h-3.5 w-3.5 text-slate-400" />
+            <Cpu className="h-3.5 w-3.5 text-emerald-600" />
             <span>Devre ve Blok Stüdyosu</span>
           </Link>
         </div>

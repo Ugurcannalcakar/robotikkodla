@@ -36,24 +36,40 @@ const navItems = [
     label: "Okul Öncesi",
     badge: "4–6 Yaş",
     icon: Puzzle,
+    activeClass: "bg-sky-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-sky-50 hover:text-sky-700",
+    badgeActive: "bg-white/20 text-white",
+    badgeIdle: "bg-sky-100 text-sky-700",
   },
   {
     href: "/ilkokul",
     label: "İlkokul",
     badge: "7–10 Yaş",
     icon: Bot,
+    activeClass: "bg-amber-500 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-amber-50 hover:text-amber-700",
+    badgeActive: "bg-white/20 text-white",
+    badgeIdle: "bg-amber-100 text-amber-800",
   },
   {
     href: "/ortaokul",
     label: "Ortaokul",
     badge: "10–14 Yaş",
     icon: Cpu,
+    activeClass: "bg-emerald-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-emerald-50 hover:text-emerald-700",
+    badgeActive: "bg-white/20 text-white",
+    badgeIdle: "bg-emerald-100 text-emerald-700",
   },
   {
     href: "/lise",
     label: "Lise",
     badge: "14–18 Yaş",
     icon: Code2,
+    activeClass: "bg-indigo-600 text-white shadow-sm",
+    idleClass: "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700",
+    badgeActive: "bg-white/20 text-white",
+    badgeIdle: "bg-indigo-100 text-indigo-700",
   },
   {
     href: "/haftalik-plan",
@@ -61,6 +77,10 @@ const navItems = [
     badge: "Yıllık Plan",
     icon: CalendarDays,
     isLeague: true,
+    activeClass: "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-orange-500/25",
+    idleClass: "text-slate-700 hover:bg-orange-50 hover:text-orange-700",
+    badgeActive: "bg-white/20 text-white",
+    badgeIdle: "bg-orange-100 text-orange-700",
   },
 ];
 
@@ -112,8 +132,8 @@ export function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md print:hidden">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="relative z-40 bg-transparent print:hidden">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <BrandLogo />
 
         {/* Desktop navigation */}
@@ -125,13 +145,11 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`ml-1 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "border-amber-300 bg-amber-50 text-amber-900"
-                      : "border-slate-200 bg-slate-50/80 text-slate-700 hover:border-amber-200 hover:bg-amber-50/70 hover:text-amber-900"
+                  className={`ml-1.5 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-1.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-amber-400 hover:to-orange-400 ${
+                    active ? "ring-2 ring-orange-300 ring-offset-1" : ""
                   }`}
                 >
-                  <Trophy className="h-3.5 w-3.5 text-amber-600" />
+                  <Trophy className="h-3.5 w-3.5 text-white" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -140,10 +158,8 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-slate-100 font-semibold text-[#0f2942]"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                  active ? item.activeClass : item.idleClass
                 }`}
               >
                 {item.label}
@@ -157,34 +173,34 @@ export function Navbar() {
           {activeStudent ? (
             <Link
               href="/profil"
-              className="group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-1.5 pr-3 py-1 text-xs sm:text-sm font-semibold text-slate-900 shadow-xs transition hover:border-slate-300 hover:bg-slate-50"
+              className="group inline-flex items-center gap-2 rounded-full bg-indigo-600 pl-1.5 pr-3 py-1 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 transition hover:bg-indigo-500"
               title="Profilim, Robotum ve Gelişim Raporum"
             >
               {photoUrl ? (
                 <img
                   src={photoUrl}
                   alt={activeStudent.name}
-                  className="h-7 w-7 rounded-full object-cover ring-1 ring-slate-200"
+                  className="h-7 w-7 rounded-full object-cover ring-2 ring-white/40"
                 />
               ) : gamify ? (
-                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-slate-100 p-0.5 ring-1 ring-slate-200">
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 ring-2 ring-white/40">
                   <RobotAvatar config={gamify.avatar} size="sm" />
                 </div>
               ) : (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white">
                   <User className="h-4 w-4" />
                 </span>
               )}
               <span className="max-w-[92px] truncate">{activeStudent.name.split(" ")[0]}</span>
               {gamify && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200/70">
-                  <Zap className="h-3 w-3 text-amber-600" />
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-amber-950">
+                  <Zap className="h-3 w-3 text-amber-900" />
                   {gamify.xp.toLocaleString("tr-TR")} XP
                 </span>
               )}
               {hasUnlockableSkin && (
                 <span
-                  className="hidden sm:inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-200"
+                  className="hidden sm:inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white"
                   title="Mağazada açılabilir yeni robot öğesi var"
                 >
                   Yeni Öğe
@@ -194,7 +210,7 @@ export function Navbar() {
           ) : activeTeacher ? (
             <Link
               href="/ogretmen-paneli"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2942] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-500"
             >
               <GraduationCap className="h-4 w-4" />
               <span>{activeTeacher.name.split(" ")[0]} · Panel</span>
@@ -202,7 +218,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/ogretmen-paneli"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2942] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 transition hover:bg-indigo-500"
             >
               <GraduationCap className="h-4 w-4" />
               <span>Giriş Yap</span>
@@ -214,7 +230,7 @@ export function Navbar() {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
             aria-expanded={open}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-200/80 bg-white/90 text-slate-700 shadow-xs hover:bg-white md:hidden"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -223,7 +239,7 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+        <div className="mx-4 mb-2 rounded-2xl border border-sky-100 bg-white/95 p-3 shadow-lg backdrop-blur-md md:hidden">
           <div className="flex flex-col gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -234,9 +250,7 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                    active
-                      ? "bg-[#0f2942] text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                    active ? item.activeClass : `bg-slate-50/70 ${item.idleClass}`
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -244,10 +258,8 @@ export function Navbar() {
                     {item.label}
                   </span>
                   <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                      active
-                        ? "bg-white/15 text-white"
-                        : "bg-slate-100 text-slate-600"
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      active ? item.badgeActive : item.badgeIdle
                     }`}
                   >
                     {item.badge}
