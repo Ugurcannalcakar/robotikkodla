@@ -9,7 +9,8 @@ import type { ArenaTier } from "@/lib/arenaStore";
 interface PixelLevel {
   id: number;
   title: string;
-  target: string; // 16 chars of '0' or '1' (4x4 grid)
+  target: string; // size*size chars of '0' or '1'
+  gridSize?: number;
 }
 
 const LEVELS: PixelLevel[] = [
@@ -46,20 +47,33 @@ interface PixelArtGameProps {
 }
 
 function generateArenaPixel(tier: ArenaTier, seed: number): PixelLevel {
-  const count = tier === "kolay" ? 4 : tier === "orta" ? 6 : tier === "zor" ? 8 : 10;
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
-  const cells = Array(16).fill("0");
+  const cfg =
+    tier === "kolay"
+      ? { size: 4, count: 5, label: "Kolay (4×4)" }
+      : tier === "orta"
+      ? { size: 4, count: 8, label: "Orta (4×4)" }
+      : tier === "zor"
+      ? { size: 5, count: 11, label: "Zor (5×5)" }
+      : { size: 6, count: 16, label: "Ultra Zor (6×6)" };
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const total = cfg.size * cfg.size;
+  const cells = Array(total).fill("0");
   let placed = 0;
-  while (placed < count) {
+  while (placed < cfg.count) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    const pos = s % 16;
+    const pos = s % total;
     if (cells[pos] === "0") {
       cells[pos] = "1";
       placed++;
     }
   }
-  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
-  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, target: cells.join("") };
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${cfg.label} #${seed}`,
+    target: cells.join(""),
+    gridSize: cfg.size,
+  };
 }
 
 export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
@@ -71,24 +85,29 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
     onSolve,
     generateArenaItem: (tier, seed) => generateArenaPixel(tier, seed),
   });
-  const [grid, setGrid] = useState<string>("0000000000000000");
-  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const level = arena.currentItem;
+  const gridSize = level.gridSize ?? 4;
+  const totalCells = gridSize * gridSize;
+  const [grid, setGrid] = useState<string>(() => "0".repeat(totalCells));
+  const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
+
+  const safeGrid = grid.length === totalCells ? grid : "0".repeat(totalCells);
+  const gridColsClass = gridSize === 6 ? "grid-cols-6" : gridSize === 5 ? "grid-cols-5" : "grid-cols-4";
 
   useEffect(() => {
-    setGrid("0000000000000000");
+    setGrid("0".repeat(totalCells));
     setStatus("idle");
-  }, [level.id, arena.mode, arena.tier, arena.infSeed]);
+  }, [level.id, arena.mode, arena.tier, arena.infSeed, totalCells]);
 
   const load = (i: number) => {
     if (arena.selectBasicIdx(i)) {
-      setGrid("0000000000000000");
+      setGrid("0".repeat(16));
       setStatus("idle");
     }
   };
 
   const toggle = (k: number) => {
-    const arr = grid.split("");
+    const arr = safeGrid.split("");
     arr[k] = arr[k] === "1" ? "0" : "1";
     const next = arr.join("");
     setGrid(next);
@@ -126,9 +145,9 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
           <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600">
             <Grid3x3 className="h-4 w-4 text-pink-600" /> Hedef Desen ({level.title})
           </span>
-          <div className="grid grid-cols-4 gap-1 bg-slate-100 p-2 rounded-xl border border-slate-200">
+          <div className={`grid ${gridColsClass} gap-1 bg-slate-100 p-2 rounded-xl border border-slate-200`}>
             {level.target.split("").map((ch, k) => (
-              <div key={k} className={`h-9 w-9 rounded-md ${ch === "1" ? "bg-pink-600" : "bg-white border border-slate-200"}`} />
+              <div key={k} className={`${gridSize >= 6 ? "h-7 w-7" : "h-9 w-9"} rounded-md ${ch === "1" ? "bg-pink-600" : "bg-white border border-slate-200"}`} />
             ))}
           </div>
         </div>
@@ -136,12 +155,12 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
         {/* Editable Grid */}
         <div className="flex flex-col items-center gap-2">
           <span className="text-xs font-bold text-indigo-700">Senin Çizimin (1 / 0)</span>
-          <div className="grid grid-cols-4 gap-1.5 bg-slate-900 p-3 rounded-2xl">
-            {grid.split("").map((ch, k) => (
+          <div className={`grid ${gridColsClass} gap-1.5 bg-slate-900 p-3 rounded-2xl`}>
+            {safeGrid.split("").map((ch, k) => (
               <button
                 key={k}
                 onClick={() => toggle(k)}
-                className={`h-14 w-14 rounded-lg font-mono text-sm font-extrabold transition active:scale-95 ${
+                className={`${gridSize >= 6 ? "h-10 w-10 text-xs" : gridSize === 5 ? "h-12 w-12 text-xs" : "h-14 w-14 text-sm"} rounded-lg font-mono font-extrabold transition active:scale-95 ${
                   ch === "1" ? "bg-pink-500 text-white shadow" : "bg-slate-800 text-slate-500 hover:bg-slate-700"
                 }`}
               >
@@ -158,7 +177,7 @@ export function PixelArtGame({ solvedIds = [], onSolve }: PixelArtGameProps) {
           <button
             onClick={() =>
               arena.handleNext(() => {
-                setGrid("0000000000000000");
+                setGrid("0".repeat(totalCells));
                 setStatus("idle");
               })
             }

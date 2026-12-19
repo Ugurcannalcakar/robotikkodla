@@ -11,6 +11,8 @@ interface DroneMission {
   id: number;
   title: string;
   brief: string;
+  gridSize?: number;
+  batteryDrain?: number;
   start: { x: number; y: number };
   sos: { x: number; y: number };
   mountains: { x: number; y: number }[];
@@ -103,35 +105,19 @@ const MISSIONS: DroneMission[] = [
   },
 ];
 
-const EXTRA_DRONE_NAMES = [
-  "7. Kuzey Geçidi",
-  "8. Sisli Vadi",
-  "9. Rüzgâr Hattı",
-  "10. Orman İnişi",
-  "11. Kayalık Rota",
-  "12. Hızlı Teslimat",
-  "13. Güney İstasyonu",
-  "14. Çift Zirve",
-  "15. Akıllı Navigasyon",
-  "16. Gece Kurtarma",
-  "17. Acil Yardım",
-  "18. Kanyon Geçişi",
-  "19. Batı Kulesi",
-  "20. Yüksek İrtifa",
-  "21. Pil Optimizasyonu",
-  "22. Dar Koridor",
-  "23. Fırtına Rotası",
-  "24. Uzman Pilot",
-  "25. Büyük Kurtarma Finali",
+const EXTRA_UNIQUE_MISSIONS: DroneMission[] = [
+  { id: 7, title: "7. Kuzey Geçidi", brief: "Batıdaki (0, 2) üssünden kalk, ortadaki dağ sırasının üstünden geçip (4, 2) SOS noktasına paketi bırak!", start: { x: 0, y: 2 }, sos: { x: 4, y: 2 }, mountains: [{ x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 }], maxSteps: 9 },
+  { id: 8, title: "8. Sisli Vadi", brief: "(4, 4) noktasından kuzeybatıdaki (0, 0) SOS noktasına en kısa rotayla uç!", start: { x: 4, y: 4 }, sos: { x: 0, y: 0 }, mountains: [{ x: 3, y: 3 }, { x: 2, y: 2 }, { x: 1, y: 1 }, { x: 2, y: 0 }], maxSteps: 10 },
+  { id: 9, title: "9. Rüzgâr Hattı", brief: "(1, 0) noktasından güneydeki (3, 4) SOS noktasına dağ bloklarına çarpmadan ulaş!", start: { x: 1, y: 0 }, sos: { x: 3, y: 4 }, mountains: [{ x: 1, y: 2 }, { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 0, y: 3 }], maxSteps: 10 },
+  { id: 10, title: "10. Orman İnişi", brief: "Sağ ortadan (4, 2) kalk, labirentin güneyinden dolaşarak (0, 0) SOS noktasına ulaş!", start: { x: 4, y: 2 }, sos: { x: 0, y: 0 }, mountains: [{ x: 3, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 3 }], maxSteps: 10 },
+  { id: 11, title: "11. Kayalık Rota", brief: "(0, 0) noktasından (4, 3) SOS noktasına iki kayalık duvar arasından geç!", start: { x: 0, y: 0 }, sos: { x: 4, y: 3 }, mountains: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 3 }], maxSteps: 11 },
+  { id: 12, title: "12. Hızlı Teslimat", brief: "(0, 3) noktasından (4, 1) noktasına zikzak yaparak hızlıca paketi teslim et!", start: { x: 0, y: 3 }, sos: { x: 4, y: 1 }, mountains: [{ x: 1, y: 3 }, { x: 1, y: 2 }, { x: 3, y: 0 }, { x: 3, y: 1 }], maxSteps: 10 },
+  { id: 13, title: "13. Güney İstasyonu", brief: "Kuzeydoğudaki (4, 0) üssünden güneydeki (1, 4) noktasına pil bitmeden ulaş!", start: { x: 4, y: 0 }, sos: { x: 1, y: 4 }, mountains: [{ x: 3, y: 0 }, { x: 3, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 2 }, { x: 2, y: 3 }], maxSteps: 11 },
+  { id: 14, title: "14. Çift Zirve", brief: "(0, 4) üssünden iki dağ geçidini aşarak (4, 4) doğu kampına ulaş!", start: { x: 0, y: 4 }, sos: { x: 4, y: 4 }, mountains: [{ x: 1, y: 4 }, { x: 1, y: 3 }, { x: 1, y: 2 }, { x: 3, y: 4 }, { x: 3, y: 3 }], maxSteps: 12 },
+  { id: 15, title: "15. Temel Final Kurtarma", brief: "15. Temel Bölüm Finali! (0, 4) noktasından 6 dağ engelini aşarak (4, 0) zirvesine paketi bırak!", start: { x: 0, y: 4 }, sos: { x: 4, y: 0 }, mountains: [{ x: 0, y: 2 }, { x: 1, y: 2 }, { x: 2, y: 4 }, { x: 2, y: 3 }, { x: 3, y: 1 }, { x: 3, y: 0 }], maxSteps: 12 },
 ];
 
-const ALL_MISSIONS: DroneMission[] = [
-  ...MISSIONS,
-  ...EXTRA_DRONE_NAMES.map((title, i) => {
-    const base = MISSIONS[i % MISSIONS.length];
-    return { ...base, id: 7 + i, title };
-  }),
-];
+const ALL_MISSIONS: DroneMission[] = [...MISSIONS, ...EXTRA_UNIQUE_MISSIONS];
 
 const EMPTY_TEMPLATE = `# Kendi Python uçuş kodunu aşağıya yaz:
 # Örnek: move_up(2)
@@ -143,6 +129,7 @@ interface DroneRescueGameProps {
 }
 
 function hasDronePath(
+  gridSize: number,
   start: { x: number; y: number },
   sos: { x: number; y: number },
   mountains: { x: number; y: number }[]
@@ -157,7 +144,7 @@ function hasDronePath(
       const nx = cur.x + dx;
       const ny = cur.y + dy;
       const key = `${nx},${ny}`;
-      if (nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !blocked.has(key) && !seen.has(key)) {
+      if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize && !blocked.has(key) && !seen.has(key)) {
         seen.add(key);
         q.push({ x: nx, y: ny, d: cur.d + 1 });
       }
@@ -167,36 +154,42 @@ function hasDronePath(
 }
 
 function generateArenaDrone(tier: ArenaTier, seed: number): DroneMission {
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const rnd = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s;
   };
-  const mCount = tier === "kolay" ? 2 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
-  const minDist = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 5 : 6;
+  const gridSize = tier === "zor" || tier === "ultra" ? 6 : 5;
+  const mCount = tier === "kolay" ? 2 : tier === "orta" ? 5 : tier === "zor" ? 8 : 11;
+  const minDist = tier === "kolay" ? 3 : tier === "orta" ? 5 : tier === "zor" ? 6 : 8;
+  const batteryDrain = tier === "kolay" ? 6 : tier === "orta" ? 7 : tier === "zor" ? 6 : 7;
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
 
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const start = { x: rnd() % 5, y: rnd() % 5 };
-    const sos = { x: rnd() % 5, y: rnd() % 5 };
-    if (Math.abs(start.x - sos.x) + Math.abs(start.y - sos.y) < minDist) continue;
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const start = { x: rnd() % gridSize, y: rnd() % gridSize };
+    const sos = { x: rnd() % gridSize, y: rnd() % gridSize };
+    if (Math.abs(start.x - sos.x) + Math.abs(start.y - sos.y) < Math.min(minDist, gridSize)) continue;
     const mountains: { x: number; y: number }[] = [];
     const used = new Set<string>([`${start.x},${start.y}`, `${sos.x},${sos.y}`]);
-    for (let t = 0; t < 50 && mountains.length < mCount; t++) {
-      const mx = rnd() % 5;
-      const my = rnd() % 5;
+    for (let t = 0; t < 70 && mountains.length < mCount; t++) {
+      const mx = rnd() % gridSize;
+      const my = rnd() % gridSize;
       const k = `${mx},${my}`;
       if (!used.has(k)) {
         used.add(k);
         mountains.push({ x: mx, y: my });
       }
     }
-    const dist = hasDronePath(start, sos, mountains);
-    if (dist >= minDist && dist <= 12) {
+    const dist = hasDronePath(gridSize, start, sos, mountains);
+    const maxAffordable = Math.floor(92 / batteryDrain);
+    if (dist >= minDist && dist <= maxAffordable) {
       return {
         id: 10000 + seed,
-        title: `Seviye Arenası • ${tName} #${seed}`,
-        brief: `Drone (${start.x}, ${start.y}) noktasında. ${mountains.length} dağ engelini aşarak (${sos.x}, ${sos.y}) SOS noktasına uç ve drop_kit() ile paketi bırak!`,
+        title: `Seviye Arenası • ${tName} (${gridSize}×${gridSize}) #${seed}`,
+        brief: `Drone (${start.x}, ${start.y}) noktasında. ${mountains.length} dağ engelini aşarak (${sos.x}, ${sos.y}) SOS noktasına uç (en kısa ${dist} adım) ve drop_kit() ile paketi bırak!`,
+        gridSize,
+        batteryDrain,
         start,
         sos,
         mountains,
@@ -204,7 +197,7 @@ function generateArenaDrone(tier: ArenaTier, seed: number): DroneMission {
       };
     }
   }
-  return { ...MISSIONS[0], id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}` };
+  return { ...MISSIONS[0], id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, gridSize: 5, batteryDrain: 7 };
 }
 
 export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProps = {}) {
@@ -217,6 +210,8 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
     generateArenaItem: (tier, seed) => generateArenaDrone(tier, seed),
   });
   const mission = arena.currentItem;
+  const gridSize = mission.gridSize ?? 5;
+  const drainPerStep = mission.batteryDrain ?? 7;
   const [code, setCode] = useState(EMPTY_TEMPLATE);
   const [drone, setDrone] = useState(mission.start);
   const [battery, setBattery] = useState(100);
@@ -279,7 +274,7 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
           await new Promise((r) => setTimeout(r, 270));
           const nx = cx + (fn === "move_right" ? 1 : fn === "move_left" ? -1 : 0);
           const ny = cy + (fn === "move_down" ? 1 : fn === "move_up" ? -1 : 0);
-          bat = Math.max(0, bat - 7);
+          bat = Math.max(0, bat - drainPerStep);
           setBattery(bat);
           if (bat <= 0 && (nx !== mission.sos.x || ny !== mission.sos.y)) {
             setStatus("crash");
@@ -289,9 +284,9 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
           }
           if (
             nx < 0 ||
-            nx > 4 ||
+            nx >= gridSize ||
             ny < 0 ||
-            ny > 4 ||
+            ny >= gridSize ||
             mission.mountains.some((mt) => mt.x === nx && mt.y === ny)
           ) {
             setStatus("crash");
@@ -352,7 +347,7 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
 
         <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-emerald-800">
           <BatteryCharging className="h-4 w-4 text-emerald-600" />
-          Pil: %{battery} (Her adım -7%)
+          Pil: %{battery} (Her adım -{drainPerStep}%)
         </div>
       </div>
 
@@ -361,12 +356,12 @@ export function DroneRescueGame({ solvedIds = [], onSolve }: DroneRescueGameProp
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* 5x5 Tactical Drone Map */}
+        {/* Tactical Drone Map */}
         <div className="lg:col-span-6 flex flex-col items-center space-y-3">
-          <div className="grid grid-cols-5 gap-2 rounded-3xl border-2 border-slate-800 bg-slate-950 p-4 w-full max-w-[360px]">
-            {Array.from({ length: 25 }).map((_, i) => {
-              const x = i % 5;
-              const y = Math.floor(i / 5);
+          <div className={`grid ${gridSize === 6 ? "grid-cols-6 max-w-[400px]" : "grid-cols-5 max-w-[360px]"} gap-2 rounded-3xl border-2 border-slate-800 bg-slate-950 p-4 w-full`}>
+            {Array.from({ length: gridSize * gridSize }).map((_, i) => {
+              const x = i % gridSize;
+              const y = Math.floor(i / gridSize);
               const isDrone = drone.x === x && drone.y === y;
               const isSos = mission.sos.x === x && mission.sos.y === y;
               const isMtn = mission.mountains.some((m) => m.x === x && m.y === y);

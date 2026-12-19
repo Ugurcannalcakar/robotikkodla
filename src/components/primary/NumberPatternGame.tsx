@@ -49,56 +49,131 @@ interface NumberPatternGameProps {
 }
 
 function generateArenaNumPuzzle(tier: ArenaTier, seed: number): NumPuzzle {
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const rnd = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s;
   };
+  const variant = rnd() % 3;
   let seq: (number | "?")[] = [];
   let answer = 0;
   let rule = "";
+
   if (tier === "kolay") {
-    const step = 2 + (rnd() % 5);
-    const start = 1 + (rnd() % 8);
-    seq = [start, start + step, start + step * 2, start + step * 3, "?"];
-    answer = start + step * 4;
-    rule = `Her adımda +${step} artıyor`;
+    if (variant === 0) {
+      const step = 2 + (rnd() % 5);
+      const start = 1 + (rnd() % 10);
+      seq = [start, start + step, start + step * 2, start + step * 3, "?"];
+      answer = start + step * 4;
+      rule = `Her adımda +${step} artıyor`;
+    } else if (variant === 1) {
+      const step = 2 + (rnd() % 4);
+      const start = 20 + (rnd() % 20);
+      seq = [start, start - step, start - step * 2, start - step * 3, "?"];
+      answer = start - step * 4;
+      rule = `Her adımda -${step} azalıyor`;
+    } else {
+      const step = [5, 10][rnd() % 2];
+      const start = step * (1 + (rnd() % 5));
+      seq = [start, start + step, start + step * 2, start + step * 3, "?"];
+      answer = start + step * 4;
+      rule = `Her adımda +${step} artıyor`;
+    }
   } else if (tier === "orta") {
-    const step = 4 + (rnd() % 8);
-    const desc = rnd() % 2 === 0;
-    const start = desc ? 40 + (rnd() % 40) : 5 + (rnd() % 15);
-    const delta = desc ? -step : step;
-    seq = [start, start + delta, start + delta * 2, start + delta * 3, "?"];
-    answer = start + delta * 4;
-    rule = desc ? `Her adımda -${step} azalıyor` : `Her adımda +${step} artıyor`;
+    if (variant === 0) {
+      const step = 6 + (rnd() % 9);
+      const start = 50 + (rnd() % 45);
+      seq = [start, start - step, start - step * 2, start - step * 3, "?"];
+      answer = start - step * 4;
+      rule = `Her adımda -${step} azalıyor`;
+    } else if (variant === 1) {
+      const start = 1 + (rnd() % 4);
+      seq = [start, start * 2, start * 4, start * 8, "?"];
+      answer = start * 16;
+      rule = "Her sayı bir öncekinin 2 katı (×2)";
+    } else {
+      const end = 2 + (rnd() % 4);
+      seq = [end * 16, end * 8, end * 4, end * 2, "?"];
+      answer = end;
+      rule = "Her adımda yarıya iniyor (÷2)";
+    }
   } else if (tier === "zor") {
-    const base = 1 + (rnd() % 5);
-    const d0 = 1 + (rnd() % 3);
-    const a1 = base;
-    const a2 = a1 + d0;
-    const a3 = a2 + d0 + 1;
-    const a4 = a3 + d0 + 2;
-    answer = a4 + d0 + 3;
-    seq = [a1, a2, a3, a4, "?"];
-    rule = `Artış her adımda +1 büyüyor (+${d0}, +${d0 + 1}, +${d0 + 2}, +${d0 + 3})`;
+    if (variant === 0) {
+      const base = 1 + (rnd() % 8);
+      const d0 = 2 + (rnd() % 3);
+      const a1 = base;
+      const a2 = a1 + d0;
+      const a3 = a2 + d0 + 1;
+      const a4 = a3 + d0 + 2;
+      answer = a4 + d0 + 3;
+      seq = [a1, a2, a3, a4, "?"];
+      rule = `Artış her adımda +1 büyüyor (+${d0}, +${d0 + 1}, +${d0 + 2}, +${d0 + 3})`;
+    } else if (variant === 1) {
+      const a = 4 + (rnd() % 5);
+      const b = 1 + (rnd() % 3);
+      const start = 5 + (rnd() % 12);
+      seq = [start, start + a, start + a - b, start + 2 * a - b, "?"];
+      answer = start + 2 * a - 2 * b;
+      rule = `Sırayla +${a} ve -${b} uygulanıyor`;
+    } else {
+      const start = 1 + (rnd() % 3);
+      seq = [start, start * 3, start * 9, start * 27, "?"];
+      answer = start * 81;
+      rule = "Her sayı bir öncekinin 3 katı (×3)";
+    }
   } else {
-    const a1 = 1 + (rnd() % 4);
-    const a2 = a1 + 1 + (rnd() % 4);
-    const a3 = a1 + a2;
-    const a4 = a2 + a3;
-    answer = a3 + a4;
-    seq = [a1, a2, a3, a4, "?"];
-    rule = "Son iki sayıyı toplayarak bir sonraki sayıyı bul!";
+    if (variant === 0) {
+      const a1 = 1 + (rnd() % 5);
+      const a2 = a1 + 1 + (rnd() % 5);
+      const a3 = a1 + a2;
+      const a4 = a2 + a3;
+      answer = a3 + a4;
+      seq = [a1, a2, a3, a4, "?"];
+      rule = "Son iki sayının toplamı sıradaki sayıyı verir (Fibonacci)";
+    } else if (variant === 1) {
+      const offset = rnd() % 5;
+      const startN = 1 + (rnd() % 3);
+      seq = [0, 1, 2, 3].map((k) => (startN + k) * (startN + k) + offset);
+      seq.push("?");
+      answer = (startN + 4) * (startN + 4) + offset;
+      rule = offset === 0 ? "Ardışık tam kare sayılar (n²)" : `Ardışık kare sayılara +${offset} ekleniyor (n² + ${offset})`;
+    } else {
+      const start = 2 + (rnd() % 4);
+      const add = 1 + (rnd() % 3);
+      const a1 = start;
+      const a2 = a1 * 2 + add;
+      const a3 = a2 * 2 + add;
+      const a4 = a3 * 2 + add;
+      answer = a4 * 2 + add;
+      seq = [a1, a2, a3, a4, "?"];
+      rule = `Her adımda ×2 + ${add} uygulanıyor`;
+    }
   }
-  const d1 = answer + (1 + (rnd() % 4));
-  const d2 = Math.max(1, answer - (1 + (rnd() % 4)));
+
+  const optCount = tier === "zor" || tier === "ultra" ? 4 : 3;
+  const set = new Set<number>([answer]);
+  let guard = 0;
+  while (set.size < optCount && guard < 50) {
+    guard++;
+    const spread = tier === "kolay" ? 4 : tier === "orta" ? 7 : 12;
+    const delta = 1 + (rnd() % spread);
+    const cand = rnd() % 2 === 0 ? answer + delta : Math.max(1, answer - delta);
+    if (cand !== answer) set.add(cand);
+  }
+  const options = Array.from(set);
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = rnd() % (i + 1);
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
   return {
     id: 10000 + seed,
     title: `Seviye Arenası • ${tName} #${seed}`,
     rule,
     seq,
-    options: [answer, d1 === answer ? answer + 2 : d1, d2 === answer || d2 === d1 ? answer + 5 : d2],
+    options,
     answer,
   };
 }
@@ -114,12 +189,18 @@ export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGame
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const puzzle = arena.currentItem;
-  const displayOptions = [0, 1, 2].map((o) => puzzle.options[(puzzle.id * 2 + o) % 3]);
+  const displayOptions =
+    arena.mode === "infinite"
+      ? puzzle.options
+      : puzzle.options.map((_, o) => puzzle.options[(puzzle.id * 2 + o) % puzzle.options.length]);
+  const hideRuleByDefault = arena.mode === "infinite" && (arena.tier === "zor" || arena.tier === "ultra");
 
   useEffect(() => {
     setStatus("idle");
     setPickedOpt(null);
+    setShowHint(false);
   }, [puzzle.id, arena.mode, arena.tier, arena.infSeed]);
 
   const pick = (val: number) => {
@@ -157,7 +238,19 @@ export function NumberPatternGame({ solvedIds = [], onSolve }: NumberPatternGame
         <p className="text-xs font-extrabold text-violet-700">⚔️ {puzzle.title}</p>
       )}
 
-      <p className="text-center text-sm font-bold text-indigo-800">İpucu: {puzzle.rule}</p>
+      {hideRuleByDefault && !showHint && status !== "right" ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowHint(true)}
+            className="rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+          >
+            Kuralı Kendin Bul (İpucu İste)
+          </button>
+        </div>
+      ) : (
+        <p className="text-center text-sm font-bold text-indigo-800">İpucu: {puzzle.rule}</p>
+      )}
 
       <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-6">
         {puzzle.seq.map((item, i) => (

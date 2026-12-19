@@ -190,7 +190,7 @@ const BASE_LEVELS: Level[] = [
   {
     id: 10,
     title: "10. Usta Robot",
-    hint: "Son bölüm! Tüm yıldızları toplayıp bayrağa ulaş!",
+    hint: "Tüm yıldızları toplayıp bayrağa ulaş!",
     size: 4,
     start: { x: 0, y: 3 },
     target: { x: 3, y: 0 },
@@ -240,7 +240,12 @@ const EXTRA_LEVELS: Level[] = EXTRA_TITLES.map((title, i) => {
   return {
     id,
     title,
-    hint: i % 3 === 0 ? "2x Tekrar ile hedefe ulaş!" : "Engellerden kaç ve yıldızları topla!",
+    hint:
+      id === 15
+        ? "15. Temel Bölüm Finali! Tüm yıldızları toplayıp bayrağa ulaş!"
+        : i % 3 === 0
+        ? "2x Tekrar ile hedefe ulaş!"
+        : "Engellerden kaç ve yıldızları topla!",
     size: 4,
     start,
     target,
@@ -297,7 +302,8 @@ function hasMazePath(
 }
 
 function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
-  let s = (seed * 1664525 + 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const rand = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
@@ -305,11 +311,18 @@ function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
   const size = tier === "zor" || tier === "ultra" ? 5 : 4;
   const obsCount = tier === "kolay" ? 2 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
   const starCount = tier === "kolay" ? 1 : tier === "ultra" ? 3 : 2;
-  const start = { x: 0, y: size - 1 };
-  const target = { x: size - 1, y: 0 };
+  const cornerPairs = [
+    { start: { x: 0, y: size - 1 }, target: { x: size - 1, y: 0 } },
+    { start: { x: 0, y: 0 }, target: { x: size - 1, y: size - 1 } },
+    { start: { x: size - 1, y: size - 1 }, target: { x: 0, y: 0 } },
+    { start: { x: size - 1, y: 0 }, target: { x: 0, y: size - 1 } },
+  ];
+  const pair = tier === "kolay" ? cornerPairs[0] : cornerPairs[Math.floor(rand() * cornerPairs.length)];
+  const start = pair.start;
+  const target = pair.target;
 
   const obstacles: { x: number; y: number }[] = [];
-  for (let tries = 0; tries < 80 && obstacles.length < obsCount; tries++) {
+  for (let tries = 0; tries < 90 && obstacles.length < obsCount; tries++) {
     const x = Math.floor(rand() * size);
     const y = Math.floor(rand() * size);
     if ((x === start.x && y === start.y) || (x === target.x && y === target.y)) continue;
@@ -321,7 +334,7 @@ function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
   }
 
   const stars: { x: number; y: number }[] = [];
-  for (let tries = 0; tries < 60 && stars.length < starCount; tries++) {
+  for (let tries = 0; tries < 70 && stars.length < starCount; tries++) {
     const x = Math.floor(rand() * size);
     const y = Math.floor(rand() * size);
     if ((x === start.x && y === start.y) || (x === target.x && y === target.y)) continue;
@@ -338,14 +351,14 @@ function generateInfiniteMaze(tier: InfiniteTier, seed: number): Level {
   return {
     id: 1000 + seed,
     title: `Seviye Arenası • ${tierTitle} #${seed}`,
-    hint: `Engellere çarpmadan yıldızları topla ve bayrağa ulaş! (${tierTitle})`,
+    hint: `Engellere çarpmadan ${stars.length} yıldızı topla ve bayrağa ulaş! (${tierTitle})`,
     size,
     start,
     target,
     obstacles,
     stars,
     allowRepeat: tier !== "kolay",
-    maxCmds: tier === "ultra" ? 12 : 10,
+    maxCmds: tier === "ultra" ? 16 : tier === "zor" ? 14 : 10,
   };
 }
 
@@ -368,6 +381,17 @@ export function PreschoolMazeGame({
   const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicLevels.length - 1 : firstUnsolvedIdx;
 
   const [levelIdx, setLevelIdx] = useState(0);
+  const [syncedInitial, setSyncedInitial] = useState(false);
+
+  useEffect(() => {
+    if (!syncedInitial && completedLevels.length > 0) {
+      setSyncedInitial(true);
+      setLevelIdx(maxUnlockedIdx);
+      const frontier = basicLevels[maxUnlockedIdx] ?? basicLevels[0];
+      if (mode === "basic") setRobotPos(frontier.start);
+    }
+  }, [completedLevels.length, maxUnlockedIdx, syncedInitial, basicLevels, mode]);
+
   const level =
     mode === "infinite"
       ? generateInfiniteMaze(tier, infSeed)
@@ -384,6 +408,8 @@ export function PreschoolMazeGame({
   const [starMap, setStarMap] = useState<Record<number, number>>({});
 
   useEffect(() => {
+    const startSeed = 1 + Math.floor(Math.random() * 899);
+    setInfSeed(startSeed);
     const hasStudent = Boolean(getActiveStudent());
     setLoggedIn(hasStudent);
     const params = new URLSearchParams(window.location.search);
@@ -391,7 +417,7 @@ export function PreschoolMazeGame({
     const permUnlocked = isArenaPermanentlyUnlocked(GAME_KEY);
     if (hasStudent && (wantsArena || permUnlocked)) {
       setMode("infinite");
-      const next = generateInfiniteMaze("kolay", 1);
+      const next = generateInfiniteMaze("kolay", startSeed);
       setRobotPos(next.start);
     }
     try {

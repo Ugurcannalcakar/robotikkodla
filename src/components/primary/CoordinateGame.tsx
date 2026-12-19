@@ -8,7 +8,17 @@ import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
 import type { ArenaTier } from "@/lib/arenaStore";
 
-const COORD_LEVELS: { id: number; title: string; x: number; y: number; emoji: string }[] = [
+interface CoordLevel {
+  id: number;
+  title: string;
+  x: number;
+  y: number;
+  emoji: string;
+  gridSize?: number;
+  prompt?: string;
+}
+
+const COORD_LEVELS: CoordLevel[] = [
   { id: 1, title: "1. İlk Robot", x: 0, y: 0, emoji: "🤖" },
   { id: 2, title: "2. Yıldız", x: 2, y: 1, emoji: "⭐" },
   { id: 3, title: "3. Roket", x: 4, y: 2, emoji: "🚀" },
@@ -41,14 +51,62 @@ interface CoordinateGameProps {
   onSolve?: (id: number) => void;
 }
 
-function generateArenaCoord(tier: ArenaTier, seed: number) {
-  const icons = ["🤖", "⭐", "🚀", "💎", "🏆", "🔑", "🔋", "🎯", "⚡", "💡"];
-  const h1 = Math.abs((seed * 2654435761 + tier.charCodeAt(0) * 97) >>> 0);
-  const h2 = Math.abs((seed * 1664525 + 1013904223) >>> 0);
-  const x = h1 % 5;
-  const y = h2 % 5;
+function generateArenaCoord(tier: ArenaTier, seed: number): CoordLevel {
+  const icons = ["🤖", "⭐", "🚀", "💎", "🏆", "🔑", "🔋", "🎯", "⚡", "💡", "🛰️", "🧭"];
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const gridSize = tier === "kolay" ? 4 : tier === "orta" ? 5 : tier === "zor" ? 6 : 7;
+  const x = rnd() % gridSize;
+  const y = rnd() % gridSize;
+  const emoji = icons[rnd() % icons.length];
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
-  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, x, y, emoji: icons[h1 % icons.length] };
+
+  if (tier === "zor") {
+    const sx = rnd() % gridSize;
+    const sy = rnd() % gridSize;
+    const dx = x - sx;
+    const dy = y - sy;
+    const dxTxt = dx === 0 ? "yatayda sabit kal" : dx > 0 ? `${dx} sağa` : `${Math.abs(dx)} sola`;
+    const dyTxt = dy === 0 ? "dikeyde sabit kal" : dy > 0 ? `${dy} yukarı` : `${Math.abs(dy)} aşağı`;
+    return {
+      id: 10000 + seed,
+      title: `Seviye Arenası • ${tName} (${gridSize}×${gridSize}) #${seed}`,
+      x,
+      y,
+      emoji,
+      gridSize,
+      prompt: `(${sx}, ${sy}) noktasından ${dxTxt}, ${dyTxt} git!`,
+    };
+  }
+
+  if (tier === "ultra") {
+    const ax = rnd() % (x + 1);
+    const bx = x - ax;
+    const ay = y + (1 + (rnd() % 3));
+    const by = ay - y;
+    return {
+      id: 10000 + seed,
+      title: `Seviye Arenası • ${tName} (${gridSize}×${gridSize}) #${seed}`,
+      x,
+      y,
+      emoji,
+      gridSize,
+      prompt: `x = ${ax} + ${bx}, y = ${ay} − ${by} koordinatını bul!`,
+    };
+  }
+
+  return {
+    id: 10000 + seed,
+    title: `Seviye Arenası • ${tName} (${gridSize}×${gridSize}) #${seed}`,
+    x,
+    y,
+    emoji,
+    gridSize,
+  };
 }
 
 export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps) {
@@ -61,6 +119,11 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
     generateArenaItem: (tier, seed) => generateArenaCoord(tier, seed),
   });
   const level = arena.currentItem;
+  const gridSize = level.gridSize ?? 5;
+  const rows = Array.from({ length: gridSize }, (_, i) => gridSize - 1 - i);
+  const cols = Array.from({ length: gridSize }, (_, i) => i);
+  const gridColsClass =
+    gridSize === 4 ? "grid-cols-4" : gridSize === 6 ? "grid-cols-6" : gridSize === 7 ? "grid-cols-7" : "grid-cols-5";
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
 
   useEffect(() => {
@@ -106,21 +169,27 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
         <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
           <Crosshair className="h-3.5 w-3.5" /> Koordinat Avı (Scratch x, y Temeli)
         </div>
-        <div className="flex items-center justify-center gap-2 text-lg sm:text-xl font-extrabold text-slate-900">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-lg sm:text-xl font-extrabold text-slate-900">
           <span className="inline-flex items-center justify-center text-3xl">
             <GameToken value={level.emoji} className="h-9 w-9" />
           </span>
-          <span>hedefini bul:</span>
-          <span className="rounded-xl bg-sky-100 px-2.5 py-0.5 font-mono text-sky-800">(x: {level.x}, y: {level.y})</span>
+          {level.prompt ? (
+            <span className="rounded-xl bg-sky-100 px-3 py-1 font-mono text-sm sm:text-base text-sky-900">{level.prompt}</span>
+          ) : (
+            <>
+              <span>hedefini bul:</span>
+              <span className="rounded-xl bg-sky-100 px-2.5 py-0.5 font-mono text-sky-800">(x: {level.x}, y: {level.y})</span>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="max-w-[350px] mx-auto space-y-1.5 rounded-3xl border-2 border-sky-100 bg-sky-50/60 p-3.5 shadow-inner">
-        {[4, 3, 2, 1, 0].map((y) => (
+      <div className={`${gridSize >= 6 ? "max-w-[420px]" : "max-w-[350px]"} mx-auto space-y-1.5 rounded-3xl border-2 border-sky-100 bg-sky-50/60 p-3.5 shadow-inner`}>
+        {rows.map((y) => (
           <div key={y} className="flex items-center gap-1.5">
             <span className="w-5 text-right text-xs font-mono font-extrabold text-sky-700">{y}</span>
-            <div className="grid grid-cols-5 gap-1.5 flex-1">
-              {[0, 1, 2, 3, 4].map((x) => {
+            <div className={`grid ${gridColsClass} gap-1.5 flex-1`}>
+              {cols.map((x) => {
                 const found = status === "right" && x === level.x && y === level.y;
                 return (
                   <button
@@ -132,7 +201,7 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
                         : "border-slate-200/90 bg-white shadow-[inset_0_-2px_0_rgba(15,23,42,0.05)] hover:border-sky-400 hover:bg-sky-50 active:translate-y-0.5"
                     }`}
                   >
-                    {found ? <GameToken value={level.emoji} className="h-9 w-9" /> : ""}
+                    {found ? <GameToken value={level.emoji} className="h-8 w-8" /> : ""}
                   </button>
                 );
               })}
@@ -141,8 +210,8 @@ export function CoordinateGame({ solvedIds = [], onSolve }: CoordinateGameProps)
         ))}
         <div className="flex items-center gap-1.5 pt-1">
           <span className="w-5" />
-          <div className="grid grid-cols-5 gap-1.5 flex-1 text-center text-xs font-mono font-extrabold text-sky-700">
-            {[0, 1, 2, 3, 4].map((x) => (
+          <div className={`grid ${gridColsClass} gap-1.5 flex-1 text-center text-xs font-mono font-extrabold text-sky-700`}>
+            {cols.map((x) => (
               <span key={x}>{x}</span>
             ))}
           </div>

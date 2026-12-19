@@ -50,42 +50,129 @@ interface VariableBoxGameProps {
 }
 
 function generateArenaVar(tier: ArenaTier, seed: number): VarPuzzle {
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const rnd = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s;
   };
-  const a = 2 + (rnd() % 12);
+  const varNames = ["x", "skor", "enerji", "altin", "puan", "hiz", "pil", "adim"];
+  const v = varNames[rnd() % varNames.length];
+  const variant = rnd() % 3;
+  const a = 3 + (rnd() % 12);
   const b = 2 + (rnd() % 9);
   const c = 1 + (rnd() % 6);
   let code = "";
+  let varName = v;
   let answer = 0;
+  let distractors: number[] = [];
+
   if (tier === "kolay") {
-    code = `x = ${a}\nx = x + ${b}`;
-    answer = a + b;
+    if (variant === 0) {
+      code = `${v} = ${a}\n${v} = ${v} + ${b}`;
+      answer = a + b;
+      distractors = [a + b + 1, Math.max(1, a + b - 2)];
+    } else if (variant === 1) {
+      const start = a + b + 2;
+      code = `${v} = ${start}\n${v} = ${v} - ${b}`;
+      answer = start - b;
+      distractors = [start + b, Math.max(1, answer - 2)];
+    } else {
+      const fresh = 5 + (rnd() % 15);
+      code = `${v} = ${a}\n${v} = ${fresh}`;
+      answer = fresh;
+      distractors = [a + fresh, a];
+    }
   } else if (tier === "orta") {
-    code = `x = ${a + 5}\nx = x + ${b}\nx = x - ${c}`;
-    answer = a + 5 + b - c;
+    if (variant === 0) {
+      const start = a + 5;
+      code = `${v} = ${start}\n${v} = ${v} + ${b}\n${v} = ${v} - ${c}`;
+      answer = start + b - c;
+      distractors = [start + b + c, start + b, Math.max(1, answer - 2)];
+    } else if (variant === 1) {
+      const x0 = 2 + (rnd() % 8);
+      const m = 2 + (rnd() % 2);
+      code = `${v} = ${x0}\n${v} = ${v} × ${m}\n${v} = ${v} + ${c}`;
+      answer = x0 * m + c;
+      distractors = [(x0 + c) * m, x0 + m + c, answer + 2];
+    } else {
+      const half = 4 + (rnd() % 9);
+      const even = half * 2;
+      code = `${v} = ${even}\n${v} = ${v} ÷ 2\n${v} = ${v} + ${b}`;
+      answer = half + b;
+      distractors = [even + b, Math.max(1, half - b), answer + 2];
+    }
   } else if (tier === "zor") {
-    const m = 2 + (rnd() % 3);
-    code = `x = ${2 + (rnd() % 6)}\nx = x × ${m}\nx = x + ${b}`;
-    answer = (2 + (s % 6)) * m + b;
-    const x0 = 2 + (rnd() % 6);
-    code = `x = ${x0}\nx = x × ${m}\nx = x + ${b}`;
-    answer = x0 * m + b;
+    if (variant === 0) {
+      const x0 = 2 + (rnd() % 7);
+      const m = 2 + (rnd() % 3);
+      code = `${v} = ${x0}\n${v} = ${v} × ${m}\n${v} = ${v} + ${b}\n${v} = ${v} - ${c}`;
+      answer = x0 * m + b - c;
+      distractors = [(x0 + b) * m - c, x0 * m + b, answer + 3, Math.max(1, answer - 2)];
+    } else if (variant === 1) {
+      const vA = 3 + (rnd() % 8);
+      const vB = 4 + (rnd() % 8);
+      varName = "toplam";
+      code = `a = ${vA}\nb = ${vB}\na = a + ${c}\ntoplam = a + b`;
+      answer = vA + c + vB;
+      distractors = [vA + vB, vA + vB + c * 2, answer - 2];
+    } else {
+      const x0 = 4 + (rnd() % 6);
+      code = `${v} = ${x0}\n${v} = ${v} + ${v}\n${v} = ${v} + ${b}`;
+      answer = x0 * 2 + b;
+      distractors = [x0 + b, (x0 + b) * 2, answer + 3];
+    }
   } else {
-    const x0 = 3 + (rnd() % 6);
-    const m = 2 + (rnd() % 3);
-    code = `x = ${x0}\nx = x + ${b}\nx = x × ${m}\nx = x - ${c}`;
-    answer = (x0 + b) * m - c;
+    if (variant === 0) {
+      const x0 = 3 + (rnd() % 6);
+      const m = 2 + (rnd() % 3);
+      code = `${v} = ${x0}\n${v} = ${v} + ${b}\n${v} = ${v} × ${m}\n${v} = ${v} - ${c}`;
+      answer = (x0 + b) * m - c;
+      distractors = [x0 + b * m - c, (x0 + b) * m + c, (x0 + b) * m];
+    } else if (variant === 1) {
+      const a0 = 4 + (rnd() % 6);
+      const b0 = 2 + (rnd() % 5);
+      varName = "sonuc";
+      code = `a = ${a0}\nb = a + ${b0}\na = a × 2\nsonuc = a + b`;
+      answer = a0 * 2 + (a0 + b0);
+      distractors = [a0 + a0 + b0, a0 * 2 + b0, (a0 + b0) * 2];
+    } else {
+      const a0 = 5 + (rnd() % 8);
+      const b0 = 10 + (rnd() % 9);
+      varName = "b";
+      code = `a = ${a0}\nb = ${b0}\na = b - a\nb = a × 2 + ${c}`;
+      const a1 = b0 - a0;
+      answer = a1 * 2 + c;
+      distractors = [a0 * 2 + c, b0 - a0 + c, answer + 4];
+    }
   }
+
+  const optCount = tier === "zor" || tier === "ultra" ? 4 : 3;
+  const set = new Set<number>([answer]);
+  for (const d of distractors) {
+    if (set.size >= optCount) break;
+    if (d > 0 && d !== answer) set.add(d);
+  }
+  let guard = 0;
+  while (set.size < optCount && guard < 40) {
+    guard++;
+    const delta = 1 + (rnd() % 5);
+    const cand = rnd() % 2 === 0 ? answer + delta : Math.max(1, answer - delta);
+    if (cand !== answer) set.add(cand);
+  }
+  const options = Array.from(set);
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = rnd() % (i + 1);
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
   return {
     id: 10000 + seed,
     title: `Seviye Arenası • ${tName} #${seed}`,
     code,
-    varName: "x",
-    options: [answer, answer + 2, Math.max(1, answer - 3)],
+    varName,
+    options,
     answer,
   };
 }
@@ -102,7 +189,10 @@ export function VariableBoxGame({ solvedIds = [], onSolve }: VariableBoxGameProp
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
   const p = arena.currentItem;
-  const displayOptions = [0, 1, 2].map((o) => p.options[(p.id + o) % 3]);
+  const displayOptions =
+    arena.mode === "infinite"
+      ? p.options
+      : p.options.map((_, o) => p.options[(p.id + o) % p.options.length]);
 
   useEffect(() => {
     setStatus("idle");

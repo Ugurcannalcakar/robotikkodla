@@ -5,6 +5,7 @@ import { Bug } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface DebugQ {
   id: number;
@@ -43,6 +44,92 @@ const BUGS: DebugQ[] = [
   { id: 25, title: "25. Usta Dedektif", problem: "Robot hem dirençsiz LED yakıyor hem 'bekle' bloğu yok.", options: ["Direnç + Bekle eklenmeli", "Sadece renk değiş", "Sadece sil"], answerIdx: 0, explain: "İyi bir mühendis hem donanımı hem kodu birlikte kontrol eder!" },
 ];
 
+const HARD_DEBUG_BANK: Omit<DebugQ, "id" | "title">[] = [
+  { problem: "Kod: pinMode(9, INPUT); digitalWrite(9, HIGH); → LED yanmıyor!", options: ["INPUT yerine OUTPUT olmalı", "HIGH yerine LOW olmalı", "Pin 9 değiştirilmeli", "delay(100) silinmeli"], answerIdx: 0, explain: "LED'e sinyal göndermek için pinMode(9, OUTPUT) tanımlanmalıdır." },
+  { problem: "Kod: EĞER mesafe > 20 İSE DUR → Robot duvar yokken sürekli duruyor!", options: ["Koşul (<) ters yazılmış", "Sensör pili bitmiş", "Motor kablosu uzun", "LED rengi kırmızı"], answerIdx: 0, explain: "Engele yaklaşınca durması için mesafe < 20 yazılmalıdır." },
+  { problem: "Kod: SÜRESİZ { skor = 0; skor = skor + 1; } → Skor hep 1 kalıyor!", options: ["skor = 0 döngü dışına alınmalı", "skor + 1 yerine skor - 1", "Süresiz bloğu silinmeli", "Ekran parlaklığı artırılmalı"], answerIdx: 0, explain: "Başlangıç değeri döngü içinde kalırsa her turda sıfırlanır." },
+  { problem: "Kod: digitalWrite(13, HIGH); delay(1); digitalWrite(13, LOW); → LED 1 saniye yanmıyor!", options: ["delay(1000) yazılmalı (ms)", "HIGH yerine 5V yazılmalı", "Pin 13 yerine A0 olmalı", "LOW satırı silinmeli"], answerIdx: 0, explain: "delay() milisaniye alır: 1 saniye = 1000 ms." },
+  { problem: "Kod: servo.write(240); → SG90 servo motor zorlanıp titriyor!", options: ["Servo açısı 0–180° olmalı", "Servo sadece 90° döner", "digitalWrite kullanılmalı", "Direnç takılmalı"], answerIdx: 0, explain: "Standart SG90 servo motorlar 0° ile 180° arasında çalışır." },
+  { problem: "Kod: analogWrite(2, 128); → Arduino Uno'da LED parlaklığı ayarlanmıyor!", options: ["Pin 2 PWM (~) desteklemez", "128 değeri çok küçük", "analogRead kullanılmalı", "GND çıkarılmalı"], answerIdx: 0, explain: "Uno'da PWM pinleri 3, 5, 6, 9, 10 ve 11'dir." },
+  { problem: "Potansiyometre A0'da ama kod digitalRead(A0) okuyor → Değer hep 0 veya 1!", options: ["analogRead(A0) kullanılmalı", "A0 yerine D13 takılmalı", "Serial.begin silinmeli", "5V çıkarılmalı"], answerIdx: 0, explain: "0–1023 arası sürekli analog ölçüm için analogRead() gerekir." },
+  { problem: "Harici pille beslenen servo rastgele titriyor (Sinyal D9'da, pil + servoda).", options: ["Arduino ve pil GND birleştirilmeli", "Kablo kısaltılmalı", "LED eklenmeli", "Baud hızı düşürülmeli"], answerIdx: 0, explain: "Ortak toprak (GND) olmadan sinyal referansı oluşmaz." },
+  { problem: "Buton D4'e bağlı ama basılmadığında bile rastgele 0 ve 1 okuyor!", options: ["Pull-up / Pull-down direnci eksik", "Buton rengi yanlış", "Buzzer bağlı değil", "Ekran küçük"], answerIdx: 0, explain: "INPUT_PULLUP veya 10kΩ direnç pini elektriksel gürültüden korur." },
+  { problem: "Kod: TEKRARLA (sayac < 5) { ekranaYaz(sayac); } → Program sonsuz döngüye girdi!", options: ["sayac = sayac + 1 eksik", "5 yerine 10 yazılmalı", "ekranaYaz silinmeli", "sayac = 0 silinmeli"], answerIdx: 0, explain: "Sayaç artmadığı için koşul hep doğru kalır." },
+];
+
+function generateArenaPrimaryDebug(tier: ArenaTier, seed: number): DebugQ {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleOpts = (opts: string[], ansIdx: number) => {
+    const tagged = opts.map((text, idx) => ({ text, isAns: idx === ansIdx }));
+    for (let i = tagged.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+    }
+    return { options: tagged.map((t) => t.text), answerIdx: tagged.findIndex((t) => t.isAns) };
+  };
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  if (tier === "kolay") {
+    const base = BUGS[rnd() % 12];
+    const sh = shuffleOpts(base.options, base.answerIdx);
+    return { ...base, id: 10000 + seed, title: `${tName} • Hata Avı #${seed}`, options: sh.options, answerIdx: sh.answerIdx };
+  }
+
+  if (tier === "orta" && rnd() % 2 === 0) {
+    const pinA = [3, 5, 6, 9, 10, 11][rnd() % 6];
+    const pinB = [2, 4, 7, 8, 12, 13][rnd() % 6];
+    const sh = shuffleOpts(
+      [`Kod Pin ${pinA} yerine Pin ${pinB}'i yakıyor`, "Pil ters takılmış", "Ekran çözünürlüğü düşük", "Döngü sayısı az"],
+      0
+    );
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Pin Eşleştirme #${seed}`,
+      problem: `LED kabloyla Pin ${pinA}'ya bağlı ama kodda digitalWrite(${pinB}, HIGH) yazıyor! Hata nedir?`,
+      options: sh.options,
+      answerIdx: sh.answerIdx,
+      explain: `Devredeki fiziksel pin (${pinA}) ile koddaki pin numarası (${pinB}) eşleşmiyor.`,
+    };
+  }
+
+  if (tier === "ultra" && rnd() % 2 === 0) {
+    const thresh = 15 + (rnd() % 25);
+    const sh = shuffleOpts(
+      [
+        `Eşik operatörü (> yerine <) ve pinMode(INPUT) birlikte hatalı`,
+        "Sadece kablo rengi değiştirilmeli",
+        "Serial.begin(9600) silinmeli",
+        "Bekleme süresi 10 saniye yapılmalı",
+      ],
+      0
+    );
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Çift Hata Analizi #${seed}`,
+      problem: `Buzzer D8'de (pinMode(8, INPUT)) ve koşul: 'mesafe > ${thresh} ise ALARM ÇAL'. Engel ${thresh - 5} cm'de ama alarm çalmıyor!`,
+      options: sh.options,
+      answerIdx: sh.answerIdx,
+      explain: `Hem buzzer pini OUTPUT olmalı hem de engel yakınken çalması için mesafe < ${thresh} yazılmalıdır.`,
+    };
+  }
+
+  const pick = HARD_DEBUG_BANK[rnd() % HARD_DEBUG_BANK.length];
+  const sh = shuffleOpts(pick.options, pick.answerIdx);
+  return {
+    id: 10000 + seed,
+    title: `${tName} • Kod Dedektifi #${seed}`,
+    problem: pick.problem,
+    options: sh.options,
+    answerIdx: sh.answerIdx,
+    explain: pick.explain,
+  };
+}
+
 interface PrimaryDebugGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -55,14 +142,18 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
     allItems: BUGS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaPrimaryDebug(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOrig, setPickedOrig] = useState<number | null>(null);
   const bug = arena.currentItem;
-  const displayOptions = [0, 1, 2].map((offset) => {
-    const origIdx = (bug.id + offset) % 3;
-    return { text: bug.options[origIdx], origIdx };
-  });
+  const displayOptions =
+    arena.mode === "infinite"
+      ? bug.options.map((text, origIdx) => ({ text, origIdx }))
+      : bug.options.map((_, offset) => {
+          const origIdx = (bug.id + offset) % bug.options.length;
+          return { text: bug.options[origIdx], origIdx };
+        });
 
   useEffect(() => {
     setStatus("idle");
@@ -111,7 +202,7 @@ export function PrimaryDebugGame({ solvedIds = [], onSolve }: PrimaryDebugGamePr
 
       <p className="text-center text-sm font-bold text-slate-700">Sence hata (bug) nerede?</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+      <div className={`grid grid-cols-1 ${displayOptions.length >= 4 ? "sm:grid-cols-2 max-w-2xl" : "sm:grid-cols-3 max-w-2xl"} gap-3 mx-auto`}>
         {displayOptions.map((opt) => {
           const isPicked = pickedOrig === opt.origIdx;
           const isRight = isPicked && status === "right";

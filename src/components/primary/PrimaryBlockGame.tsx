@@ -124,15 +124,16 @@ function hasBlockPath(
 }
 
 function generateInfiniteBlockLevel(tier: InfiniteTier, seed: number): BlockLevel {
-  const rng = seededRand(seed * 97 + tier.charCodeAt(0) * 53);
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  const rng = seededRand(((seed * 1664525) ^ (tierSalt * 2654435761)) >>> 0);
   const cfg =
     tier === "kolay"
       ? { walls: 2, gems: 1, minDist: 3, maxBlocks: 8, allowLoops: true, label: "Kolay" }
       : tier === "orta"
-      ? { walls: 4, gems: 1, minDist: 4, maxBlocks: 8, allowLoops: true, label: "Orta" }
+      ? { walls: 4, gems: 1, minDist: 4, maxBlocks: 9, allowLoops: true, label: "Orta" }
       : tier === "zor"
-      ? { walls: 6, gems: 2, minDist: 5, maxBlocks: 9, allowLoops: true, label: "Zor" }
-      : { walls: 8, gems: 2, minDist: 6, maxBlocks: 9, allowLoops: true, label: "Ultra Zor" };
+      ? { walls: 6, gems: 2, minDist: 5, maxBlocks: 11, allowLoops: true, label: "Zor" }
+      : { walls: 8, gems: 3, minDist: 6, maxBlocks: 12, allowLoops: true, label: "Ultra Zor" };
 
   for (let attempt = 0; attempt < 80; attempt++) {
     const start = {
@@ -216,6 +217,19 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   const maxUnlockedIdx = firstUnsolvedIdx === -1 ? basicLevels.length - 1 : firstUnsolvedIdx;
 
   const [idx, setIdx] = useState(0);
+  const [syncedInitial, setSyncedInitial] = useState(false);
+
+  useEffect(() => {
+    if (!syncedInitial && solvedIds.length > 0) {
+      setSyncedInitial(true);
+      setIdx(maxUnlockedIdx);
+      const frontier = basicLevels[maxUnlockedIdx] ?? basicLevels[0];
+      if (mode === "basic") {
+        setPos({ x: frontier.start.x, y: frontier.start.y, h: frontier.start.h });
+      }
+    }
+  }, [solvedIds.length, maxUnlockedIdx, syncedInitial, basicLevels, mode]);
+
   const level = useMemo(
     () => (mode === "basic" ? basicLevels[idx] : generateInfiniteBlockLevel(tier, infSeed)),
     [mode, basicLevels, idx, tier, infSeed]
@@ -233,6 +247,8 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
   const [starMap, setStarMap] = useState<Record<number, number>>({});
 
   useEffect(() => {
+    const initialSeed = 1 + Math.floor(Math.random() * 899);
+    setInfSeed(initialSeed);
     const syncAuth = () => {
       const hasStudent = Boolean(getActiveStudent());
       setLoggedIn(hasStudent);
@@ -240,7 +256,7 @@ export function PrimaryBlockGame({ solvedIds = [], onSolve }: PrimaryBlockGamePr
       const wantsArena = params.get("arena") === "1";
       if (hasStudent && (wantsArena || isArenaPermanentlyUnlocked(GAME_KEY))) {
         setMode("infinite");
-        const generated = generateInfiniteBlockLevel("kolay", 1);
+        const generated = generateInfiniteBlockLevel("kolay", initialSeed);
         setPos({ x: generated.start.x, y: generated.start.y, h: generated.start.h });
       }
     };

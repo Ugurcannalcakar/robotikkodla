@@ -6,26 +6,64 @@ import { speakTr } from "@/lib/preschoolAudio";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
-import { pickTierBandItem, useGameArena } from "@/lib/useGameArena";
+import { useGameArena } from "@/lib/useGameArena";
 import type { ArenaTier } from "@/lib/arenaStore";
 
-function generateArenaOdd(tier: ArenaTier, seed: number) {
-  const base = pickTierBandItem(tier, seed, LEVELS);
-  const oddItem = base.items[base.answerIdx];
-  const normalItems = base.items.filter((_, i) => i !== base.answerIdx);
+const ODD_CATEGORIES: { name: string; hint: string; items: string[]; close?: string[] }[] = [
+  { name: "Meyveler", hint: "Biri meyve değil!", items: ["🍎", "🍌", "🍓", "🍇", "🍉", "🍊", "🍐"], close: ["🥕", "🥦", "🌽", "🍅"] },
+  { name: "Hayvanlar", hint: "Biri hayvan değil!", items: ["🐱", "🐶", "🐰", "🦁", "🐸", "🐼", "🦊"], close: ["🤖", "🧸", "🌻", "🌳"] },
+  { name: "Araçlar", hint: "Biri ulaşım aracı değil!", items: ["🚗", "🚌", "🚂", "✈️", "🚢", "🚲", "🚁"], close: ["🚀", "🛸", "🛴", "🏠"] },
+  { name: "Deniz Canlıları", hint: "Biri denizde yaşamaz!", items: ["🐠", "🐙", "🐳", "🦀", "🐬", "🦈", "🐢"], close: ["🦅", "🦁", "🐶", "🦋"] },
+  { name: "Gökyüzü & Uzay", hint: "Biri gökyüzü/uzaya ait değil!", items: ["⭐", "🌙", "☀️", "🪐", "☄️", "🚀", "🌈"], close: ["💡", "🔦", "🎈", "⚽"] },
+  { name: "Robotik & Teknoloji", hint: "Biri teknoloji/robotik parçası değil!", items: ["🤖", "🔋", "🔌", "💻", "⚙️", "💡", "📷"], close: ["🔨", "🔑", "🧲", "📚"] },
+  { name: "Müzik Aletleri", hint: "Biri müzik aleti değil!", items: ["🥁", "🎸", "🎹", "🎺", "🎻", "🎷"], close: ["🎤", "🔊", "⚽", "🎨"] },
+  { name: "Sebzeler", hint: "Biri sebze değil!", items: ["🥕", "🥦", "🌽", "🍅", "🥒", "🧅"], close: ["🍎", "🍓", "🍰", "🍩"] },
+  { name: "Okul Eşyaları", hint: "Biri okul eşyası değil!", items: ["📚", "✏️", "🎒", "📏", "✂️", "🖍️"], close: ["💻", "🪑", "⚽", "🍎"] },
+  { name: "Spor Topları", hint: "Biri spor topu değil!", items: ["⚽", "🏀", "🎾", "🏈", "🏐", "⚾"], close: ["🎈", "🔴", "🍊", "🌍"] },
+  { name: "Tatlılar", hint: "Biri tatlı değil!", items: ["🍰", "🍩", "🍪", "🍦", "🍬", "🧁"], close: ["🍎", "🥕", "🍕", "🍞"] },
+  { name: "Kış Eşyaları", hint: "Biri kışa ait değil!", items: ["⛄", "❄️", "🧤", "🧣", "🎿", "🧥"], close: ["🏖️", "🕶️", "🍉", "☀️"] },
+];
+
+function generateArenaOdd(tier: ArenaTier, seed: number): OddLevel {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleLocal = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
   const totalCount = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 5 : 6;
-  const items: string[] = [];
-  for (let i = 0; i < totalCount - 1; i++) {
-    items.push(normalItems[i % normalItems.length]);
+  const catIdx = rnd() % ODD_CATEGORIES.length;
+  const cat = ODD_CATEGORIES[catIdx];
+  const normalItems = shuffleLocal(cat.items).slice(0, totalCount - 1);
+
+  let oddItem: string;
+  if ((tier === "zor" || tier === "ultra") && cat.close && cat.close.length > 0) {
+    const validClose = cat.close.filter((c) => !cat.items.includes(c));
+    oddItem = validClose[rnd() % validClose.length] ?? "🧱";
+  } else {
+    const otherCats = ODD_CATEGORIES.filter((_, i) => i !== catIdx);
+    const otherCat = otherCats[rnd() % otherCats.length];
+    const validOthers = otherCat.items.filter((x) => !cat.items.includes(x));
+    oddItem = validOthers[rnd() % validOthers.length] ?? "🧱";
   }
-  items.push(oddItem);
+
+  const items = [...normalItems, oddItem];
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
   return {
-    ...base,
     id: 10000 + seed,
-    title: `${tName} • ${totalCount} Kart`,
+    title: `${tName} • ${cat.name} (${totalCount} Kart)`,
     items,
     answerIdx: items.length - 1,
+    hint: cat.hint,
   };
 }
 

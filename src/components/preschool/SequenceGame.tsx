@@ -7,6 +7,7 @@ import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GameToken } from "@/components/GameIcons";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface SequenceStep {
   id: string;
@@ -45,7 +46,7 @@ const PUZZLES: SequencePuzzle[] = [
   makePuzzle(14, "Uzaya Yolculuk", [["👨‍🚀", "Kıyafet giy"], ["🚀", "Rokete bin"], ["🔥", "Fırlat"], ["🌕", "Ay'a in"]]),
   makePuzzle(15, "Pazar Alışverişi", [["📝", "Liste yap"], ["🛍️", "Markete git"], ["🍎", "Meyve seç"], ["🏠", "Eve dön"]]),
   makePuzzle(16, "Denize Gitme", [["🕶️", "Gözlük al"], ["🧴", "Krem sür"], ["🏖️", "Plaja git"], ["🏊", "Yüz"]]),
-  makePuzzle(17, "Keçi Büyüyor", [["🥚", "Yumurta"], ["🐛", "Tırtıl"], ["🌿", "Koza"], ["🦋", "Kelebek"]]),
+  makePuzzle(17, "Kelebek Büyüyor", [["🥚", "Yumurta"], ["🐛", "Tırtıl"], ["🌿", "Koza"], ["🦋", "Kelebek"]]),
   makePuzzle(18, "Güneş Doğuyor", [["🌌", "Karanlık gece"], ["🌅", "Şafak söker"], ["☀️", "Gündüz olur"], ["🌇", "Akşam batar"]]),
   makePuzzle(19, "Müzik Konseri", [["🎸", "Gitarı al"], ["🎵", "Akort et"], ["🎤", "Şarkı söyle"], ["👏", "Alkışla"]]),
   makePuzzle(20, "Kedi Besleme", [["🥣", "Kabı al"], ["🥫", "Mama koy"], ["💧", "Su ekle"], ["🐱", "Kedi yesin"]]),
@@ -56,11 +57,62 @@ const PUZZLES: SequencePuzzle[] = [
   makePuzzle(25, "Robot İnşaatı", [["🔩", "Gövdeyi kur"], ["⚙️", "Tekerlek tak"], ["🔋", "Pili tak"], ["🤖", "Çalıştır"]]),
 ];
 
-function shuffle<T>(arr: T[], seed: number): T[] {
+const ARENA_SEQUENCES: Record<ArenaTier, { title: string; steps: [string, string][] }[]> = {
+  kolay: [
+    { title: "Elma Yeme", steps: [["🍎", "Elmayı al"], ["💧", "Yıka"], ["😋", "Afiyetle ye"]] },
+    { title: "Kitap Okuma", steps: [["📚", "Kitabı seç"], ["📖", "Kapağı aç"], ["👀", "Oku"]] },
+    { title: "Işığı Açma", steps: [["🌙", "Oda karardı"], ["🔘", "Düğmeye bas"], ["💡", "Işık yandı"]] },
+    { title: "Top Oynama", steps: [["⚽", "Topu al"], ["🏃", "Bahçeye çık"], ["🥅", "Gol at"]] },
+    { title: "Ayakkabı Giyme", steps: [["🧦", "Çorabı giy"], ["👟", "Ayakkabıyı giy"], ["🚶", "Dışarı çık"]] },
+    { title: "Çiçek Sulama", steps: [["🪴", "Saksıya bak"], ["🚿", "Su dök"], ["🌸", "Çiçek açsın"]] },
+  ],
+  orta: [
+    { title: "Diş Fırçalama", steps: [["🖌️", "Fırçayı al"], ["✨", "Macun sür"], ["😁", "Fırçala"], ["💧", "Çalkala"]] },
+    { title: "Sandviç Yapma", steps: [["🍞", "Ekmeği koy"], ["🧀", "Peynir ekle"], ["🍅", "Domates koy"], ["🥪", "Afiyetle ye"]] },
+    { title: "Robot Şarjı", steps: [["❗", "Pil bitti"], ["🔌", "Şarja tak"], ["🔋", "Tam doldu"], ["🤖", "Oyna"]] },
+    { title: "Kelebek Döngüsü", steps: [["🥚", "Yumurta"], ["🐛", "Tırtıl"], ["🌿", "Koza"], ["🦋", "Kelebek"]] },
+    { title: "El Yıkama", steps: [["🚰", "Musluğu aç"], ["🧼", "Sabunla"], ["💧", "Durula"], ["🧻", "Kurula"]] },
+    { title: "Resim Çizme", steps: [["📄", "Kağıdı koy"], ["🖍️", "Boya al"], ["🎨", "Resmi çiz"], ["🖼️", "Sergile"]] },
+  ],
+  zor: [
+    { title: "Robot Yapımı", steps: [["📐", "Plan çiz"], ["🔩", "Gövdeyi kur"], ["⚙️", "Tekerlek tak"], ["🔋", "Pili tak"], ["🤖", "Çalıştır"]] },
+    { title: "Sabah Rutini", steps: [["⏰", "Uyan"], ["😁", "Yüzünü yıka"], ["🍳", "Kahvaltı yap"], ["🎒", "Çantanı al"], ["🚌", "Okula git"]] },
+    { title: "Tohumdan Meyve", steps: [["🪴", "Toprak koy"], ["🌰", "Tohum ek"], ["🚿", "Sula"], ["🌱", "Filizlensin"], ["🍎", "Meyve ver"]] },
+    { title: "Uzay Görevi", steps: [["👨‍🚀", "Kıyafet giy"], ["🚀", "Rokete bin"], ["🔥", "Fırlat"], ["🌌", "Uzayda uç"], ["🌕", "Ay'a in"]] },
+    { title: "Pasta Pişirme", steps: [["🥚", "Malzeme al"], ["🥣", "Karıştır"], ["🔥", "Fırında pişir"], ["🍓", "Süsle"], ["🎂", "Dilimle"]] },
+  ],
+  ultra: [
+    { title: "Kodlama Projesi", steps: [["💡", "Fikir bul"], ["📝", "Plan yap"], ["💻", "Kodu yaz"], ["▶️", "Çalıştır"], ["🔧", "Hatayı düzelt"], ["🏆", "Paylaş"]] },
+    { title: "Tam Robot Görevi", steps: [["🔋", "Pili kontrol et"], ["🔌", "Sensörü tak"], ["💻", "Komut yaz"], ["🤖", "Piste koy"], ["⭐", "Yıldızı topla"], ["🏁", "Hedefe ulaş"]] },
+    { title: "Doğum Günü Partisi", steps: [["📝", "Davet et"], ["🎈", "Odayı süsle"], ["🎂", "Pastayı getir"], ["🕯️", "Mumları yak"], ["💨", "Üfle"], ["🎁", "Hediyeyi aç"]] },
+    { title: "Piknik Macerası", steps: [["☀️", "Havaya bak"], ["🧺", "Sepeti hazırla"], ["🚗", "Yola çık"], ["🌳", "Örtüyü ser"], ["🥪", "Yemek ye"], ["🧹", "Çöpleri topla"]] },
+  ],
+};
+
+function generateArenaSequence(tier: ArenaTier, seed: number): SequencePuzzle {
+  const pool = ARENA_SEQUENCES[tier];
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  const idx = Math.abs((seed * 7 + tierSalt) >>> 0) % pool.length;
+  const picked = pool[idx];
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+  return {
+    id: 10000 + seed,
+    title: `${tName} • ${picked.title} (${picked.steps.length} Adım)`,
+    correct: picked.steps.map(([emoji, label], i) => ({ id: `a-${seed}-${i}`, emoji, label })),
+  };
+}
+
+function shuffle<T extends { id: string }>(arr: T[], seed: number): T[] {
   const c = [...arr];
+  let s = ((seed * 1664525 + 1013904223) ^ 0x5bd1e995) >>> 0;
   for (let i = c.length - 1; i > 0; i--) {
-    const j = (seed * 7 + i * 3) % (i + 1);
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i + 1);
     [c[i], c[j]] = [c[j], c[i]];
+  }
+  // Ensure cards are never already in exact solved order
+  if (c.length > 1 && c.every((item, i) => item.id === arr[i].id)) {
+    [c[0], c[c.length - 1]] = [c[c.length - 1], c[0]];
   }
   return c;
 }
@@ -77,6 +129,7 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
     allItems: PUZZLES,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaSequence(tier, seed),
   });
   const puzzle = arena.currentItem;
   const [picked, setPicked] = useState<string[]>([]);
@@ -144,7 +197,7 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-2xl bg-sky-50 border border-sky-200 p-4">
+      <div className={`grid grid-cols-2 ${puzzle.correct.length <= 3 ? "sm:grid-cols-3" : puzzle.correct.length === 4 ? "sm:grid-cols-4" : puzzle.correct.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-3 lg:grid-cols-6"} gap-3 rounded-2xl bg-sky-50 border border-sky-200 p-4`}>
         {puzzle.correct.map((slot, i) => {
           const filled = picked[i] ? puzzle.correct.find((s) => s.id === picked[i]) : null;
           return (
@@ -210,7 +263,7 @@ export function SequenceGame({ solvedIds = [], onSolve }: SequenceGameProps) {
           <FeedbackBanner status="wrong" message="Tekrar dene! Önce hangisini yapmalıyız?" />
         ) : (
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Doğru sırayla 4 kartın üzerine tıkla.</span>
+            <span className="text-xs font-semibold text-slate-500">Doğru sırayla {puzzle.correct.length} kartın üzerine tıkla.</span>
             <button
               onClick={() => {
                 setPicked([]);

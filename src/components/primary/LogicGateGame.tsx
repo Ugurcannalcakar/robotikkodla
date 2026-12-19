@@ -5,11 +5,12 @@ import { Zap } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface LogicPuzzle {
   id: number;
   title: string;
-  gate: "VE (AND)" | "VEYA (OR)" | "DEĞİL (NOT)";
+  gate: string;
   expr: string;
   answer: 0 | 1;
 }
@@ -42,6 +43,90 @@ const PUZZLES: LogicPuzzle[] = [
   { id: 25, title: "25. Şampiyon Kapı", gate: "VE (AND)", expr: "(1 VEYA 0) VE DEĞİL(1) = ?", answer: 0 },
 ];
 
+function evalBinaryOp(op: "VE" | "VEYA" | "XOR", a: number, b: number): 0 | 1 {
+  if (op === "VE") return (a & b) as 0 | 1;
+  if (op === "VEYA") return (a | b) as 0 | 1;
+  return (a ^ b) as 0 | 1;
+}
+
+function generateArenaLogic(tier: ArenaTier, seed: number): LogicPuzzle {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const a = (rnd() % 2) as 0 | 1;
+  const b = (rnd() % 2) as 0 | 1;
+  const c = (rnd() % 2) as 0 | 1;
+  const d = (rnd() % 2) as 0 | 1;
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  if (tier === "kolay") {
+    const mode = rnd() % 3;
+    if (mode === 0) return { id: 10000 + seed, title: `${tName} • VE Kapısı #${seed}`, gate: "VE (AND)", expr: `${a} VE ${b} = ?`, answer: evalBinaryOp("VE", a, b) };
+    if (mode === 1) return { id: 10000 + seed, title: `${tName} • VEYA Kapısı #${seed}`, gate: "VEYA (OR)", expr: `${a} VEYA ${b} = ?`, answer: evalBinaryOp("VEYA", a, b) };
+    return { id: 10000 + seed, title: `${tName} • DEĞİL Kapısı #${seed}`, gate: "DEĞİL (NOT)", expr: `DEĞİL(${a}) = ?`, answer: (a === 1 ? 0 : 1) as 0 | 1 };
+  }
+
+  if (tier === "orta") {
+    const mode = rnd() % 4;
+    if (mode === 0) {
+      const op = rnd() % 2 === 0 ? "VE" : "VEYA";
+      const inner = evalBinaryOp(op, a, b);
+      return { id: 10000 + seed, title: `${tName} • Tersleme #${seed}`, gate: `DEĞİL + ${op}`, expr: `DEĞİL(${a} ${op} ${b}) = ?`, answer: (inner === 1 ? 0 : 1) as 0 | 1 };
+    }
+    if (mode === 1) {
+      const op = rnd() % 2 === 0 ? "VE" : "VEYA";
+      const ans = evalBinaryOp(op, evalBinaryOp(op, a, b), c);
+      return { id: 10000 + seed, title: `${tName} • Üçlü ${op} #${seed}`, gate: `Üçlü ${op}`, expr: `${a} ${op} ${b} ${op} ${c} = ?`, answer: ans };
+    }
+    if (mode === 2) {
+      return { id: 10000 + seed, title: `${tName} • XOR Kapısı #${seed}`, gate: "XOR (Farklıysa 1)", expr: `${a} XOR ${b} = ?`, answer: evalBinaryOp("XOR", a, b) };
+    }
+    const op = rnd() % 2 === 0 ? "VE" : "VEYA";
+    const ans = evalBinaryOp(op, a === 1 ? 0 : 1, b);
+    return { id: 10000 + seed, title: `${tName} • DEĞİL + ${op} #${seed}`, gate: `DEĞİL & ${op}`, expr: `DEĞİL(${a}) ${op} ${b} = ?`, answer: ans };
+  }
+
+  if (tier === "zor") {
+    const ops: ("VE" | "VEYA" | "XOR")[] = ["VE", "VEYA", "XOR"];
+    const g1 = ops[rnd() % 3];
+    const g2 = ops[rnd() % 2];
+    const negateC = rnd() % 2 === 0;
+    const inner = evalBinaryOp(g1, a, b);
+    const rhs = negateC ? ((c === 1 ? 0 : 1) as 0 | 1) : c;
+    const ans = evalBinaryOp(g2, inner, rhs);
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Parantezli Devre #${seed}`,
+      gate: `Bileşik (${g1} / ${g2})`,
+      expr: negateC ? `(${a} ${g1} ${b}) ${g2} DEĞİL(${c}) = ?` : `(${a} ${g1} ${b}) ${g2} ${c} = ?`,
+      answer: ans,
+    };
+  }
+
+  // Ultra: 4-input nested logic circuits
+  const ops: ("VE" | "VEYA" | "XOR")[] = ["VE", "VEYA", "XOR"];
+  const g1 = ops[rnd() % 3];
+  const g2 = ops[rnd() % 3];
+  const gTop = ops[rnd() % 2];
+  const invertAll = rnd() % 2 === 0;
+  const left = evalBinaryOp(g1, a, b);
+  const right = evalBinaryOp(g2, c, d);
+  const combined = evalBinaryOp(gTop, left, right);
+  const ans = (invertAll ? (combined === 1 ? 0 : 1) : combined) as 0 | 1;
+  return {
+    id: 10000 + seed,
+    title: `${tName} • 4 Girişli Devre #${seed}`,
+    gate: "4 Girişli Mantık Devresi",
+    expr: invertAll
+      ? `DEĞİL((${a} ${g1} ${b}) ${gTop} (${c} ${g2} ${d})) = ?`
+      : `(${a} ${g1} ${b}) ${gTop} (${c} ${g2} ${d}) = ?`,
+    answer: ans,
+  };
+}
+
 interface LogicGateGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -54,6 +139,7 @@ export function LogicGateGame({ solvedIds = [], onSolve }: LogicGateGameProps) {
     allItems: PUZZLES,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaLogic(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedBit, setPickedBit] = useState<0 | 1 | null>(null);

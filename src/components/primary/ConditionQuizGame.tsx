@@ -5,6 +5,7 @@ import { GitBranch } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface CondScenario {
   id: number;
@@ -40,8 +41,112 @@ const SCENARIOS: CondScenario[] = [
   { id: 22, title: "22. Ses Ölçer", rule: "EĞER ses > 80 dB ise 'SESSİZ OL', DEĞİLSE 'İYİ'.", situation: "Sınıfta ses 90 dB.", options: ["SESSİZ OL", "İYİ", "Alkışla"], answerIdx: 0 },
   { id: 23, title: "23. Kuru Çamaşır", rule: "EĞER yağmur varsa İÇERİ AL, DEĞİLSE DIŞARIDA BIRAK.", situation: "Hava güneşli.", options: ["İçeri al", "Dışarıda bırak", "Yıka"], answerIdx: 1 },
   { id: 24, title: "24. Çalar Saat", rule: "EĞER saat == 07:00 ise ÇAL, DEĞİLSE BEKLE.", situation: "Saat şu an 07:00.", options: ["Çal", "Bekle", "Kapan"], answerIdx: 0 },
-  { id: 25, title: "25. Robot Şampiyonu", rule: "EĞER tüm görevler bittiyse MADALYA VER, DEĞİLSE DEVAM ET.", situation: "Tüm 25 görev tamamlandı!", options: ["Madalya ver", "Devam et", "Sil"], answerIdx: 0 },
+  { id: 25, title: "25. Robot Şampiyonu", rule: "EĞER tüm görevler bittiyse MADALYA VER, DEĞİLSE DEVAM ET.", situation: "Tüm temel görevler tamamlandı!", options: ["Madalya ver", "Devam et", "Sil"], answerIdx: 0 },
 ];
+
+const COND_DOMAINS = [
+  { sensor: "mesafe", unit: "cm", op: "<" as const, min: 10, max: 35, yes: "Acil fren yap", no: "İleri git", mid: "Yavaşla", extra: "Geri dön" },
+  { sensor: "sıcaklık", unit: "°C", op: ">=" as const, min: 22, max: 34, yes: "Fanı aç", no: "Fanı kapat", mid: "Hafif serinlet", extra: "Isıtıcı aç" },
+  { sensor: "ışık", unit: "lux", op: "<=" as const, min: 150, max: 450, yes: "LED'i yak", no: "LED'i söndür", mid: "Kısık ışık yak", extra: "Buzzer çal" },
+  { sensor: "pil", unit: "%", op: "<=" as const, min: 15, max: 35, yes: "Şarj üssüne dön", no: "Göreve devam et", mid: "Tasarruf moduna geç", extra: "Hızlan" },
+  { sensor: "toprak nemi", unit: "%", op: "<" as const, min: 25, max: 50, yes: "Sulamayı başlat", no: "Pompayı kapalı tut", mid: "Az su ver", extra: "Tenteyi aç" },
+  { sensor: "ses", unit: "dB", op: ">" as const, min: 55, max: 85, yes: "Sessizlik uyarısı yak", no: "Normal devam et", mid: "Sarı ışık yak", extra: "Müzik aç" },
+  { sensor: "puan", unit: "puan", op: ">=" as const, min: 40, max: 80, yes: "Altın kupa ver", no: "Tekrar dene", mid: "Gümüş rozet ver", extra: "Skoru sıfırla" },
+  { sensor: "ağırlık", unit: "kg", op: ">" as const, min: 200, max: 500, yes: "Aşırı yük alarmı çal", no: "Asansörü çalıştır", mid: "Uyarı ışığı yak", extra: "Kapıyı kilitle" },
+];
+
+function generateArenaCondition(tier: ArenaTier, seed: number): CondScenario {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleLocal = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
+  const d = COND_DOMAINS[rnd() % COND_DOMAINS.length];
+  const thresh = d.min + (rnd() % (d.max - d.min + 1));
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  if (tier === "kolay") {
+    const delta = 4 + (rnd() % 12);
+    const val = rnd() % 2 === 0 ? Math.max(1, thresh - delta) : thresh + delta;
+    const hit = d.op === "<" ? val < thresh : d.op === "<=" ? val <= thresh : d.op === ">" ? val > thresh : val >= thresh;
+    const correct = hit ? d.yes : d.no;
+    const opts = shuffleLocal([d.yes, d.no, d.extra]);
+    return {
+      id: 10000 + seed,
+      title: `${tName} • ${d.sensor.toUpperCase()} #${seed}`,
+      rule: `EĞER ${d.sensor} ${d.op} ${thresh} ${d.unit} İSE "${d.yes}", DEĞİLSE "${d.no}".`,
+      situation: `Sensör ${val} ${d.unit} ölçtü.`,
+      options: opts,
+      answerIdx: opts.indexOf(correct),
+    };
+  }
+
+  if (tier === "orta") {
+    // Include boundary/equal edge cases
+    const pickEdge = rnd() % 3;
+    const val = pickEdge === 0 ? thresh : pickEdge === 1 ? Math.max(1, thresh - (1 + (rnd() % 6))) : thresh + (1 + (rnd() % 6));
+    const ops = ["<", "<=", ">", ">="] as const;
+    const op = ops[rnd() % ops.length];
+    const hit = op === "<" ? val < thresh : op === "<=" ? val <= thresh : op === ">" ? val > thresh : val >= thresh;
+    const correct = hit ? d.yes : d.no;
+    const opts = shuffleLocal([d.yes, d.no, d.mid, d.extra]);
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Sınır Testi #${seed}`,
+      rule: `EĞER ${d.sensor} ${op} ${thresh} ${d.unit} İSE "${d.yes}", DEĞİLSE "${d.no}".`,
+      situation: `Sensör tam ${val} ${d.unit} ölçtü.`,
+      options: opts,
+      answerIdx: opts.indexOf(correct),
+    };
+  }
+
+  if (tier === "zor") {
+    // Compound VE / VEYA with switch state
+    const delta = rnd() % 3 === 0 ? 0 : (1 + (rnd() % 10)) * (rnd() % 2 === 0 ? -1 : 1);
+    const val = Math.max(1, thresh + delta);
+    const switchOn = rnd() % 2 === 0;
+    const useAnd = rnd() % 2 === 0;
+    const c1 = d.op === "<" ? val < thresh : d.op === "<=" ? val <= thresh : d.op === ">" ? val > thresh : val >= thresh;
+    const hit = useAnd ? c1 && switchOn : c1 || switchOn;
+    const opWord = useAnd ? "VE" : "VEYA";
+    const correct = hit ? d.yes : d.no;
+    const opts = shuffleLocal([d.yes, d.no, d.mid, d.extra]);
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Bileşik Koşul (${opWord}) #${seed}`,
+      rule: `EĞER (${d.sensor} ${d.op} ${thresh} ${d.unit} ${opWord} sistem_anahtarı == AÇIK) İSE "${d.yes}", DEĞİLSE "${d.no}".`,
+      situation: `${d.sensor} = ${val} ${d.unit} ve sistem_anahtarı = ${switchOn ? "AÇIK" : "KAPALI"}.`,
+      options: opts,
+      answerIdx: opts.indexOf(correct),
+    };
+  }
+
+  // Ultra: 3-branch chained EĞER / DEĞİLSE EĞER / DEĞİLSE
+  const lowT = Math.max(5, thresh - 8);
+  const highT = thresh + 8;
+  const bandPick = rnd() % 3;
+  const val = bandPick === 0 ? Math.max(1, lowT - (2 + (rnd() % 5))) : bandPick === 1 ? lowT + 2 + (rnd() % Math.max(2, highT - lowT - 2)) : highT + (2 + (rnd() % 6));
+  const correct = val < lowT ? d.yes : val <= highT ? d.mid : d.no;
+  const opts = shuffleLocal([d.yes, d.mid, d.no, d.extra]);
+  return {
+    id: 10000 + seed,
+    title: `${tName} • 3 Dallı Karar #${seed}`,
+    rule: `EĞER ${d.sensor} < ${lowT} İSE "${d.yes}", DEĞİLSE EĞER ${d.sensor} <= ${highT} İSE "${d.mid}", DEĞİLSE "${d.no}".`,
+    situation: `Sensör ölçümü: ${val} ${d.unit}.`,
+    options: opts,
+    answerIdx: opts.indexOf(correct),
+  };
+}
 
 interface ConditionQuizGameProps {
   solvedIds?: number[];
@@ -55,6 +160,7 @@ export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGame
     allItems: SCENARIOS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaCondition(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
@@ -112,7 +218,7 @@ export function ConditionQuizGame({ solvedIds = [], onSolve }: ConditionQuizGame
 
       <p className="text-center text-sm font-bold text-slate-700">Bu durumda robot ne yapmalı?</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+      <div className={`grid grid-cols-1 ${sc.options.length >= 4 ? "sm:grid-cols-2 max-w-2xl" : "sm:grid-cols-3 max-w-2xl"} gap-3 mx-auto`}>
         {sc.options.map((opt, i) => {
           const isPicked = pickedIdx === i;
           const isRight = isPicked && status === "right";

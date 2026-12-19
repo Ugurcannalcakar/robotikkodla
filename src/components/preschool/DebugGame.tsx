@@ -6,12 +6,14 @@ import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { GoalFlagSprite, RobotSprite, WallSprite } from "@/components/GameSprites";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 type Dir = "UP" | "DOWN" | "LEFT" | "RIGHT";
 
 interface DebugLevel {
   id: number;
   title: string;
+  gridSize?: number;
   start: { x: number; y: number };
   target: { x: number; y: number };
   obstacles: { x: number; y: number }[];
@@ -69,29 +71,101 @@ const BASE_DEBUG_LEVELS: DebugLevel[] = [
   },
 ];
 
-const DEBUG_TITLES = [
-  "7. Kayıp Yıldız", "8. Duvarı Aş", "9. Hızlı Dönüş", "10. Orman Patikası",
-  "11. Gizli Tünel", "12. Çıkmaz Sokak", "13. Kıvrımlı Yol", "14. Uzay Rotası",
-  "15. Köprüden Geç", "16. Ters Rüzgar", "17. İkili Engel", "18. Şehir Turu",
-  "19. Geri Dönme", "20. Yüksek Tepe", "21. Dar Geçit", "22. Gece Devriyesi",
-  "23. Kristal Avı", "24. Süper Tamir", "25. Büyük Final",
+const EXTRA_DEBUG_LEVELS: DebugLevel[] = [
+  { id: 7, title: "7. Kayıp Yıldız", start: { x: 0, y: 2 }, target: { x: 2, y: 0 }, obstacles: [{ x: 1, y: 2 }], buggy: ["UP", "RIGHT", "DOWN", "RIGHT"] },
+  { id: 8, title: "8. Duvarı Aş", start: { x: 0, y: 0 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 0 }], buggy: ["RIGHT", "DOWN", "LEFT", "RIGHT"] },
+  { id: 9, title: "9. Hızlı Dönüş", start: { x: 1, y: 3 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 3 }], buggy: ["UP", "RIGHT", "UP", "DOWN"] },
+  { id: 10, title: "10. Orman Patikası", start: { x: 0, y: 1 }, target: { x: 2, y: 3 }, obstacles: [{ x: 0, y: 3 }], buggy: ["RIGHT", "DOWN", "UP", "RIGHT"] },
+  { id: 11, title: "11. Gizli Tünel", start: { x: 3, y: 0 }, target: { x: 1, y: 2 }, obstacles: [{ x: 3, y: 2 }], buggy: ["LEFT", "DOWN", "DOWN", "RIGHT"] },
+  { id: 12, title: "12. Çıkmaz Sokak", start: { x: 0, y: 3 }, target: { x: 3, y: 2 }, obstacles: [{ x: 1, y: 3 }, { x: 2, y: 1 }], buggy: ["UP", "RIGHT", "UP", "RIGHT"] },
+  { id: 13, title: "13. Kıvrımlı Yol", start: { x: 3, y: 3 }, target: { x: 0, y: 1 }, obstacles: [{ x: 2, y: 3 }, { x: 1, y: 2 }], buggy: ["UP", "UP", "LEFT", "RIGHT", "LEFT"] },
+  { id: 14, title: "14. Uzay Rotası", start: { x: 0, y: 0 }, target: { x: 3, y: 3 }, obstacles: [{ x: 1, y: 0 }, { x: 2, y: 2 }], buggy: ["DOWN", "DOWN", "RIGHT", "DOWN", "LEFT", "RIGHT"] },
+  { id: 15, title: "15. Köprüden Geç", start: { x: 0, y: 3 }, target: { x: 3, y: 0 }, obstacles: [{ x: 1, y: 3 }, { x: 1, y: 2 }, { x: 2, y: 1 }], buggy: ["UP", "UP", "RIGHT", "DOWN", "RIGHT", "RIGHT"] },
 ];
 
-const EXTRA_DEBUG_LEVELS: DebugLevel[] = DEBUG_TITLES.map((title, i) => {
-  const id = 7 + i;
-  const templates: Omit<DebugLevel, "id" | "title">[] = [
-    { start: { x: 0, y: 2 }, target: { x: 2, y: 0 }, obstacles: [{ x: 1, y: 2 }], buggy: ["UP", "RIGHT", "DOWN", "RIGHT"] },
-    { start: { x: 0, y: 0 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 0 }], buggy: ["RIGHT", "DOWN", "LEFT", "RIGHT"] },
-    { start: { x: 1, y: 3 }, target: { x: 3, y: 1 }, obstacles: [{ x: 2, y: 3 }], buggy: ["UP", "RIGHT", "UP", "DOWN"] },
-    { start: { x: 0, y: 1 }, target: { x: 2, y: 3 }, obstacles: [{ x: 0, y: 3 }], buggy: ["RIGHT", "DOWN", "UP", "RIGHT"] },
-    { start: { x: 3, y: 0 }, target: { x: 1, y: 2 }, obstacles: [{ x: 3, y: 2 }], buggy: ["LEFT", "DOWN", "DOWN", "RIGHT"] },
-    { start: { x: 0, y: 3 }, target: { x: 3, y: 2 }, obstacles: [{ x: 1, y: 3 }, { x: 2, y: 1 }], buggy: ["UP", "RIGHT", "UP", "RIGHT"] },
-  ];
-  const tpl = templates[i % templates.length];
-  return { id, title, ...tpl };
-});
-
 const DEBUG_LEVELS: DebugLevel[] = [...BASE_DEBUG_LEVELS, ...EXTRA_DEBUG_LEVELS];
+
+const ALL_DIRS: Dir[] = ["UP", "DOWN", "LEFT", "RIGHT"];
+
+function generateArenaDebug(tier: ArenaTier, seed: number): DebugLevel {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const gridSize = tier === "zor" || tier === "ultra" ? 5 : 4;
+  const stepLen = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 5 : 6;
+  const obsTarget = tier === "kolay" ? 1 : tier === "orta" ? 2 : tier === "zor" ? 4 : 6;
+  const bugCount = tier === "kolay" ? 1 : tier === "orta" ? 1 : tier === "zor" ? 2 : 3;
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const start = { x: rnd() % gridSize, y: rnd() % gridSize };
+    let cur = { ...start };
+    const visited = new Set<string>([`${start.x},${start.y}`]);
+    const pathDirs: Dir[] = [];
+    let ok = true;
+    for (let step = 0; step < stepLen; step++) {
+      const candidates: { d: Dir; nx: number; ny: number }[] = [];
+      for (const d of ALL_DIRS) {
+        const nx = cur.x + (d === "RIGHT" ? 1 : d === "LEFT" ? -1 : 0);
+        const ny = cur.y + (d === "DOWN" ? 1 : d === "UP" ? -1 : 0);
+        const k = `${nx},${ny}`;
+        if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize && !visited.has(k)) {
+          candidates.push({ d, nx, ny });
+        }
+      }
+      if (candidates.length === 0) {
+        ok = false;
+        break;
+      }
+      const chosen = candidates[rnd() % candidates.length];
+      pathDirs.push(chosen.d);
+      cur = { x: chosen.nx, y: chosen.ny };
+      visited.add(`${cur.x},${cur.y}`);
+    }
+    if (!ok) continue;
+
+    const target = { ...cur };
+    if (Math.abs(target.x - start.x) + Math.abs(target.y - start.y) < 2) continue;
+
+    const obstacles: { x: number; y: number }[] = [];
+    for (let t = 0; t < 40 && obstacles.length < obsTarget; t++) {
+      const ox = rnd() % gridSize;
+      const oy = rnd() % gridSize;
+      const k = `${ox},${oy}`;
+      if (!visited.has(k) && !obstacles.some((o) => o.x === ox && o.y === oy)) {
+        obstacles.push({ x: ox, y: oy });
+      }
+    }
+
+    // Mutate bugCount distinct positions so buggy path is guaranteed different from valid solution
+    const buggy = [...pathDirs];
+    const indices = Array.from({ length: buggy.length }, (_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    for (let b = 0; b < Math.min(bugCount, indices.length); b++) {
+      const pos = indices[b];
+      const others = ALL_DIRS.filter((d) => d !== buggy[pos]);
+      buggy[pos] = others[rnd() % others.length];
+    }
+
+    return {
+      id: 10000 + seed,
+      title: `Seviye Arenası • ${tName} (${bugCount} Hata) #${seed}`,
+      gridSize,
+      start,
+      target,
+      obstacles,
+      buggy,
+    };
+  }
+
+  return { ...BASE_DEBUG_LEVELS[0], id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}` };
+}
 
 const CYCLE: Record<Dir, Dir> = { RIGHT: "DOWN", DOWN: "LEFT", LEFT: "UP", UP: "RIGHT" };
 const LABEL: Record<Dir, string> = { UP: "Yukarı", DOWN: "Aşağı", LEFT: "Sola", RIGHT: "Sağa" };
@@ -115,8 +189,10 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
     allItems: DEBUG_LEVELS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaDebug(tier, seed),
   });
   const level = arena.currentItem;
+  const gridSize = level.gridSize ?? 4;
   const [cmds, setCmds] = useState<Dir[]>([...level.buggy]);
   const [robotPos, setRobotPos] = useState(level.start);
   const [status, setStatus] = useState<"idle" | "won" | "fail">("idle");
@@ -151,7 +227,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
       if (d === "DOWN") nx.y += 1;
       if (d === "LEFT") nx.x -= 1;
       if (d === "RIGHT") nx.x += 1;
-      if (nx.x < 0 || nx.x >= 4 || nx.y < 0 || nx.y >= 4 || level.obstacles.some((o) => o.x === nx.x && o.y === nx.y)) {
+      if (nx.x < 0 || nx.x >= gridSize || nx.y < 0 || nx.y >= gridSize || level.obstacles.some((o) => o.x === nx.x && o.y === nx.y)) {
         setStatus("fail");
         setRunning(false);
         return;
@@ -174,7 +250,7 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
 
       {arena.isBlockedByGate ? null : (
       <>
-      {arena.mode === "basic" && (
+      {arena.mode === "basic" ? (
         <BasicLevelStrip
           items={arena.basicItems}
           activeIdx={arena.idx}
@@ -184,14 +260,16 @@ export function DebugGame({ solvedIds = [], onSolve }: DebugGameProps) {
           getLabel={(l) => l.title}
           accent="purple"
         />
+      ) : (
+        <p className="text-xs font-extrabold text-violet-700">⚔️ {level.title}</p>
       )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 items-center">
         <div className="flex justify-center">
-          <div className="grid grid-cols-4 gap-2 sm:gap-2.5 bg-gradient-to-br from-purple-100/90 via-indigo-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-purple-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[420px]">
-            {Array.from({ length: 16 }).map((_, k) => {
-              const x = k % 4;
-              const y = Math.floor(k / 4);
+          <div className={`grid ${gridSize === 5 ? "grid-cols-5" : "grid-cols-4"} gap-2 sm:gap-2.5 bg-gradient-to-br from-purple-100/90 via-indigo-50 to-sky-100/80 p-3.5 sm:p-4 rounded-3xl border-2 border-purple-200/90 shadow-inner w-full max-w-[360px] sm:max-w-[420px]`}>
+            {Array.from({ length: gridSize * gridSize }).map((_, k) => {
+              const x = k % gridSize;
+              const y = Math.floor(k / gridSize);
               const isR = robotPos.x === x && robotPos.y === y;
               const isT = level.target.x === x && level.target.y === y;
               const isO = level.obstacles.some((o) => o.x === x && o.y === y);

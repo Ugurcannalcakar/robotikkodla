@@ -12,11 +12,14 @@ import type { ArenaTier } from "@/lib/arenaStore";
 const MEMORY_POOL = [
   "🤖", "⭐", "🚀", "🔋", "🍎", "🍌", "🍇", "🐱",
   "🐶", "🐸", "☀️", "🌙", "🔴", "🔵", "🟢", "🟡",
+  "🚗", "✈️", "🐠", "🐙", "🌻", "🍓", "⚽", "🎸",
+  "💡", "⚙️", "🦊", "🦉", "🌈", "🎈", "🏆", "🦋",
 ];
 
 function generateArenaMemory(tier: ArenaTier, seed: number): { id: number; title: string; pairs: string[] } {
   const pairCount = tier === "kolay" ? 3 : tier === "orta" ? 4 : tier === "zor" ? 6 : 8;
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const pool = [...MEMORY_POOL];
   for (let i = pool.length - 1; i > 0; i--) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;

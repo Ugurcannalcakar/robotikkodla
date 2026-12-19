@@ -57,17 +57,23 @@ interface RhythmCodingGameProps {
   onSolve?: (id: number) => void;
 }
 
-function generateArenaMelody(tier: ArenaTier, seed: number): { id: number; title: string; target: NoteId[] } {
+function generateArenaMelody(tier: ArenaTier, seed: number): { id: number; title: string; target: NoteId[]; tempoMs?: number } {
   const pool: NoteId[] = ["DO", "RE", "MI", "SOL"];
   const len = tier === "kolay" ? 4 : tier === "orta" ? 5 : tier === "zor" ? 6 : 8;
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tempoMs = tier === "kolay" ? 440 : tier === "orta" ? 390 : tier === "zor" ? 340 : 280;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const target: NoteId[] = [];
   for (let i = 0; i < len; i++) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    target.push(pool[s % pool.length]);
+    let next = pool[s % pool.length];
+    if (i >= 2 && target[i - 1] === next && target[i - 2] === next) {
+      next = pool[(s + 1) % pool.length];
+    }
+    target.push(next);
   }
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
-  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} #${seed}`, target };
+  return { id: 10000 + seed, title: `Seviye Arenası • ${tName} (${len} Nota) #${seed}`, target, tempoMs };
 }
 
 export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGameProps) {
@@ -117,10 +123,11 @@ export function RhythmCodingGame({ solvedIds = [], onSolve }: RhythmCodingGamePr
 
   const playSequence = async (list: NoteId[]) => {
     setBusy(true);
+    const delay = ("tempoMs" in level && typeof level.tempoMs === "number") ? level.tempoMs : 420;
     for (const n of list) {
       setPlayingNote(n);
       playTone(n);
-      await new Promise((r) => setTimeout(r, 420));
+      await new Promise((r) => setTimeout(r, delay));
     }
     setPlayingNote(null);
     setBusy(false);

@@ -5,6 +5,7 @@ import { Cpu } from "lucide-react";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { BasicLevelStrip, InfiniteModeBar } from "@/components/InfiniteModeBar";
 import { useGameArena } from "@/lib/useGameArena";
+import type { ArenaTier } from "@/lib/arenaStore";
 
 interface QuizQ {
   id: number;
@@ -43,6 +44,80 @@ const QUESTIONS: QuizQ[] = [
   { id: 25, title: "25. Güvenli Kullanım", q: "Devrede değişiklik yaparken ilk ne yapmalıyız?", options: ["Hızlıca bağla", "Gücü / pili çıkar", "Su dök"], answerIdx: 1, explain: "Kısa devre olmaması için önce enerjiyi kesmeliyiz." },
 ];
 
+const ADVANCED_QUIZ_BANK: Omit<QuizQ, "id" | "title">[] = [
+  { q: "8 bitlik veri grubuna bilgisayar biliminde ne ad verilir?", options: ["Byte", "Volt", "Hertz", "Ohm"], answerIdx: 0, explain: "8 bit birleşerek 1 Byte oluşturur." },
+  { q: "Bir devrede LED'in uzun bacağı (Anot) hangi hatta bağlanır?", options: ["Artı (+) / Sinyal", "Eksi (−) / GND", "Topraklama vidası", "Sadece plastik"], answerIdx: 0, explain: "Uzun bacak Anot (+), kısa bacak Katot (−) hattına bağlanır." },
+  { q: "Arduino'da `setup()` bloğu program çalışırken kaç kez çalışır?", options: ["Yalnızca 1 kez", "Sonsuza kadar", "Hiç çalışmaz", "Her 10 saniyede"], answerIdx: 0, explain: "Başlangıç ayarları setup() içinde bir defa çalışır." },
+  { q: "Arduino Uno'da `analogRead(A0)` en yüksek kaç değerini okuyabilir?", options: ["1023", "100", "255", "50"], answerIdx: 0, explain: "10-bit ADC 0 ile 1023 arasında 1024 farklı seviye ölçer." },
+  { q: "Arduino'da PWM (parlaklık/hız) için `analogWrite` en fazla kaç alır?", options: ["255", "1023", "500", "1000"], answerIdx: 0, explain: "8-bit PWM aralığı 0 (kapalı) ile 255 (tam güç) arasındadır." },
+  { q: "Standart SG90 servo motor hangi açı aralığında dönebilir?", options: ["0° – 180°", "0° – 3600°", "Sadece 45°", "0° – 30°"], answerIdx: 0, explain: "SG90 mikro servo 0° ile 180° arasında hassas konumlanır." },
+  { q: "Tek bir komut grubuna isim verip tekrar tekrar çağırmaya ne denir?", options: ["Fonksiyon", "Direnç", "Kablo", "Breadboard"], answerIdx: 0, explain: "Fonksiyonlar kodu düzenli ve tekrar kullanılabilir kılar." },
+  { q: "Elektrik akımının şiddetini ölçen temel birim hangisidir?", options: ["Amper (A / mA)", "Metre", "Piksel", "Derece"], answerIdx: 0, explain: "Akım Amper, gerilim Volt, direnç Ohm ile ölçülür." },
+  { q: "İki farklı sensör şartının İKİSİNİN DE doğru olmasını isteyen mantık kapısı?", options: ["VE (AND)", "VEYA (OR)", "DEĞİL (NOT)", "BEKLE"], answerIdx: 0, explain: "VE (AND) kapısı yalnızca iki giriş de 1 ise çıkış 1 verir." },
+  { q: "Akıllı tarım projesinde saksının ne zaman sulanacağını hangi sensör belirler?", options: ["Toprak Nem Sensörü", "Buzzer", "Servo Motor", "RGB LED"], answerIdx: 0, explain: "Toprak nem sensörü toprağın kuruluk düzeyini ölçer." },
+  { q: "Kızılötesi (IR) sensör çizgi izleyen robotta neyi ayırt eder?", options: ["Siyah çizgi ve beyaz zemin", "Hava sıcaklığı", "Pil ağırlığı", "Müzik notası"], answerIdx: 0, explain: "Beyaz yüzey IR ışığı yansıtır, siyah çizgi emer." },
+  { q: "Robotun duvara kaç cm kaldığını ses dalgasıyla ölçen sensör?", options: ["Ultrasonik (HC-SR04)", "LDR", "Potansiyometre", "Röle"], answerIdx: 0, explain: "HC-SR04 ses dalgasının gidiş-dönüş süresinden mesafeyi hesaplar." },
+  { q: "5V ve GND pinlerinin doğrudan tek kabloyla birleştirilmesi neye yol açar?", options: ["Kısa devre (karta zarar)", "Daha hızlı kod", "LED parlaklığı", "Bluetooth açılır"], answerIdx: 0, explain: "5V ile GND arasına mutlaka direnç/yük konulmalıdır." },
+  { q: "Robot kolun 2 saniye beklemesi için Arduino'da ne yazılır?", options: ["delay(2000);", "delay(2);", "wait(20);", "sleep(200);"], answerIdx: 0, explain: "delay() milisaniye cinsindendir: 2 saniye = 2000 ms." },
+];
+
+function generateArenaPrimaryQuiz(tier: ArenaTier, seed: number): QuizQ {
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
+  const rnd = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s;
+  };
+  const shuffleOpts = (opts: string[], ansIdx: number) => {
+    const tagged = opts.map((text, idx) => ({ text, isAns: idx === ansIdx }));
+    for (let i = tagged.length - 1; i > 0; i--) {
+      const j = rnd() % (i + 1);
+      [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+    }
+    return { options: tagged.map((t) => t.text), answerIdx: tagged.findIndex((t) => t.isAns) };
+  };
+  const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  if (tier === "kolay") {
+    const base = QUESTIONS[rnd() % 14];
+    const sh = shuffleOpts(base.options, base.answerIdx);
+    return { ...base, id: 10000 + seed, title: `${tName} • Bilgi #${seed}`, options: sh.options, answerIdx: sh.answerIdx };
+  }
+
+  if (tier === "orta") {
+    const base = QUESTIONS[10 + (rnd() % (QUESTIONS.length - 10))];
+    const extraDistractors = ["Kapasitör", "Röle", "Transistör", "Kablo", "Breadboard"].filter((x) => !base.options.includes(x));
+    const opts = [...base.options, extraDistractors[rnd() % extraDistractors.length]];
+    const sh = shuffleOpts(opts, base.answerIdx);
+    return { ...base, id: 10000 + seed, title: `${tName} • Bilgi #${seed}`, options: sh.options, answerIdx: sh.answerIdx };
+  }
+
+  if (tier === "ultra" && rnd() % 3 === 0) {
+    const sec = 1 + (rnd() % 5);
+    const ms = sec * 1000;
+    const sh = shuffleOpts([`delay(${ms});`, `delay(${sec});`, `delay(${sec * 100});`, `delay(${sec * 10});`], 0);
+    return {
+      id: 10000 + seed,
+      title: `${tName} • Zamanlama #${seed}`,
+      q: `Arduino'da LED'i tam ${sec} saniye açık tutmak için hangi komut yazılır?`,
+      options: sh.options,
+      answerIdx: sh.answerIdx,
+      explain: `1 saniye = 1000 ms olduğu için ${sec} saniye = delay(${ms});`,
+    };
+  }
+
+  const pick = ADVANCED_QUIZ_BANK[rnd() % ADVANCED_QUIZ_BANK.length];
+  const sh = shuffleOpts(pick.options, pick.answerIdx);
+  return {
+    id: 10000 + seed,
+    title: `${tName} • Robotik Uzmanı #${seed}`,
+    q: pick.q,
+    options: sh.options,
+    answerIdx: sh.answerIdx,
+    explain: pick.explain,
+  };
+}
+
 interface PrimaryQuizGameProps {
   solvedIds?: number[];
   onSolve?: (id: number) => void;
@@ -55,6 +130,7 @@ export function PrimaryQuizGame({ solvedIds = [], onSolve }: PrimaryQuizGameProp
     allItems: QUESTIONS,
     solvedIds,
     onSolve,
+    generateArenaItem: (tier, seed) => generateArenaPrimaryQuiz(tier, seed),
   });
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
@@ -105,7 +181,7 @@ export function PrimaryQuizGame({ solvedIds = [], onSolve }: PrimaryQuizGameProp
         <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">{q.q}</h3>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+      <div className={`grid grid-cols-1 ${q.options.length >= 4 ? "sm:grid-cols-2 max-w-2xl" : "sm:grid-cols-3 max-w-2xl"} gap-3 mx-auto`}>
         {q.options.map((opt, i) => {
           const isPicked = pickedIdx === i;
           const isRight = isPicked && status === "right";

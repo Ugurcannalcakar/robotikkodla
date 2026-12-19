@@ -49,31 +49,149 @@ interface LoopMathGameProps {
   onSolve?: (id: number) => void;
 }
 
+function buildUniqueNumericOpts(rnd: () => number, answer: number, candidates: number[], count: number): number[] {
+  const set = new Set<number>([answer]);
+  for (const c of candidates) {
+    if (set.size >= count) break;
+    if (c > 0 && c !== answer) set.add(c);
+  }
+  let guard = 0;
+  while (set.size < count && guard < 40) {
+    guard++;
+    const delta = 1 + (rnd() % 6);
+    const cand = rnd() % 2 === 0 ? answer + delta : Math.max(1, answer - delta);
+    if (cand !== answer) set.add(cand);
+  }
+  const arr = Array.from(set);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = rnd() % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 function generateArenaLoop(tier: ArenaTier, seed: number): LoopPuzzle {
-  let s = (seed * 1664525 + tier.charCodeAt(0) * 1013904223) >>> 0;
+  const tierSalt = tier === "kolay" ? 101 : tier === "orta" ? 313 : tier === "zor" ? 619 : 977;
+  let s = ((seed * 1664525 + tierSalt * 2654435761) ^ 0x9e3779b9) >>> 0;
   const rnd = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s;
   };
-  const reps = tier === "kolay" ? 2 + (rnd() % 4) : tier === "orta" ? 3 + (rnd() % 5) : tier === "zor" ? 4 + (rnd() % 5) : 5 + (rnd() % 6);
-  const step = tier === "kolay" ? 2 + (rnd() % 3) : tier === "orta" ? 3 + (rnd() % 5) : 4 + (rnd() % 6);
-  const base = tier === "kolay" ? 0 : tier === "orta" ? 2 + (rnd() % 8) : 5 + (rnd() % 15);
-  const sub = tier === "ultra" ? 1 + (rnd() % 2) : 0;
-  const answer = base + reps * (step - sub);
-  const code =
-    sub > 0
-      ? `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan + ${step}, sonra ${sub} çıkar`
-      : base > 0
-      ? `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan + ${step}`
-      : `TEKRARLA ${reps} KEZ:\n  ${step} adım ileri git`;
-  const question = base > 0 || sub > 0 ? "Döngü sonunda puan kaç olur?" : "Robot toplam kaç adım ileri gitti?";
+  const variant = rnd() % 3;
   const tName = tier === "kolay" ? "Kolay" : tier === "orta" ? "Orta" : tier === "zor" ? "Zor" : "Ultra Zor";
+
+  let code = "";
+  let question = "";
+  let answer = 0;
+  let distractors: number[] = [];
+
+  if (tier === "kolay") {
+    const reps = 2 + (rnd() % 4);
+    const step = 2 + (rnd() % 4);
+    answer = reps * step;
+    if (variant === 0) {
+      code = `TEKRARLA ${reps} KEZ:\n  ${step} adım ileri git`;
+      question = "Robot toplam kaç adım ileri gitti?";
+    } else if (variant === 1) {
+      const shapes = [
+        { name: "Üçgen", sides: 3 },
+        { name: "Kare", sides: 4 },
+        { name: "Beşgen", sides: 5 },
+      ];
+      const sh = shapes[rnd() % shapes.length];
+      answer = sh.sides * step;
+      code = `TEKRARLA ${sh.sides} KEZ:\n  ${step} cm çiz, köşeden dön`;
+      question = `${sh.name} çiziminin toplam çevresi kaç cm?`;
+      distractors = [answer + step, Math.max(2, answer - step)];
+    } else {
+      code = `TEKRARLA ${reps} KEZ:\n  ${step} yıldız topla`;
+      question = "Toplam kaç yıldız toplandı?";
+    }
+    if (distractors.length === 0) distractors = [(reps + 1) * step, Math.max(1, (reps - 1) * step), reps + step];
+  } else if (tier === "orta") {
+    const reps = 3 + (rnd() % 5);
+    const step = 2 + (rnd() % 5);
+    if (variant === 0) {
+      const base = 3 + (rnd() % 10);
+      answer = base + reps * step;
+      code = `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan = puan + ${step}`;
+      question = "Döngü sonunda puan kaç olur?";
+      distractors = [reps * step, base + (reps + 1) * step, base + (reps - 1) * step];
+    } else if (variant === 1) {
+      const base = reps * step + 4 + (rnd() % 12);
+      answer = base - reps * step;
+      code = `enerji = ${base}\nTEKRARLA ${reps} KEZ:\n  enerji = enerji - ${step}`;
+      question = "Döngü bittiğinde kalan enerji kaçtır?";
+      distractors = [answer + step, Math.max(1, answer - step), base - step];
+    } else {
+      const fwd = 4 + (rnd() % 4);
+      const back = 1 + (rnd() % 2);
+      answer = reps * (fwd - back);
+      code = `TEKRARLA ${reps} KEZ:\n  ${fwd} adım ileri, ${back} adım geri`;
+      question = "Robot başlangıçtan kaç adım ilerlemiş olur?";
+      distractors = [reps * fwd, reps * (fwd + back), answer + (fwd - back)];
+    }
+  } else if (tier === "zor") {
+    const reps = 4 + (rnd() % 5);
+    const step = 3 + (rnd() % 5);
+    if (variant === 0) {
+      const base = 5 + (rnd() % 12);
+      const sub = 1 + (rnd() % 2);
+      answer = base + reps * (step - sub);
+      code = `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan + ${step}, sonra ${sub} çıkar`;
+      question = "En son puan kaç olur?";
+      distractors = [base + reps * step, reps * (step - sub), answer + step, Math.max(1, answer - sub * 2)];
+    } else if (variant === 1) {
+      const base = 4 + (rnd() % 10);
+      const bonus = 5 + (rnd() % 10);
+      answer = base + reps * step - bonus;
+      code = `skor = ${base}\nTEKRARLA ${reps} KEZ:\n  skor = skor + ${step}\nskor = skor - ${bonus}`;
+      question = "Tüm kod bitince skor kaç olur?";
+      distractors = [base + reps * step, answer + bonus, answer + step, Math.max(1, answer - step)];
+    } else {
+      const start = 1 + (rnd() % 2);
+      const doublings = 3 + (rnd() % 2);
+      answer = start * Math.pow(2, doublings);
+      code = `x = ${start}\nTEKRARLA ${doublings} KEZ:\n  x = x × 2`;
+      question = "Döngü bittiğinde x kaç olur?";
+      distractors = [start * Math.pow(2, doublings - 1), start * 2 * doublings, answer + 4];
+    }
+  } else {
+    // Ultra: Nested loops, doubling + bonus, or loop + double
+    if (variant === 0) {
+      const outer = 2 + (rnd() % 3);
+      const inner = 3 + (rnd() % 3);
+      const val = 2 + (rnd() % 4);
+      answer = outer * inner * val;
+      code = `toplam = 0\nTEKRARLA ${outer} KEZ:\n  TEKRARLA ${inner} KEZ:\n    toplam = toplam + ${val}`;
+      question = "İç içe döngü bitince toplam kaç olur?";
+      distractors = [(outer + inner) * val, outer * inner + val, answer + val * 2, Math.max(2, answer - val * 2)];
+    } else if (variant === 1) {
+      const base = 3 + (rnd() % 8);
+      const reps = 4 + (rnd() % 4);
+      const step = 3 + (rnd() % 5);
+      answer = (base + reps * step) * 2;
+      code = `puan = ${base}\nTEKRARLA ${reps} KEZ:\n  puan = puan + ${step}\npuan = puan × 2`;
+      question = "Kod tamamlandığında puan kaç olur?";
+      distractors = [base + reps * step * 2, base + reps * step, answer + 4, Math.max(2, answer - 6)];
+    } else {
+      const base = 2 + (rnd() % 5);
+      const reps = 3 + (rnd() % 2);
+      const extra = 3 + (rnd() % 7);
+      answer = base * Math.pow(2, reps) - extra;
+      code = `enerji = ${base}\nTEKRARLA ${reps} KEZ:\n  enerji = enerji × 2\nenerji = enerji - ${extra}`;
+      question = "Son enerji değeri kaçtır?";
+      distractors = [base * Math.pow(2, reps), base * 2 * reps - extra, answer + extra, Math.max(1, answer - 4)];
+    }
+  }
+
+  const optCount = tier === "zor" || tier === "ultra" ? 4 : 3;
   return {
     id: 10000 + seed,
     title: `Seviye Arenası • ${tName} #${seed}`,
     code,
     question,
-    options: [answer, answer + 2, Math.max(1, answer - 3)],
+    options: buildUniqueNumericOpts(rnd, answer, distractors, optCount),
     answer,
   };
 }
@@ -90,7 +208,10 @@ export function LoopMathGame({ solvedIds = [], onSolve }: LoopMathGameProps) {
   const [status, setStatus] = useState<"idle" | "right" | "wrong">("idle");
   const [pickedOpt, setPickedOpt] = useState<number | null>(null);
   const puzzle = arena.currentItem;
-  const displayOptions = [0, 1, 2].map((o) => puzzle.options[(puzzle.id * 2 + o) % 3]);
+  const displayOptions =
+    arena.mode === "infinite"
+      ? puzzle.options
+      : puzzle.options.map((_, o) => puzzle.options[(puzzle.id * 2 + o) % puzzle.options.length]);
 
   useEffect(() => {
     setStatus("idle");
