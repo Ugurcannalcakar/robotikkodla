@@ -186,7 +186,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
               <div className="flex items-start justify-between">
                 <div>
                   <span className="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 mb-1">
-                    🎁 Günün Sürpriz Sorusu (+250 XP)
+                    🎁 Günün Sürpriz Sorusu (+120 XP)
                   </span>
                   <h3 className="text-lg font-extrabold text-slate-900">{dq.prompt}</h3>
                 </div>
@@ -209,7 +209,7 @@ export function GamificationHUD({ refreshKey = 0, celebration = null }: Gamifica
                           setState(next);
                           playLevelUpFanfare();
                           setShowBurst(true);
-                          setToast("🎁 Günün Sorusu! +250 XP Kazandın!");
+                          setToast("🎁 Günün Sorusu! +120 XP Kazandın!");
                           setTimeout(() => setShowBurst(false), 1800);
                           setTimeout(() => setToast(null), 3000);
                         } else {
