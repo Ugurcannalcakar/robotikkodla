@@ -100,7 +100,7 @@ export default function PrivateAdminPage() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
-    weekAccess: { lockEnabled: false, maxUnlockedWeek: TOTAL_WEEKS },
+    weekAccess: { lockEnabled: true, maxUnlockedWeek: 1 },
     weeklyScores: [],
   });
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(

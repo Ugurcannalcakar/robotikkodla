@@ -60,6 +60,7 @@ import {
 import { getWeeklyLesson } from "@/lib/weeklyLessons";
 
 const BETA_STORAGE_KEY = "rk_weekly_beta_v2";
+const GUEST_PREVIEW_TASKS = 3;
 
 type ProgramMode = "meb" | "summer";
 type BetaProgress = Record<string, number[]>;
@@ -107,8 +108,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   // Per-attempt randomization seed (anti-cheat: unique order & option positions per attempt)
   const [attemptSeed, setAttemptSeed] = useState<number>(0);
   const [weekAccess, setWeekAccess] = useState<WeekAccessConfig>({
-    lockEnabled: false,
-    maxUnlockedWeek: TOTAL_WEEKS,
+    lockEnabled: true,
+    maxUnlockedWeek: 1,
   });
 
   // Kahoot-style live scoring state
@@ -130,6 +131,13 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   useEffect(() => {
     const syncAuth = () => setActiveStudentState(getActiveStudent());
+    const syncStorage = () => {
+      const store = loadPlatformData();
+      setWeekAccess(store.weekAccess);
+      setSummerEnabled(store.summerSchool.enabled);
+      setSummerWeeks(store.summerSchool.defaultWeeks);
+      setActiveStudentState(getActiveStudent());
+    };
     try {
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
@@ -139,6 +147,10 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       setSummerEnabled(store.summerSchool.enabled);
       setSummerWeeks(store.summerSchool.defaultWeeks);
       setWeekAccess(store.weekAccess);
+      const initialWeek = store.weekAccess.lockEnabled
+        ? Math.min(TOTAL_WEEKS, Math.max(1, store.weekAccess.maxUnlockedWeek))
+        : 1;
+      setWeek(initialWeek);
       setActiveStudentState(getActiveStudent());
       setAttemptSeed(Math.floor(Math.random() * 100000) + 1);
 
@@ -148,17 +160,24 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       // ignore
     }
     window.addEventListener("rk-auth-changed", syncAuth);
+    window.addEventListener("storage", syncStorage);
     return () => {
       if (memoryTimerRef.current) clearTimeout(memoryTimerRef.current);
       window.removeEventListener("rk-auth-changed", syncAuth);
+      window.removeEventListener("storage", syncStorage);
     };
   }, []);
 
   const totalWeeks = program === "summer" ? summerWeeks : TOTAL_WEEKS;
   const progressKey = `${track}:${program}:${totalWeeks}:${week}`;
-  const activeLeagueWeek = weekAccess.lockEnabled ? weekAccess.maxUnlockedWeek : week;
+  const activeLeagueWeek = weekAccess.lockEnabled
+    ? Math.min(totalWeeks, Math.max(1, weekAccess.maxUnlockedWeek))
+    : week;
   const isWeekLocked = weekAccess.lockEnabled && week > weekAccess.maxUnlockedWeek;
   const isPracticeWeek = weekAccess.lockEnabled && week < weekAccess.maxUnlockedWeek;
+  const isGuest = !activeStudent;
+  const isGuestWeekBlocked = isGuest && week !== activeLeagueWeek;
+  const isGuestTaskLocked = isGuest && taskIdx >= GUEST_PREVIEW_TASKS;
 
   // Deterministic question generation + per-attempt question order shuffle (anti-cheat)
   const tasks = useMemo(() => {
@@ -249,7 +268,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       } else {
         playSuccessChime();
       }
-      if (activeStudent && !isPracticeWeek && !isWeekLocked) {
+      if (activeStudent && !isPracticeWeek && !isWeekLocked && week === activeLeagueWeek) {
         const res = saveBestWeeklyAttempt({
           student: activeStudent,
           week,
@@ -608,21 +627,42 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         </div>
 
         {showBonusGame && (
-          <div className="pt-2">
-            {track === "okul-oncesi" ? (
-              <RhythmCodingGame />
-            ) : track === "ilkokul" ? (
-              week % 2 === 1 ? (
-                <LineFollowerGame />
+          isGuest ? (
+            <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-6 text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+                <Lock className="h-6 w-6" />
+              </div>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Uygulamalı Özel Oyun Üyelere Özeldir
+              </h3>
+              <p className="mx-auto max-w-md text-xs sm:text-sm text-slate-600">
+                Haftanın özel oyununu ve tüm {TASKS_PER_WEEK} görevi açmak, canlı ligde puan toplayıp sıralamaya girmek için öğrenci hesabınla giriş yap veya kayıt ol.
+              </p>
+              <Link
+                href="/ogretmen-paneli?mode=student&returnTo=/haftalik-plan"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-indigo-500 transition"
+              >
+                <Trophy className="h-4 w-4" />
+                Giriş Yap / Kayıt Ol
+              </Link>
+            </div>
+          ) : (
+            <div className="pt-2">
+              {track === "okul-oncesi" ? (
+                <RhythmCodingGame />
+              ) : track === "ilkokul" ? (
+                week % 2 === 1 ? (
+                  <LineFollowerGame />
+                ) : (
+                  <SmartHomeGame />
+                )
+              ) : week % 2 === 1 ? (
+                <CircuitRepairGame />
               ) : (
                 <SmartHomeGame />
-              )
-            ) : week % 2 === 1 ? (
-              <CircuitRepairGame />
-            ) : (
-              <SmartHomeGame />
-            )}
-          </div>
+              )}
+            </div>
+          )
         )}
       </div>
 
@@ -766,10 +806,16 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               const done = (progress[key] || []).length;
               const meta = getDifficultyMeta(w, totalWeeks);
               const locked = weekAccess.lockEnabled && w > weekAccess.maxUnlockedWeek;
+              const guestBlocked = isGuest && !locked && w !== activeLeagueWeek;
               return (
                 <option key={w} value={w}>
-                  {locked ? "🔒 " : done >= TASKS_PER_WEEK ? "✓ " : ""}
-                  {w}. Hafta — {locked ? "Kilitli" : `${meta.label} (${done}/${TASKS_PER_WEEK})`}
+                  {locked || guestBlocked ? "🔒 " : done >= TASKS_PER_WEEK ? "✓ " : ""}
+                  {w}. Hafta —{" "}
+                  {locked
+                    ? "Kilitli"
+                    : guestBlocked
+                    ? "Üyelere Özel"
+                    : `${meta.label} (${done}/${TASKS_PER_WEEK})`}
                 </option>
               );
             })}
@@ -783,13 +829,14 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             const active = w === week;
             const finished = doneCount >= TASKS_PER_WEEK;
             const locked = weekAccess.lockEnabled && w > weekAccess.maxUnlockedWeek;
+            const guestBlocked = isGuest && !locked && w !== activeLeagueWeek;
             return (
               <button
                 key={w}
                 type="button"
                 onClick={() => selectWeek(w)}
                 className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                  locked
+                  locked || guestBlocked
                     ? "border-slate-200 bg-slate-100 text-slate-400"
                     : active
                       ? "border-slate-900 bg-slate-900 text-white shadow-sm"
@@ -798,9 +845,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <span>{locked ? "🔒 " : ""}{w}. Hf</span>
+                <span>{locked || guestBlocked ? "🔒 " : ""}{w}. Hf</span>
                 <span className={`text-[10px] ${active ? "text-slate-300" : "text-slate-500"}`}>
-                  {locked ? "Kilitli" : finished ? "✓" : `${doneCount}/${TASKS_PER_WEEK}`}
+                  {locked ? "Kilitli" : guestBlocked ? "Üye" : finished ? "✓" : `${doneCount}/${TASKS_PER_WEEK}`}
                 </span>
               </button>
             );
@@ -809,16 +856,26 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
       </div>
 
       {/* Step 1: Lesson / Briefing first, then Start Quiz button (timer starts only after Start!) */}
-      {!isWeekLocked && !startedWeek && (
+      {!isWeekLocked && !isGuestWeekBlocked && !startedWeek && (
         <div className="space-y-4">
           <WeeklyLessonCards lesson={lesson} onStartTasks={startWeekTasks} />
           <div className="flex flex-col items-center justify-between gap-3 rounded-3xl border-2 border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5 sm:flex-row">
             <div className="text-center sm:text-left">
               <p className="text-sm sm:text-base font-extrabold text-slate-900">
-                Hazırsan {week}. Hafta Yarışmasını Başlat!
+                {isGuest
+                  ? `${week}. Haftadan İlk ${GUEST_PREVIEW_TASKS} Görevi Hemen Dene!`
+                  : `Hazırsan ${week}. Hafta Yarışmasını Başlat!`}
               </p>
               <p className="text-xs text-slate-600">
-                Süre ve hız puanı ancak <strong>Haftaya Başla</strong> butonuna bastığında çalışmaya başlar.
+                {isGuest ? (
+                  <>
+                    Giriş yapmadan ilk <strong>{GUEST_PREVIEW_TASKS} görevlik önizlemeyi</strong> çözebilirsin; {TASKS_PER_WEEK} görevin tamamı ve canlı lig puanı için öğrenci girişi gerekir.
+                  </>
+                ) : (
+                  <>
+                    Süre ve hız puanı ancak <strong>Haftaya Başla</strong> butonuna bastığında çalışmaya başlar.
+                  </>
+                )}
               </p>
             </div>
             <button
@@ -827,14 +884,16 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-7 py-4 text-base font-extrabold text-white shadow-lg shadow-emerald-500/25 hover:brightness-105 active:scale-95 transition"
             >
               <Sparkles className="h-5 w-5" />
-              Yarışmaya Başla ({TASKS_PER_WEEK} Görev)
+              {isGuest
+                ? `Denemeye Başla (İlk ${GUEST_PREVIEW_TASKS} Görev)`
+                : `Yarışmaya Başla (${TASKS_PER_WEEK} Görev)`}
               <ArrowRight className="h-5 w-5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Locked Week Card OR Active Task Card */}
+      {/* Locked Week Card OR Guest Gate Card OR Active Task Card */}
       {isWeekLocked ? (
         <div className="rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 p-10 text-center space-y-3">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200 text-slate-600">
@@ -844,7 +903,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             {week}. Hafta Henüz Açılmadı
           </h2>
           <p className="mx-auto max-w-md text-sm text-slate-600">
-            Bu haftanın soruları öğretmeniniz veya site yöneticisi tarafından aktifleştirildiğinde açılacaktır. Şu an <strong>1 – {weekAccess.maxUnlockedWeek}. hafta</strong> arasını çözüp puan toplayabilirsiniz!
+            Bu haftanın soruları öğretmeniniz veya site yöneticisi tarafından aktifleştirildiğinde açılacaktır. Şu an{" "}
+            <strong>{weekAccess.maxUnlockedWeek}. Hafta canlı ligde puan toplayabilir</strong>
+            {weekAccess.maxUnlockedWeek > 1
+              ? `, 1–${weekAccess.maxUnlockedWeek - 1}. haftalarda antrenman yapabilirsiniz!`
+              : "siniz!"}
           </p>
           <button
             type="button"
@@ -853,6 +916,86 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           >
             {weekAccess.maxUnlockedWeek}. Haftaya Dön
           </button>
+        </div>
+      ) : isGuestWeekBlocked ? (
+        <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-8 sm:p-10 text-center space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            {week}. Hafta Üyelere Özel
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-slate-600 leading-relaxed">
+            Giriş yapmadan yalnızca aktif haftanın ({activeLeagueWeek}. Hafta) ilk <strong>{GUEST_PREVIEW_TASKS} görevini</strong> deneyebilirsin. Tüm açık haftaları, antrenman arşivini ve canlı lig puanlamasını kullanmak için giriş yap veya kayıt ol.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href="/ogretmen-paneli?mode=student&returnTo=/haftalik-plan"
+              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-500 transition"
+            >
+              <Trophy className="h-4 w-4" />
+              Giriş Yap / Kayıt Ol
+            </Link>
+            <button
+              type="button"
+              onClick={() => selectWeek(activeLeagueWeek)}
+              className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
+            >
+              {activeLeagueWeek}. Hafta Önizlemeye Dön
+            </button>
+          </div>
+        </div>
+      ) : startedWeek && isGuestTaskLocked ? (
+        <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-amber-50 p-8 sm:p-10 text-center space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Önizleme Görevlerini Tamamladın!
+          </h2>
+          <p className="mx-auto max-w-lg text-sm text-slate-600 leading-relaxed">
+            Giriş yapmadan yalnızca ilk <strong>{GUEST_PREVIEW_TASKS} görevi</strong> oynayabilirsin.{" "}
+            {week}. Haftanın kalan görevlerini çözmek,{" "}
+            {attemptPoints > 0 ? (
+              <>kazandığın <strong>{attemptPoints.toLocaleString("tr-TR")} puanı</strong> sıralamaya kaydetmek</>
+            ) : (
+              <>canlı ligde puan toplayıp sıralamaya girmek</>
+            )}{" "}
+            ve geçmiş haftalarda antrenman yapmak için hemen giriş yap veya kayıt ol.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href="/ogretmen-paneli?mode=student&returnTo=/haftalik-plan"
+              onClick={() => {
+                if (attemptPoints > 0) {
+                  try {
+                    localStorage.setItem(
+                      "rk_pending_score_v1",
+                      JSON.stringify({
+                        week,
+                        attemptPoints,
+                        completedCount: Math.max(attemptDoneCount, GUEST_PREVIEW_TASKS),
+                        totalTimeMs: Math.max(1000, attemptTimeMs),
+                      })
+                    );
+                  } catch {
+                    // ignore
+                  }
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-indigo-500 transition"
+            >
+              <Trophy className="h-4 w-4" />
+              Giriş Yap / Kayıt Ol
+            </Link>
+            <button
+              type="button"
+              onClick={() => setTaskIdx(0)}
+              className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
+            >
+              İlk {GUEST_PREVIEW_TASKS} Göreve Dön
+            </button>
+          </div>
         </div>
       ) : startedWeek ? (
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm space-y-6">
@@ -926,8 +1069,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             >
               {tasks.map((t, i) => (
                 <option key={t.id} value={i}>
-                  {weekDone.includes(i) ? "✓ " : ""}
+                  {isGuest && i >= GUEST_PREVIEW_TASKS ? "🔒 " : weekDone.includes(i) ? "✓ " : ""}
                   {i + 1}. Görev — {t.categoryLabel}
+                  {isGuest && i >= GUEST_PREVIEW_TASKS ? " (Üyelere Özel)" : ""}
                 </option>
               ))}
             </select>
@@ -1157,7 +1301,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               message={task.explanation}
               onNext={goNextTask}
               nextLabel={
-                taskIdx < tasks.length - 1
+                isGuest && taskIdx === GUEST_PREVIEW_TASKS - 1
+                  ? "Devamı İçin Giriş Yap"
+                  : taskIdx < tasks.length - 1
                   ? "Sonraki Görev"
                   : "Hafta Sonucunu & Sıralamayı Gör"
               }

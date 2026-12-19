@@ -65,8 +65,8 @@ const DEFAULT_SUMMER_SCHOOL: SummerSchoolConfig = {
 };
 
 const DEFAULT_WEEK_ACCESS: WeekAccessConfig = {
-  lockEnabled: false,
-  maxUnlockedWeek: 37,
+  lockEnabled: true,
+  maxUnlockedWeek: 1,
 };
 
 const DEFAULT_SCORES: WeeklyScoreEntry[] = [
