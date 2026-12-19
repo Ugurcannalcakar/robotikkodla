@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertCircle,
   BarChart3,
   CalendarDays,
   Check,
@@ -36,11 +37,27 @@ import {
   StudentAccount,
   TeacherAccount,
   containsProfanity,
+  getActiveStudent,
+  getActiveTeacher,
   loadPlatformData,
   loadSiteSettings,
   savePlatformData,
   saveSiteSettings,
+  setActiveStudent,
+  setActiveTeacher,
 } from "@/lib/platformStore";
+import { TOTAL_WEEKS } from "@/lib/proceduralEngine";
+
+function isSafeUrlOrEmpty(val: string, allowDataImage = false): boolean {
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/i.test(trimmed)) {
+    return true;
+  }
+  return false;
+}
 
 interface AnalyticsData {
   persistent?: boolean;
@@ -83,13 +100,14 @@ export default function PrivateAdminPage() {
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
-    weekAccess: { lockEnabled: false, maxUnlockedWeek: 37 },
+    weekAccess: { lockEnabled: false, maxUnlockedWeek: TOTAL_WEEKS },
     weeklyScores: [],
   });
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(
     DEFAULT_SITE_SETTINGS
   );
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
@@ -112,15 +130,35 @@ export default function PrivateAdminPage() {
   const [sUsername, setSUsername] = useState("");
   const [sPassword, setSPassword] = useState("");
   const [sLevel, setSLevel] = useState<StudentAccount["level"]>("Okul Öncesi");
-  const [sTeacherId, setSTeacherId] = useState("");
+  const [sTeacherId, setSTeacherId] = useState("self");
   const [teacherFilter, setTeacherFilter] = useState<string>("all");
   const [editingTeacher, setEditingTeacher] = useState<TeacherAccount | null>(null);
   const [editingStudent, setEditingStudent] = useState<StudentAccount | null>(null);
 
+  const showNotice = useCallback((text: string, type: "success" | "error" = "success") => {
+    setNotice({ text, type });
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
+      setNotice(null);
+      noticeTimerRef.current = null;
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
   const fetchAnalytics = useCallback(async () => {
     setLoadingAnalytics(true);
     try {
-      const r = await fetch("/api/rk-analytics");
+      const r = await fetch("/api/rk-analytics", { cache: "no-store" });
+      if (r.status === 401) {
+        setAuthenticated(false);
+        setAuthError("Oturum süresi doldu. Lütfen tekrar giriş yapın.");
+        return;
+      }
       if (r.ok) {
         const json = (await r.json()) as AnalyticsData;
         setAnalytics(json);
@@ -135,9 +173,7 @@ export default function PrivateAdminPage() {
   const hydrateClientStores = useCallback(() => {
     const loaded = loadPlatformData();
     setData(loaded);
-    if (loaded.teachers.length > 0) {
-      setSTeacherId(loaded.teachers[0].id);
-    }
+    setSTeacherId(loaded.teachers.length > 0 ? loaded.teachers[0].id : "self");
     setSiteSettings(loadSiteSettings());
     fetchAnalytics();
   }, [fetchAnalytics]);
@@ -198,15 +234,31 @@ export default function PrivateAdminPage() {
   }
 
   function persistSiteSettings(next: SiteSettings, msg = "Site ayarları kaydedildi ve anında uygulandı!") {
+    if (!isSafeUrlOrEmpty(next.customLogoUrl, true)) {
+      showNotice("Geçersiz logo URL'si. Yalnızca https://, / veya yüklenen görsel kullanın.", "error");
+      return;
+    }
+    if (!isSafeUrlOrEmpty(next.footerInstagram) || !isSafeUrlOrEmpty(next.footerYoutube)) {
+      showNotice("Sosyal medya bağlantıları https:// ile başlamalıdır.", "error");
+      return;
+    }
     setSiteSettings(next);
     saveSiteSettings(next);
-    setSaveNotice(msg);
-    setTimeout(() => setSaveNotice(null), 2600);
+    showNotice(msg, "success");
   }
 
   function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showNotice("Lütfen geçerli bir görsel dosyası seçin.", "error");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showNotice("Logo dosyası en fazla 2 MB olabilir.", "error");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -222,11 +274,16 @@ export default function PrivateAdminPage() {
   function handleAddTeacher(e: React.FormEvent) {
     e.preventDefault();
     if (!tName.trim() || !tEmail.trim() || !tPassword.trim()) return;
+    const cleanEmail = tEmail.trim().toLowerCase();
+    if (data.teachers.some((t) => t.email.toLowerCase() === cleanEmail)) {
+      showNotice("Bu e-posta adresi ile kayıtlı bir öğretmen zaten var.", "error");
+      return;
+    }
     const newTeacher: TeacherAccount = {
       id: `t-${Date.now()}`,
       name: tName.trim(),
       school: tSchool.trim() || "Belirtilmedi",
-      email: tEmail.trim().toLowerCase(),
+      email: cleanEmail,
       phone: tPhone.trim(),
       password: tPassword.trim(),
       credits: 0,
@@ -238,32 +295,53 @@ export default function PrivateAdminPage() {
     setTEmail("");
     setTPhone("");
     setTPassword("");
+    showNotice("Yeni öğretmen eklendi.");
   }
 
   function handleDeleteTeacher(id: string) {
+    const teacher = data.teachers.find((t) => t.id === id);
+    const linkedCount = data.students.filter((s) => s.teacherId === id).length;
+    const confirmText = teacher
+      ? `${teacher.name} adlı öğretmeni${linkedCount > 0 ? ` ve bağlı ${linkedCount} öğrencisini` : ""} silmek istediğinize emin misiniz?`
+      : "Bu öğretmeni silmek istediğinize emin misiniz?";
+    if (!window.confirm(confirmText)) return;
+
+    const removedStudentIds = new Set(
+      data.students.filter((s) => s.teacherId === id).map((s) => s.id)
+    );
     updateStore({
       ...data,
       teachers: data.teachers.filter((t) => t.id !== id),
       students: data.students.filter((s) => s.teacherId !== id),
     });
+    if (getActiveTeacher()?.id === id) setActiveTeacher(null);
+    const activeSt = getActiveStudent();
+    if (activeSt && removedStudentIds.has(activeSt.id)) setActiveStudent(null);
+    showNotice("Öğretmen kaydı silindi.");
   }
 
   function handleAddStudent(e: React.FormEvent) {
     e.preventDefault();
     if (!sName.trim() || !sUsername.trim() || !sPassword.trim()) return;
-    if (containsProfanity(sUsername)) {
-      setSaveNotice("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+    const cleanUser = sUsername.trim().toLowerCase().replace(/\s+/g, ".");
+    if (containsProfanity(cleanUser)) {
+      showNotice("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.", "error");
       return;
     }
-    const teacherObj = data.teachers.find((t) => t.id === sTeacherId);
+    if (data.students.some((s) => s.username.toLowerCase() === cleanUser)) {
+      showNotice(`"${cleanUser}" kullanıcı adı zaten kayıtlı.`, "error");
+      return;
+    }
+    const resolvedTeacherId = sTeacherId || "self";
+    const teacherObj = data.teachers.find((t) => t.id === resolvedTeacherId);
     const newStudent: StudentAccount = {
       id: `s-${Date.now()}`,
-      teacherId: sTeacherId || data.teachers[0]?.id || "t-1",
+      teacherId: resolvedTeacherId,
       name: sName.trim(),
       school: sSchool.trim() || teacherObj?.school || "Bağımsız",
       phone: sPhone.trim() || undefined,
       className: sClass.trim() || "1-A",
-      username: sUsername.trim().toLowerCase(),
+      username: cleanUser,
       password: sPassword.trim(),
       level: sLevel,
       stars: 0,
@@ -276,53 +354,92 @@ export default function PrivateAdminPage() {
     setSClass("");
     setSUsername("");
     setSPassword("");
+    showNotice("Yeni öğrenci eklendi.");
   }
 
   function handleDeleteStudent(id: string) {
+    const student = data.students.find((s) => s.id === id);
+    if (student && !window.confirm(`${student.name} adlı öğrenciyi silmek istediğinize emin misiniz?`)) {
+      return;
+    }
     updateStore({
       ...data,
       students: data.students.filter((s) => s.id !== id),
     });
+    if (getActiveStudent()?.id === id) setActiveStudent(null);
+    showNotice("Öğrenci kaydı silindi.");
   }
 
   function saveEditedTeacher() {
     if (!editingTeacher || !editingTeacher.name.trim() || !editingTeacher.email.trim()) return;
+    const cleanEmail = editingTeacher.email.trim().toLowerCase();
+    if (
+      data.teachers.some(
+        (t) => t.id !== editingTeacher.id && t.email.toLowerCase() === cleanEmail
+      )
+    ) {
+      showNotice("Bu e-posta başka bir öğretmene ait.", "error");
+      return;
+    }
+    let updatedT: TeacherAccount | null = null;
     updateStore({
       ...data,
-      teachers: data.teachers.map((t) =>
-        t.id === editingTeacher.id
-          ? {
-              ...editingTeacher,
-              name: editingTeacher.name.trim(),
-              school: editingTeacher.school.trim() || "Belirtilmedi",
-              email: editingTeacher.email.trim().toLowerCase(),
-              phone: editingTeacher.phone?.trim() || "",
-              password: editingTeacher.password.trim() || t.password,
-            }
-          : t
-      ),
+      teachers: data.teachers.map((t) => {
+        if (t.id !== editingTeacher.id) return t;
+        updatedT = {
+          ...editingTeacher,
+          name: editingTeacher.name.trim(),
+          school: editingTeacher.school.trim() || "Belirtilmedi",
+          email: cleanEmail,
+          phone: editingTeacher.phone?.trim() || "",
+          password: editingTeacher.password.trim() || t.password,
+        };
+        return updatedT;
+      }),
     });
+    if (updatedT && getActiveTeacher()?.id === editingTeacher.id) {
+      setActiveTeacher(updatedT);
+    }
     setEditingTeacher(null);
+    showNotice("Öğretmen bilgileri güncellendi.");
   }
 
   function saveEditedStudent() {
     if (!editingStudent || !editingStudent.name.trim() || !editingStudent.username.trim()) return;
+    const cleanUser = editingStudent.username.trim().toLowerCase().replace(/\s+/g, ".");
+    if (containsProfanity(cleanUser)) {
+      showNotice("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.", "error");
+      return;
+    }
+    if (
+      data.students.some(
+        (s) => s.id !== editingStudent.id && s.username.toLowerCase() === cleanUser
+      )
+    ) {
+      showNotice(`"${cleanUser}" kullanıcı adı başka bir öğrenciye ait.`, "error");
+      return;
+    }
+    let updatedS: StudentAccount | null = null;
     updateStore({
       ...data,
-      students: data.students.map((s) =>
-        s.id === editingStudent.id
-          ? {
-              ...editingStudent,
-              name: editingStudent.name.trim(),
-              school: editingStudent.school?.trim() || s.school,
-              className: editingStudent.className.trim() || "1-A",
-              username: editingStudent.username.trim().toLowerCase(),
-              password: editingStudent.password.trim() || "1234",
-            }
-          : s
-      ),
+      students: data.students.map((s) => {
+        if (s.id !== editingStudent.id) return s;
+        updatedS = {
+          ...editingStudent,
+          name: editingStudent.name.trim(),
+          school: editingStudent.school?.trim() || s.school,
+          className: editingStudent.className.trim() || "1-A",
+          username: cleanUser,
+          password: editingStudent.password.trim() || s.password,
+        };
+        return updatedS;
+      }),
     });
+    if (updatedS && getActiveStudent()?.id === editingStudent.id) {
+      setActiveStudent(updatedS);
+    }
     setEditingStudent(null);
+    showNotice("Öğrenci bilgileri güncellendi.");
   }
 
   function exportAllJson() {
@@ -344,19 +461,58 @@ export default function PrivateAdminPage() {
 
   function importAllJson(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result)) as {
-          platformData?: PlatformData;
-          siteSettings?: SiteSettings;
+          platformData?: Partial<PlatformData>;
+          siteSettings?: Partial<SiteSettings>;
         };
-        if (parsed.platformData) updateStore(parsed.platformData);
-        if (parsed.siteSettings)
-          persistSiteSettings(parsed.siteSettings, "Yedekten başarıyla geri yüklendi!");
+        if (!parsed || typeof parsed !== "object" || (!parsed.platformData && !parsed.siteSettings)) {
+          showNotice("Geçersiz yedek dosyası: beklenen veri alanları bulunamadı.", "error");
+          return;
+        }
+        if (parsed.platformData && typeof parsed.platformData === "object") {
+          const pd = parsed.platformData;
+          const sanitized: PlatformData = {
+            teachers: Array.isArray(pd.teachers) ? pd.teachers : data.teachers,
+            students: Array.isArray(pd.students) ? pd.students : data.students,
+            weeklyScores: Array.isArray(pd.weeklyScores) ? pd.weeklyScores : data.weeklyScores,
+            summerSchool:
+              pd.summerSchool && typeof pd.summerSchool.enabled === "boolean"
+                ? {
+                    enabled: pd.summerSchool.enabled,
+                    defaultWeeks:
+                      typeof pd.summerSchool.defaultWeeks === "number"
+                        ? Math.min(8, Math.max(3, Math.round(pd.summerSchool.defaultWeeks)))
+                        : 4,
+                  }
+                : data.summerSchool,
+            weekAccess:
+              pd.weekAccess && typeof pd.weekAccess.lockEnabled === "boolean"
+                ? {
+                    lockEnabled: pd.weekAccess.lockEnabled,
+                    maxUnlockedWeek:
+                      typeof pd.weekAccess.maxUnlockedWeek === "number"
+                        ? Math.min(TOTAL_WEEKS, Math.max(1, Math.round(pd.weekAccess.maxUnlockedWeek)))
+                        : TOTAL_WEEKS,
+                  }
+                : data.weekAccess,
+          };
+          updateStore(sanitized);
+        }
+        if (parsed.siteSettings && typeof parsed.siteSettings === "object") {
+          persistSiteSettings(
+            { ...DEFAULT_SITE_SETTINGS, ...parsed.siteSettings },
+            "Yedekten başarıyla geri yüklendi!"
+          );
+        } else {
+          showNotice("Platform verileri yedekten başarıyla geri yüklendi!");
+        }
       } catch {
-        setSaveNotice("Geçersiz yedek dosyası.");
+        showNotice("Geçersiz yedek dosyası.", "error");
       }
     };
     reader.readAsText(file);
@@ -531,11 +687,21 @@ export default function PrivateAdminPage() {
           </div>
         </div>
 
-        {/* Save Toast */}
-        {saveNotice && (
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-950/60 px-4 py-3 text-xs font-extrabold text-emerald-200 shadow-lg">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            <span>{saveNotice}</span>
+        {/* Save / Error Toast */}
+        {notice && (
+          <div
+            className={`flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-extrabold shadow-lg ${
+              notice.type === "error"
+                ? "border-rose-500/40 bg-rose-950/70 text-rose-200"
+                : "border-emerald-500/40 bg-emerald-950/60 text-emerald-200"
+            }`}
+          >
+            {notice.type === "error" ? (
+              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            )}
+            <span>{notice.text}</span>
           </div>
         )}
 
@@ -1712,7 +1878,7 @@ export default function PrivateAdminPage() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-300">
                   <span>Varsayılan Hafta:</span>
-                  {[3, 4, 5, 6, 8].map((w) => (
+                  {[3, 4, 5, 6, 7, 8].map((w) => (
                     <button
                       key={w}
                       onClick={() =>
@@ -1766,7 +1932,7 @@ export default function PrivateAdminPage() {
                   <input
                     type="range"
                     min={1}
-                    max={37}
+                    max={TOTAL_WEEKS}
                     value={data.weekAccess.maxUnlockedWeek}
                     onChange={(e) =>
                       updateStore({
@@ -1782,7 +1948,7 @@ export default function PrivateAdminPage() {
                   <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-extrabold text-emerald-300">
                     Canlı: {data.weekAccess.maxUnlockedWeek}. Hafta
                   </span>
-                  {data.weekAccess.maxUnlockedWeek < 37 && (
+                  {data.weekAccess.maxUnlockedWeek < TOTAL_WEEKS && (
                     <button
                       type="button"
                       onClick={() =>
@@ -1802,7 +1968,15 @@ export default function PrivateAdminPage() {
                   )}
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Lig Kilidi aktifken: <strong>1–{Math.max(1, data.weekAccess.maxUnlockedWeek - 1)}. haftalar</strong> Antrenman Modu (sıralama dondurulur), <strong>{data.weekAccess.maxUnlockedWeek}. hafta</strong> Canlı Lig, sonraki haftalar Kilitli olur.
+                  {data.weekAccess.maxUnlockedWeek === 1 ? (
+                    <>
+                      Lig Kilidi aktifken: <strong>1. hafta</strong> Canlı Lig, <strong>2. hafta ve sonrası</strong> Kilitli olur.
+                    </>
+                  ) : (
+                    <>
+                      Lig Kilidi aktifken: <strong>1–{data.weekAccess.maxUnlockedWeek - 1}. haftalar</strong> Antrenman Modu (sıralama dondurulur), <strong>{data.weekAccess.maxUnlockedWeek}. hafta</strong> Canlı Lig, sonraki haftalar Kilitli olur.
+                    </>
+                  )}
                 </p>
               </div>
             </div>

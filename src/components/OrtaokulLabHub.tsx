@@ -33,7 +33,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { GamificationHUD } from "@/components/GamificationHUD";
 import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import { InfiniteModeBar, isArenaPermanentlyUnlocked, markArenaUnlocked, recordArenaWin, type InfiniteTier } from "@/components/InfiniteModeBar";
@@ -42,6 +41,7 @@ import {
   canEarnForGrade,
   playLevelUpFanfare,
   playSuccessChime,
+  playWrongSoft,
   recordGamificationWin,
 } from "@/lib/gamification";
 import { speakTr, unlockMobileAudio } from "@/lib/preschoolAudio";
@@ -73,7 +73,6 @@ const MODULE_ORDER: { id: LabModule; title: string; sub: string; color: string; 
   { id: "iot", title: "Ağ & IoT Güvenlik", sub: "2 Siber Görev", color: "from-slate-600 to-indigo-700", icon: Shield },
 ];
 
-const TOTAL_WEEK_TASKS = 19; // 3+3+3+2+2+2+1+1+2
 const RESISTORS = [47, 100, 220, 330, 470, 1000, 4700];
 
 const GATE_TURKISH: Record<GateType, { label: string; analogy: string }> = {
@@ -84,7 +83,9 @@ const GATE_TURKISH: Record<GateType, { label: string; analogy: string }> = {
   NOR: { label: "NOR (VEYA Değil)", analogy: "OR'un tam tersi: Sadece ikisi de 0 olursa ÇALIŞIR (1)." },
 };
 
-const DIR_ARROW: Record<number, string> = { 0: "➡️", 1: "⬇️", 2: "⬅️", 3: "⬆️" };
+function cleanMissionTitle(title: string): string {
+  return title.replace(/^\d+\.\s*Hafta\s*[•·-]\s*/i, "");
+}
 
 const ORTAOKUL_LESSONS: Record<
   LabModule,
@@ -231,12 +232,12 @@ export function OrtaokulLabHub() {
   // Kahoot-style ranking integration
   const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
   const taskStartRef = useRef<number>(0);
+  const robotRunIdRef = useRef<number>(0);
   const [streak, setStreak] = useState(0);
+  const [weekPoints, setWeekPoints] = useState(0);
   const [attemptTimeMs, setAttemptTimeMs] = useState(0);
   const [lastEarnText, setLastEarnText] = useState<string | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState(0);
-  const [gamifyRefresh, setGamifyRefresh] = useState(0);
-  const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
   const persistMiddleProgress = (nextCircuit: number[], nextLab: number[]) => {
     try {
@@ -249,13 +250,18 @@ export function OrtaokulLabHub() {
     }
   };
 
-  const pickArenaWeekForTier = (t: InfiniteTier) => {
+  const pickArenaWeekForTier = (t: InfiniteTier, avoidWeek?: number) => {
     const [min, max] =
       t === "kolay" ? [1, 9] : t === "orta" ? [10, 19] : t === "zor" ? [20, 28] : [29, ORTAOKUL_TOTAL_WEEKS];
-    return min + Math.floor(Math.random() * (max - min + 1));
+    let picked = min + Math.floor(Math.random() * (max - min + 1));
+    if (avoidWeek !== undefined && max > min && picked === avoidWeek) {
+      picked = min + ((picked - min + 1) % (max - min + 1));
+    }
+    return picked;
   };
 
   useEffect(() => {
+    const syncAuth = () => setActiveStudentState(getActiveStudent());
     const st = getActiveStudent();
     setActiveStudentState(st);
     setSeedOffset(Math.floor(Math.random() * 10000));
@@ -280,6 +286,11 @@ export function OrtaokulLabHub() {
     } catch {
       // ignore
     }
+    window.addEventListener("rk-auth-changed", syncAuth);
+    return () => {
+      robotRunIdRef.current += 1;
+      window.removeEventListener("rk-auth-changed", syncAuth);
+    };
   }, []);
 
   const weekData = useMemo(() => generateOrtaokulWeek(week, seedOffset), [week, seedOffset]);
@@ -328,11 +339,23 @@ export function OrtaokulLabHub() {
   const [iotIdx, setIotIdx] = useState(0);
   const [iotPick, setIotPick] = useState<string | null>(null);
 
+  const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
+
   useEffect(() => {
     taskStartRef.current = Date.now();
   }, [week, mod, sensorIdx, logicIdx, debugIdx, robotIdx, elecIdx, algoIdx, iotIdx]);
 
-  const sMission = weekData.sensors[sensorIdx] || weekData.sensors[0];
+  useEffect(() => {
+    setSensorVal(sMission.initialVal);
+    setSensorSwitch(false);
+    setSensorFeedback(null);
+  }, [sMission.id, sMission.initialVal, seedOffset]);
+
+  useEffect(() => {
+    robotRunIdRef.current += 1;
+    setRobotRunning(false);
+    setActiveCmdIdx(null);
+  }, [mod, robotIdx, week, seedOffset]);
   const sConditionMet =
     sMission.compare === "band"
       ? sensorVal >= sMission.threshold && sensorVal <= (sMission.thresholdMax ?? sMission.threshold)
@@ -357,11 +380,17 @@ export function OrtaokulLabHub() {
   const ledStatus =
     currentMa > eTask.maxMa ? "burned" : currentMa >= eTask.minMa ? "safe" : "dim";
 
-  const selectWeek = (w: number) => {
+  const selectWeek = (w: number, clearArenaDone = false) => {
+    robotRunIdRef.current += 1;
     setWeek(w);
-    const nextSeed = Math.floor(Math.random() * 10000);
+    const nextSeed = seedOffset + 1 + Math.floor(Math.random() * 1000);
     setSeedOffset(nextSeed);
-    setStartedMods({});
+    setWeekPoints(0);
+    setAttemptTimeMs(0);
+    setStreak(0);
+    if (clearArenaDone) {
+      setDoneIds([]);
+    }
     const next = generateOrtaokulWeek(w, nextSeed);
     setSensorIdx(0);
     setSensorVal(next.sensors[0].initialVal);
@@ -390,19 +419,27 @@ export function OrtaokulLabHub() {
     setActiveCmdIdx(null);
   };
 
+  const missionDoneKey = (key: string) =>
+    labMode === "infinite" ? `${key}@${seedOffset}` : key;
+
+  const isMissionDone = (key: string) => doneIds.includes(missionDoneKey(key));
+
   const completeMission = (key: string) => {
-    if (doneIds.includes(key)) return;
+    const scopedKey = missionDoneKey(key);
+    if (doneIds.includes(scopedKey)) return;
     const elapsedMs = Math.max(500, Date.now() - taskStartRef.current);
     const nextStreak = streak + 1;
     const earned = calculateKahootPoints(elapsedMs, 0, nextStreak);
     const nextPoints = points + earned.points;
+    const nextWeekPoints = weekPoints + earned.points;
     const nextTime = attemptTimeMs + elapsedMs;
-    const nextDone = [...doneIds, key];
+    const nextDone = [...doneIds, scopedKey];
     const weekDone = nextDone.filter((id) => id.includes(`-${week}-`)).length;
 
     setStreak(nextStreak);
     setDoneIds(nextDone);
     setPoints(nextPoints);
+    setWeekPoints(nextWeekPoints);
     setAttemptTimeMs(nextTime);
     setLastEarnText(
       `+${earned.points} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`
@@ -412,6 +449,7 @@ export function OrtaokulLabHub() {
     if (labMode === "infinite") {
       setLabInfSolved((c) => c + 1);
       recordArenaWin("middle_lab", labTier);
+      playSuccessChime();
     } else {
       if (week <= 15 && !labSolved.includes(week)) {
         const nextLab = [...labSolved, week];
@@ -422,25 +460,15 @@ export function OrtaokulLabHub() {
         }
       }
       const g = recordGamificationWin({
-        points: 0,
+        points: earned.points,
         streak: nextStreak,
         difficulty: "basic",
         category: "Ortaokul",
       });
-      setGamifyRefresh((r) => r + 1);
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
-        setCelebration({
-          id: Date.now(),
-          text: g.leveledUp
-            ? "Seviye Atladın! Harikasın! 🚀"
-            : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
-        });
       } else {
         playSuccessChime();
-        if (nextStreak >= 3) {
-          setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
-        }
       }
     }
 
@@ -448,7 +476,7 @@ export function OrtaokulLabHub() {
       saveBestWeeklyAttempt({
         student: activeStudent,
         week,
-        attemptPoints: nextPoints,
+        attemptPoints: nextWeekPoints,
         completedCount: weekDone,
         totalTimeMs: nextTime,
       });
@@ -456,24 +484,9 @@ export function OrtaokulLabHub() {
     }
   };
 
-  const nextModuleOf = (current: LabModule): { id: LabModule; title: string } | null => {
-    const i = MODULE_ORDER.findIndex((m) => m.id === current);
-    if (i < 0 || i >= MODULE_ORDER.length - 1) return null;
-    return { id: MODULE_ORDER[i + 1].id, title: MODULE_ORDER[i + 1].title };
-  };
-
-  const goNextModuleOrWeek = (current: LabModule) => {
-    const nxt = nextModuleOf(current);
-    if (nxt) {
-      setMod(nxt.id);
-    } else if (week < ORTAOKUL_TOTAL_WEEKS) {
-      selectWeek(week + 1);
-      setMod("sensor");
-    }
-  };
-
   const runRobot = async () => {
     if (robotRunning || cmds.length === 0) return;
+    const runId = ++robotRunIdRef.current;
     setRobotRunning(true);
     setRobotFeedback(null);
     let x = rTask.start.x;
@@ -484,8 +497,10 @@ export function OrtaokulLabHub() {
     setRobotPos({ x, y, dir });
 
     for (let i = 0; i < cmds.length; i++) {
+      if (robotRunIdRef.current !== runId) return;
       setActiveCmdIdx(i);
       await new Promise((res) => setTimeout(res, 420));
+      if (robotRunIdRef.current !== runId) return;
       const c = cmds[i];
       if (c === "L") dir = (dir + 3) % 4;
       else if (c === "R") dir = (dir + 1) % 4;
@@ -497,6 +512,8 @@ export function OrtaokulLabHub() {
           setRobotFeedback(`✗ ${i + 1}. komutta saha dışına çıktı! Yön okunu kontrol edip düzelt.`);
           setActiveCmdIdx(null);
           setRobotRunning(false);
+          setStreak(0);
+          playWrongSoft();
           return;
         }
         if (rTask.obstacles.some((o) => o.x === nx && o.y === ny)) {
@@ -504,6 +521,8 @@ export function OrtaokulLabHub() {
           setRobotFeedback(`✗ ${i + 1}. komutta engele çarptı! Önce yönünü değiştir.`);
           setActiveCmdIdx(null);
           setRobotRunning(false);
+          setStreak(0);
+          playWrongSoft();
           return;
         }
         x = nx;
@@ -512,12 +531,15 @@ export function OrtaokulLabHub() {
       setRobotPos({ x, y, dir });
     }
 
+    if (robotRunIdRef.current !== runId) return;
     setActiveCmdIdx(null);
     setRobotRunning(false);
     if (x === rTask.goal.x && y === rTask.goal.y) {
       completeMission(rTask.id);
       setRobotFeedback("✓ Tebrikler! Robot adım adım hedefe ulaştı.");
     } else {
+      setStreak(0);
+      playWrongSoft();
       setRobotFeedback("Henüz hedef yıldıza ulaşmadı. Eksik komut ekle veya yönü kontrol et!");
     }
   };
@@ -573,9 +595,9 @@ export function OrtaokulLabHub() {
 
   const renderNextButton = (
     _currentMod: LabModule,
-    _isLastInMod: boolean,
+    isLastInMod: boolean,
     isCurrentDone: boolean,
-    _onNextInMod: () => void
+    onNextInMod: () => void
   ) => {
     if (!isCurrentDone) {
       return (
@@ -585,10 +607,22 @@ export function OrtaokulLabHub() {
         </span>
       );
     }
+    if (!isLastInMod) {
+      return (
+        <button
+          type="button"
+          onClick={onNextInMod}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-sky-700"
+        >
+          Sonraki Görev <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      );
+    }
     if (labMode === "infinite") {
       return (
         <button
-          onClick={() => selectWeek(pickArenaWeekForTier(labTier))}
+          type="button"
+          onClick={() => selectWeek(pickArenaWeekForTier(labTier, week), true)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-violet-700"
         >
           Yeni Oyun <ArrowRight className="h-3.5 w-3.5" />
@@ -598,6 +632,7 @@ export function OrtaokulLabHub() {
     if (week < 15) {
       return (
         <button
+          type="button"
           onClick={() => selectWeek(week + 1)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
         >
@@ -607,10 +642,11 @@ export function OrtaokulLabHub() {
     }
     return (
       <button
+        type="button"
         onClick={() => {
           markArenaUnlocked("middle_lab");
           setLabMode("infinite");
-          selectWeek(pickArenaWeekForTier(labTier));
+          selectWeek(pickArenaWeekForTier(labTier, week), true);
         }}
         className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-indigo-700"
       >
@@ -630,7 +666,7 @@ export function OrtaokulLabHub() {
               <Cpu className="h-3.5 w-3.5 text-emerald-600" />
               10–14 Yaş • Ortaokul • 9 İnteraktif Modül
             </span>
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${tierMeta.color}`}>
+            <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
               {tierMeta.label}
             </span>
           </div>
@@ -829,7 +865,7 @@ export function OrtaokulLabHub() {
         </div>
       )}
 
-      {/* View 4: 37-Week Full Lab Workspace */}
+      {/* View 4: Temel Parkur + Seviye Arenası Lab Workspace */}
       {hubView === "lab" && (
       <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
@@ -856,7 +892,7 @@ export function OrtaokulLabHub() {
         onModeChange={(m) => {
           setLabMode(m);
           if (m === "infinite") {
-            selectWeek(pickArenaWeekForTier(labTier));
+            selectWeek(pickArenaWeekForTier(labTier, week), true);
           } else {
             const firstUnsolved = Array.from({ length: 15 }, (_, i) => i + 1).find((w) => !labSolved.includes(w)) ?? 15;
             selectWeek(firstUnsolved);
@@ -865,7 +901,7 @@ export function OrtaokulLabHub() {
         tier={labTier}
         onTierChange={(t) => {
           setLabTier(t);
-          selectWeek(pickArenaWeekForTier(t));
+          selectWeek(pickArenaWeekForTier(t, week), true);
         }}
         basicDoneCount={labSolved.filter((id) => id <= 15).length}
         basicTotal={15}
@@ -906,7 +942,7 @@ export function OrtaokulLabHub() {
           <span>⚔️ Seviye Arenası • {labTier.toUpperCase()} Görev Seti (Modül #{week})</span>
           <button
             type="button"
-            onClick={() => selectWeek(pickArenaWeekForTier(labTier))}
+            onClick={() => selectWeek(pickArenaWeekForTier(labTier, week), true)}
             className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
           >
             Yeni Oyun
@@ -1023,10 +1059,10 @@ export function OrtaokulLabHub() {
                       {sMission.sensor === "soil" && <span className="text-lg">🌱</span>}
                       {sMission.sensor === "gas" && <span className="text-lg">🚨</span>}
                       {sMission.sensor === "sound" && <span className="text-lg">🎤</span>}
-                      {sMission.title}
+                      {cleanMissionTitle(sMission.title)}
                     </h2>
                     <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">
-                      {sMission.stage === 1 ? "Aşama 1: Tek Eşik" : sMission.stage === 2 ? "Aşama 2: Aralık" : "Aşama 3: Çift Koşul"}
+                      {sensorIdx + 1}/{weekData.sensors.length} • {sMission.stage === 1 ? "Tek Eşik" : sMission.stage === 2 ? "Aralık" : "Çift Koşul"}
                     </span>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${sActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
@@ -1242,9 +1278,9 @@ export function OrtaokulLabHub() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { const p = Math.max(0, sensorIdx - 1); setSensorIdx(p); setSensorVal(weekData.sensors[p].initialVal); setSensorSwitch(false); setSensorFeedback(null); }} disabled={sensorIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={() => { if (sActive) { completeMission(sMission.id); setSensorFeedback("✓ Sensör eşiği başarıyla tetiklendi!"); } else { setSensorFeedback("Çıkış henüz aktif değil. İstenen aralığı ve varsa anahtarı kontrol et!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Doğrula</button>
-                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, doneIds.includes(sMission.id), () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorSwitch(false); setSensorFeedback(null); })}
+                <button type="button" onClick={() => { const p = Math.max(0, sensorIdx - 1); setSensorIdx(p); setSensorVal(weekData.sensors[p].initialVal); setSensorSwitch(false); setSensorFeedback(null); }} disabled={sensorIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                <button type="button" onClick={() => { if (sActive) { completeMission(sMission.id); setSensorFeedback("✓ Sensör eşiği başarıyla tetiklendi!"); } else { setStreak(0); playWrongSoft(); setSensorFeedback("Çıkış henüz aktif değil. İstenen aralığı ve varsa anahtarı kontrol et!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Doğrula</button>
+                {renderNextButton("sensor", sensorIdx === weekData.sensors.length - 1, isMissionDone(sMission.id), () => { const n = sensorIdx + 1; setSensorIdx(n); setSensorVal(weekData.sensors[n].initialVal); setSensorSwitch(false); setSensorFeedback(null); })}
               </div>
             </>
           )}
@@ -1254,7 +1290,7 @@ export function OrtaokulLabHub() {
             <>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-slate-900">{lMission.title}</h2>
+                  <h2 className="text-lg font-extrabold text-slate-900">{cleanMissionTitle(lMission.title)}</h2>
                   <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">{logicIdx + 1}/{weekData.logics.length}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -1296,9 +1332,9 @@ export function OrtaokulLabHub() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { setLogicIdx((i) => Math.max(0, i - 1)); setLogicFeedback(null); }} disabled={logicIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={() => { if (gate === lMission.targetGate) { completeMission(lMission.id); setLogicFeedback(`✓ Doğru kapı: ${gate} (+100 Puan)!`); } else { setLogicFeedback(`${gate} kapısı bu görevi sağlamıyor.`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Kontrol Et</button>
-                {renderNextButton("logic", logicIdx === weekData.logics.length - 1, doneIds.includes(lMission.id), () => { setLogicIdx((i) => i + 1); setLogicFeedback(null); })}
+                <button type="button" onClick={() => { setLogicIdx((i) => Math.max(0, i - 1)); setLogicFeedback(null); }} disabled={logicIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                <button type="button" onClick={() => { if (gate === lMission.targetGate) { completeMission(lMission.id); setLogicFeedback(`✓ Doğru kapı: ${gate}!`); } else { setStreak(0); playWrongSoft(); setLogicFeedback(`${gate} kapısı bu görevi sağlamıyor.`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"><CheckCircle2 className="h-4 w-4" /> Kontrol Et</button>
+                {renderNextButton("logic", logicIdx === weekData.logics.length - 1, isMissionDone(lMission.id), () => { setLogicIdx((i) => i + 1); setLogicFeedback(null); })}
               </div>
             </>
           )}
@@ -1322,19 +1358,33 @@ export function OrtaokulLabHub() {
                   </div>
                   <div className="space-y-1 p-3 font-mono text-xs sm:text-sm">
                     {dTask.lines.map((line, i) => (
-                      <button key={line} type="button" onClick={() => { setPickedLine(i); if (i === dTask.bugLine) completeMission(dTask.id); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${pickedLine === i ? (i === dTask.bugLine ? "bg-emerald-600 text-white" : "bg-rose-600 text-white") : "text-slate-200 hover:bg-slate-800"}`}>
+                      <button
+                        key={`${i}-${line}`}
+                        type="button"
+                        onClick={() => {
+                          if (pickedLine === dTask.bugLine) return;
+                          setPickedLine(i);
+                          if (i === dTask.bugLine) {
+                            completeMission(dTask.id);
+                          } else {
+                            setStreak(0);
+                            playWrongSoft();
+                          }
+                        }}
+                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${pickedLine === i ? (i === dTask.bugLine ? "bg-emerald-600 text-white" : "bg-rose-600 text-white") : "text-slate-200 hover:bg-slate-800"}`}
+                      >
                         <span className="w-5 text-slate-500 select-none">{i + 1}</span>
                         <span className="flex-1">{line}</span>
                       </button>
                     ))}
                   </div>
                 </div>
-                {pickedLine === dTask.bugLine && <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm text-emerald-900 space-y-1"><p className="font-extrabold">✓ Hatayı buldun! (+100 Puan)</p><p>Doğrusu: <code className="rounded bg-white px-1.5 py-0.5 font-bold">{dTask.fix}</code></p><p>{dTask.explain}</p></div>}
+                {pickedLine === dTask.bugLine && <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm text-emerald-900 space-y-1"><p className="font-extrabold">✓ Hatayı buldun!</p><p>Doğrusu: <code className="rounded bg-white px-1.5 py-0.5 font-bold">{dTask.fix}</code></p><p>{dTask.explain}</p></div>}
                 {pickedLine !== null && pickedLine !== dTask.bugLine && <div className="rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800">✗ Bu satır doğru görünüyor. Başka satıra dokun!</div>}
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <button onClick={() => { setDebugIdx((i) => Math.max(0, i - 1)); setPickedLine(null); }} disabled={debugIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                {renderNextButton("debug", debugIdx === weekData.debugs.length - 1, doneIds.includes(dTask.id), () => { setDebugIdx((i) => i + 1); setPickedLine(null); })}
+                <button type="button" onClick={() => { setDebugIdx((i) => Math.max(0, i - 1)); setPickedLine(null); }} disabled={debugIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                {renderNextButton("debug", debugIdx === weekData.debugs.length - 1, isMissionDone(dTask.id), () => { setDebugIdx((i) => i + 1); setPickedLine(null); })}
               </div>
             </>
           )}
@@ -1344,10 +1394,13 @@ export function OrtaokulLabHub() {
             <>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-slate-900">{rTask.title}</h2>
+                  <h2 className="text-lg font-extrabold text-slate-900">{cleanMissionTitle(rTask.title)}</h2>
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{robotIdx + 1}/{weekData.robots.length}</span>
                 </div>
-                <div className="mx-auto grid max-w-xs grid-cols-4 gap-2 rounded-3xl border-2 border-slate-700 bg-slate-900 p-3.5 shadow-inner">
+                <div
+                  className="mx-auto grid max-w-xs gap-2 rounded-3xl border-2 border-slate-700 bg-slate-900 p-3.5 shadow-inner"
+                  style={{ gridTemplateColumns: `repeat(${rTask.gridSize}, minmax(0, 1fr))` }}
+                >
                   {Array.from({ length: rTask.gridSize * rTask.gridSize }, (_, idx) => {
                     const x = idx % rTask.gridSize;
                     const y = Math.floor(idx / rTask.gridSize);
@@ -1398,9 +1451,9 @@ export function OrtaokulLabHub() {
                 {robotFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{robotFeedback}</p>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { setRobotIdx((i) => Math.max(0, i - 1)); setCmds([]); setRobotPos(null); setRobotFeedback(null); }} disabled={robotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                <button onClick={runRobot} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><Play className="h-3.5 w-3.5" /> Çalıştır</button>
-                {renderNextButton("robot", robotIdx === weekData.robots.length - 1, doneIds.includes(rTask.id), () => { setRobotIdx((i) => i + 1); setCmds([]); setRobotPos(null); setRobotFeedback(null); })}
+                <button type="button" onClick={() => { setRobotIdx((i) => Math.max(0, i - 1)); setCmds([]); setRobotPos(null); setRobotFeedback(null); }} disabled={robotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                <button type="button" disabled={robotRunning || cmds.length === 0} onClick={runRobot} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50"><Play className="h-3.5 w-3.5" /> Çalıştır</button>
+                {renderNextButton("robot", robotIdx === weekData.robots.length - 1, isMissionDone(rTask.id), () => { setRobotIdx((i) => i + 1); setCmds([]); setRobotPos(null); setRobotFeedback(null); })}
               </div>
             </>
           )}
@@ -1410,9 +1463,9 @@ export function OrtaokulLabHub() {
             <>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-slate-900">{eTask.title}</h2>
+                  <h2 className="text-lg font-extrabold text-slate-900">{cleanMissionTitle(eTask.title)}</h2>
                   <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-                    {eTask.kind === "ohm" ? `${eTask.voltage}V Kaynak` : "Devre Hesabı"}
+                    {elecIdx + 1}/{weekData.electronics.length} • {eTask.kind === "ohm" ? `${eTask.voltage}V Kaynak` : "Devre Hesabı"}
                   </span>
                 </div>
 
@@ -1462,12 +1515,16 @@ export function OrtaokulLabHub() {
                       {(eTask.options || []).map((opt) => (
                         <button
                           key={opt}
+                          type="button"
                           onClick={() => {
+                            if (elecQuizPick === eTask.answer) return;
                             setElecQuizPick(opt);
                             if (opt === eTask.answer) {
                               completeMission(eTask.id);
                               setElecFeedback(`✓ Doğru! (${eTask.answer})`);
                             } else {
+                              setStreak(0);
+                              playWrongSoft();
                               setElecFeedback("✗ Tekrar hesapla!");
                             }
                           }}
@@ -1489,11 +1546,11 @@ export function OrtaokulLabHub() {
                 {elecFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{elecFeedback}</p>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecQuizPick(null); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                <button type="button" onClick={() => { setElecIdx((i) => Math.max(0, i - 1)); setResistor(47); setElecQuizPick(null); setElecFeedback(null); }} disabled={elecIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
                 {eTask.kind === "ohm" && (
-                  <button onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setElecFeedback("Akımı 5–25 mA aralığına getiren direnci seç!"); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
+                  <button type="button" onClick={() => { if (ledStatus === "safe") { completeMission(eTask.id); setElecFeedback(`✓ Doğru direnç (${resistor}Ω → ${currentMa} mA)!`); } else { setStreak(0); playWrongSoft(); setElecFeedback(`Akımı ${eTask.minMa}–${eTask.maxMa} mA aralığına getiren direnci seç!`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Test Et</button>
                 )}
-                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, doneIds.includes(eTask.id), () => { setElecIdx((i) => i + 1); setResistor(47); setElecQuizPick(null); setElecFeedback(null); })}
+                {renderNextButton("electronics", elecIdx === weekData.electronics.length - 1, isMissionDone(eTask.id), () => { setElecIdx((i) => i + 1); setResistor(47); setElecQuizPick(null); setElecFeedback(null); })}
               </div>
             </>
           )}
@@ -1510,17 +1567,17 @@ export function OrtaokulLabHub() {
                 <p className="text-sm font-bold text-slate-800">{aTask.prompt}</p>
                 <div className="grid grid-cols-2 gap-3">
                   {aTask.options.map((opt) => (
-                    <button key={opt} onClick={() => { setAlgoPick(opt); if (opt === aTask.answer) completeMission(aTask.id); }} className={`rounded-2xl border-2 py-3.5 text-base font-extrabold transition ${algoPick === opt ? (opt === aTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-purple-400"}`}>
+                    <button key={opt} type="button" onClick={() => { if (algoPick === aTask.answer) return; setAlgoPick(opt); if (opt === aTask.answer) { completeMission(aTask.id); } else { setStreak(0); playWrongSoft(); } }} className={`rounded-2xl border-2 py-3.5 text-base font-extrabold transition ${algoPick === opt ? (opt === aTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-purple-400"}`}>
                       {opt}
                     </button>
                   ))}
                 </div>
-                {algoPick === aTask.answer && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">✓ Doğru! {aTask.explain} (+120 Puan)</div>}
+                {algoPick === aTask.answer && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">✓ Doğru! {aTask.explain}</div>}
                 {algoPick !== null && algoPick !== aTask.answer && <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800">✗ Tekrar hesapla!</div>}
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <button onClick={() => { setAlgoIdx((i) => Math.max(0, i - 1)); setAlgoPick(null); }} disabled={algoIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                {renderNextButton("algo", algoIdx === weekData.algos.length - 1, doneIds.includes(aTask.id), () => { setAlgoIdx((i) => i + 1); setAlgoPick(null); })}
+                <button type="button" onClick={() => { setAlgoIdx((i) => Math.max(0, i - 1)); setAlgoPick(null); }} disabled={algoIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                {renderNextButton("algo", algoIdx === weekData.algos.length - 1, isMissionDone(aTask.id), () => { setAlgoIdx((i) => i + 1); setAlgoPick(null); })}
               </div>
             </>
           )}
@@ -1528,7 +1585,7 @@ export function OrtaokulLabHub() {
           {mod === "binary" && (
             <>
               <div className="space-y-5">
-                <h2 className="text-lg font-extrabold text-slate-900">{bTask.title}</h2>
+                <h2 className="text-lg font-extrabold text-slate-900">{cleanMissionTitle(bTask.title)}</h2>
                 <p className="text-sm font-bold text-slate-700">
                   Bit anahtarlarını açıp kapatarak toplamda <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-blue-800">{bTask.target}</span> sayısını oluştur!
                 </p>
@@ -1537,9 +1594,10 @@ export function OrtaokulLabHub() {
                     const on = Boolean(binState[i]);
                     return (
                       <button
-                        key={val}
+                        key={`${val}-${i}`}
+                        type="button"
                         onClick={() => {
-                          const next = [...binState];
+                          const next = bTask.bits.map((_, idx) => Boolean(binState[idx]));
                           next[i] = !next[i];
                           setBinState(next);
                           const sum = bTask.bits.reduce((a, b, idx) => a + (next[idx] ? b : 0), 0);
@@ -1562,7 +1620,7 @@ export function OrtaokulLabHub() {
                 </p>
               </div>
               <div className="flex justify-end pt-2 border-t border-slate-100">
-                {renderNextButton("binary", true, doneIds.includes(bTask.id), () => {})}
+                {renderNextButton("binary", true, isMissionDone(bTask.id), () => {})}
               </div>
             </>
           )}
@@ -1571,7 +1629,7 @@ export function OrtaokulLabHub() {
           {mod === "servo" && (
             <>
               <div className="space-y-4">
-                <h2 className="text-lg font-extrabold text-slate-900">{svTask.title}</h2>
+                <h2 className="text-lg font-extrabold text-slate-900">{cleanMissionTitle(svTask.title)}</h2>
                 <div className="rounded-2xl bg-slate-950 p-4">
                   <svg viewBox="0 0 320 175" className="w-full h-44 sm:h-52">
                     {/* Protractor arc */}
@@ -1600,8 +1658,8 @@ export function OrtaokulLabHub() {
                 {servoFeedback && <p className="rounded-xl bg-slate-100 p-3 text-xs font-bold text-slate-800">{servoFeedback}</p>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <button onClick={() => { if (servoOk) { completeMission(svTask.id); setServoFeedback(`✓ Mükemmel! Servo kolu ${servoAngle}° konumunda.`); } else { setServoFeedback(`Henüz ${svTask.targetAngle}° değil (±5° tolerans).`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Açıyı Doğrula</button>
-                {renderNextButton("servo", true, doneIds.includes(svTask.id), () => {})}
+                <button type="button" onClick={() => { if (servoOk) { completeMission(svTask.id); setServoFeedback(`✓ Mükemmel! Servo kolu ${servoAngle}° konumunda.`); } else { setStreak(0); playWrongSoft(); setServoFeedback(`Henüz ${svTask.targetAngle}° değil (±${svTask.tolerance}° tolerans).`); } }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white"><CheckCircle2 className="h-4 w-4" /> Açıyı Doğrula</button>
+                {renderNextButton("servo", true, isMissionDone(svTask.id), () => {})}
               </div>
             </>
           )}
@@ -1617,7 +1675,7 @@ export function OrtaokulLabHub() {
                 <p className="text-sm font-bold text-slate-800">{iTask.prompt}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {iTask.options.map((opt) => (
-                    <button key={opt} onClick={() => { setIotPick(opt); if (opt === iTask.answer) completeMission(iTask.id); }} className={`rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${iotPick === opt ? (opt === iTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-indigo-400"}`}>
+                    <button key={opt} type="button" onClick={() => { if (iotPick === iTask.answer) return; setIotPick(opt); if (opt === iTask.answer) { completeMission(iTask.id); } else { setStreak(0); playWrongSoft(); } }} className={`rounded-2xl border-2 px-4 py-3 text-sm font-extrabold transition ${iotPick === opt ? (opt === iTask.answer ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-slate-200 bg-white text-slate-900 hover:border-indigo-400"}`}>
                       {opt}
                     </button>
                   ))}
@@ -1626,8 +1684,8 @@ export function OrtaokulLabHub() {
                 {iotPick !== null && iotPick !== iTask.answer && <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800">✗ Tekrar düşün!</div>}
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <button onClick={() => { setIotIdx((i) => Math.max(0, i - 1)); setIotPick(null); }} disabled={iotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
-                {renderNextButton("iot", iotIdx === weekData.iots.length - 1, doneIds.includes(iTask.id), () => { setIotIdx((i) => i + 1); setIotPick(null); })}
+                <button type="button" onClick={() => { setIotIdx((i) => Math.max(0, i - 1)); setIotPick(null); }} disabled={iotIdx === 0} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-40"><ArrowLeft className="h-3.5 w-3.5" /> Önceki</button>
+                {renderNextButton("iot", iotIdx === weekData.iots.length - 1, isMissionDone(iTask.id), () => { setIotIdx((i) => i + 1); setIotPick(null); })}
               </div>
             </>
           )}
@@ -1660,7 +1718,7 @@ export function OrtaokulLabHub() {
               </div>
             )}
             <h3 className="text-base font-extrabold text-slate-900">
-              {mod === "sensor" ? sMission.title : mod === "logic" ? lMission.title : mod === "debug" ? dTask.title : mod === "robot" ? rTask.title : mod === "electronics" ? eTask.title : mod === "algo" ? aTask.title : mod === "binary" ? bTask.title : mod === "servo" ? svTask.title : iTask.title}
+              {cleanMissionTitle(mod === "sensor" ? sMission.title : mod === "logic" ? lMission.title : mod === "debug" ? dTask.title : mod === "robot" ? rTask.title : mod === "electronics" ? eTask.title : mod === "algo" ? aTask.title : mod === "binary" ? bTask.title : mod === "servo" ? svTask.title : iTask.title)}
             </h3>
             <p className="text-sm text-slate-600">
               {mod === "sensor" ? sMission.goal : mod === "logic" ? lMission.goal : mod === "debug" ? dTask.prompt : mod === "robot" ? "Komutları sırayla ekleyip robotu yıldıza ulaştır!" : mod === "electronics" ? eTask.goal : mod === "algo" ? aTask.prompt : mod === "binary" ? `${bTask.target} sayısını ikili kodla oluştur!` : mod === "servo" ? svTask.goal : iTask.prompt}

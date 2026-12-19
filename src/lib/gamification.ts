@@ -116,16 +116,26 @@ export function loadGamification(): GamificationState {
     const raw = localStorage.getItem(GAMIFY_KEY);
     if (!raw) return DEFAULT_STATE;
     const p = JSON.parse(raw) as Partial<GamificationState>;
+    const rawAvatar = p.avatar && typeof p.avatar === "object" ? p.avatar : {};
     return {
-      xp: typeof p.xp === "number" ? p.xp : 0,
-      totalSolved: typeof p.totalSolved === "number" ? p.totalSolved : 0,
-      bestStreak: typeof p.bestStreak === "number" ? p.bestStreak : 0,
-      dailyStreak: typeof p.dailyStreak === "number" ? Math.max(1, p.dailyStreak) : 1,
+      xp: typeof p.xp === "number" && Number.isFinite(p.xp) && p.xp >= 0 ? p.xp : 0,
+      totalSolved:
+        typeof p.totalSolved === "number" && Number.isFinite(p.totalSolved) && p.totalSolved >= 0
+          ? p.totalSolved
+          : 0,
+      bestStreak:
+        typeof p.bestStreak === "number" && Number.isFinite(p.bestStreak) && p.bestStreak >= 0
+          ? p.bestStreak
+          : 0,
+      dailyStreak:
+        typeof p.dailyStreak === "number" && Number.isFinite(p.dailyStreak)
+          ? Math.max(1, Math.round(p.dailyStreak))
+          : 1,
       lastActiveDate: typeof p.lastActiveDate === "string" ? p.lastActiveDate : "",
       dailyChallengeDate: typeof p.dailyChallengeDate === "string" ? p.dailyChallengeDate : "",
       mistakes: Array.isArray(p.mistakes) ? p.mistakes : [],
       badges: Array.isArray(p.badges) ? p.badges : [],
-      avatar: p.avatar || DEFAULT_STATE.avatar,
+      avatar: { ...DEFAULT_STATE.avatar, ...rawAvatar },
       unlockedItems: Array.isArray(p.unlockedItems) ? p.unlockedItems : DEFAULT_STATE.unlockedItems,
     };
   } catch {
@@ -222,13 +232,29 @@ export function recordGamificationWin(params: {
 }
 
 // Lightweight Web Audio API sound effects (zero external files!)
+// Reuse a single AudioContext to avoid hitting browser concurrent AudioContext limits.
+let sharedAudioCtx: AudioContext | null = null;
+
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+    sharedAudioCtx = new AudioCtx();
+  }
+  if (sharedAudioCtx.state === "suspended") {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+}
+
 function playTone(freqs: number[], duration = 0.12, type: OscillatorType = "triangle") {
   if (typeof window === "undefined") return;
   try {
-    const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     let t = ctx.currentTime;
     for (const f of freqs) {
       const osc = ctx.createOscillator();
@@ -340,10 +366,16 @@ export function completeDailySurprise(): GamificationState {
   const prev = loadGamification();
   const today = todayKey();
   if (prev.dailyChallengeDate === today) return prev;
+  const nextXp = prev.xp + 120;
+  const badges =
+    nextXp >= 1000 && !prev.badges.includes("level_up")
+      ? [...prev.badges, "level_up"]
+      : prev.badges;
   const next: GamificationState = {
     ...prev,
-    xp: prev.xp + 120,
+    xp: nextXp,
     dailyChallengeDate: today,
+    badges,
   };
   saveGamification(next);
   return next;
@@ -361,9 +393,16 @@ export function recordMistake(entry: MistakeEntry) {
 
 export function solveMistake(prompt: string): GamificationState {
   const prev = loadGamification();
+  if (!prev.mistakes.some((m) => m.prompt === prompt)) return prev;
+  const nextXp = prev.xp + 50;
+  const badges =
+    nextXp >= 1000 && !prev.badges.includes("level_up")
+      ? [...prev.badges, "level_up"]
+      : prev.badges;
   const next: GamificationState = {
     ...prev,
-    xp: prev.xp + 50,
+    xp: nextXp,
+    badges,
     mistakes: prev.mistakes.filter((m) => m.prompt !== prompt),
   };
   saveGamification(next);

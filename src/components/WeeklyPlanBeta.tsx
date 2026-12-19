@@ -15,7 +15,6 @@ import {
   HelpCircle,
   Lock,
   Puzzle,
-  RefreshCw,
   RotateCcw,
   Sparkles,
   Sun,
@@ -31,11 +30,11 @@ import { RhythmCodingGame } from "@/components/games/RhythmCodingGame";
 import { LineFollowerGame } from "@/components/games/LineFollowerGame";
 import { SmartHomeGame } from "@/components/games/SmartHomeGame";
 import { CircuitRepairGame } from "@/components/games/CircuitRepairGame";
-import { GamificationHUD } from "@/components/GamificationHUD";
 import { WeeklyLeaderboard } from "@/components/WeeklyLeaderboard";
 import { WeeklyLessonCards } from "@/components/WeeklyLessonCards";
 import { CATEGORY_LESSONS } from "@/lib/categoryLessons";
 import {
+  type GradeLevel,
   playLevelUpFanfare,
   playSuccessChime,
   playWrongSoft,
@@ -115,6 +114,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   // Kahoot-style live scoring state
   const [activeStudent, setActiveStudentState] = useState<StudentAccount | null>(null);
   const taskStartRef = useRef<number>(0);
+  const memoryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [wrongAttempts, setWrongAttempts] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
   const [attemptPoints, setAttemptPoints] = useState<number>(0);
@@ -127,10 +127,9 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     streakBonus: number;
   } | null>(null);
   const [scoreRefresh, setScoreRefresh] = useState<number>(0);
-  const [gamifyRefresh, setGamifyRefresh] = useState<number>(0);
-  const [celebration, setCelebration] = useState<{ text: string; id: number } | null>(null);
 
   useEffect(() => {
+    const syncAuth = () => setActiveStudentState(getActiveStudent());
     try {
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
@@ -148,6 +147,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     } catch {
       // ignore
     }
+    window.addEventListener("rk-auth-changed", syncAuth);
+    return () => {
+      if (memoryTimerRef.current) clearTimeout(memoryTimerRef.current);
+      window.removeEventListener("rk-auth-changed", syncAuth);
+    };
   }, []);
 
   const totalWeeks = program === "summer" ? summerWeeks : TOTAL_WEEKS;
@@ -179,7 +183,13 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   const weekDone = progress[progressKey] || [];
   const allWeekDone = weekDone.length >= tasks.length;
 
+  const binaryBitCount = task.kind === "binary" ? task.bits.length : 0;
+
   useEffect(() => {
+    if (memoryTimerRef.current) {
+      clearTimeout(memoryTimerRef.current);
+      memoryTimerRef.current = null;
+    }
     setPickedValue(null);
     setStatus("idle");
     setShowHint(false);
@@ -191,12 +201,12 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setWrongAttempts(0);
     setLastPoints(null);
     taskStartRef.current = Date.now();
-    if (task.kind === "binary") {
-      setBinaryState(task.bits.map(() => false));
+    if (binaryBitCount > 0) {
+      setBinaryState(Array.from({ length: binaryBitCount }, () => false));
     } else {
       setBinaryState([]);
     }
-  }, [task.id, task.kind]);
+  }, [task.id, task.kind, binaryBitCount, seedOffset, attemptSeed, taskIdx]);
 
   function awardScoreAndMarkDone(idx: number) {
     const alreadyDone = (progress[progressKey] || []).includes(idx);
@@ -218,21 +228,26 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         streakBonus: earned.streakBonus,
       });
 
-      const g = recordGamificationWin({ points: earned.points, streak: nextStreak });
-      setGamifyRefresh((r) => r + 1);
+      const trackGrade: GradeLevel =
+        track === "okul-oncesi"
+          ? "Okul Öncesi"
+          : track === "ilkokul"
+          ? "İlkokul"
+          : "Ortaokul";
+      // Allow Lise students to earn XP on the highest available weekly track (ortaokul)
+      const enforceCategory =
+        activeStudent?.level === "Lise" && track === "ortaokul"
+          ? undefined
+          : trackGrade;
+      const g = recordGamificationWin({
+        points: earned.points,
+        streak: nextStreak,
+        category: enforceCategory,
+      });
       if (g.leveledUp || g.newBadges.length > 0) {
         playLevelUpFanfare();
-        setCelebration({
-          id: Date.now(),
-          text: g.leveledUp
-            ? "Seviye Atladın! Harikasın! 🚀"
-            : `Yeni Rozet: ${g.newBadges[0].icon} ${g.newBadges[0].title}!`,
-        });
       } else {
         playSuccessChime();
-        if (nextStreak >= 3) {
-          setCelebration({ id: Date.now(), text: `🔥 x${nextStreak} Kombo!` });
-        }
       }
       if (activeStudent && !isPracticeWeek && !isWeekLocked) {
         const res = saveBestWeeklyAttempt({
@@ -267,7 +282,13 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
     setRecordBadge(null);
     setTaskIdx(0);
     setStartedWeek(false);
+    setShowWeekSummary(false);
     setAttemptSeed(Math.floor(Math.random() * 100000) + 1);
+  }
+
+  function selectWeek(targetWeek: number) {
+    setWeek(Math.min(totalWeeks, Math.max(1, targetWeek)));
+    resetAttemptState();
   }
 
   function replayWeek() {
@@ -315,7 +336,6 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         options: task.options.map((o) => o.label),
         answer: task.options.find((o) => o.value === task.correctValue)?.label || task.correctValue,
       });
-      setGamifyRefresh((r) => r + 1);
       setWrongAttempts((w) => w + 1);
       setStreak(0);
     }
@@ -323,7 +343,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
 
   function handleToggleBit(i: number) {
     if (task.kind !== "binary" || status === "right") return;
-    const next = [...binaryState];
+    const next = task.bits.map((_, idx) => Boolean(binaryState[idx]));
     next[i] = !next[i];
     setBinaryState(next);
     const sum = next.reduce((acc, on, idx) => acc + (on ? task.bits[idx] : 0), 0);
@@ -372,9 +392,11 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
         }
       } else {
         setMemoryLocked(true);
-        setTimeout(() => {
+        if (memoryTimerRef.current) clearTimeout(memoryTimerRef.current);
+        memoryTimerRef.current = setTimeout(() => {
           setFlippedIds([]);
           setMemoryLocked(false);
+          memoryTimerRef.current = null;
         }, 700);
       }
     }
@@ -391,23 +413,14 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
   function switchTrack(nextTrack: TrackId) {
     setTrack(nextTrack);
     setWeek(1);
-    setTaskIdx(0);
-    setStartedWeek(false);
-    setShowWeekSummary(false);
     setSeedOffset(0);
+    resetAttemptState();
   }
 
   function switchProgram(next: ProgramMode) {
     setProgram(next);
     setWeek(1);
-    setTaskIdx(0);
-    setStartedWeek(false);
-    setShowWeekSummary(false);
-  }
-
-  function regenerateWeek() {
-    setSeedOffset((s) => s + 1);
-    setTaskIdx(0);
+    resetAttemptState();
   }
 
   const binarySum =
@@ -436,7 +449,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 </span>
               ) : (
                 <Link
-                  href="/ogretmen-paneli"
+                  href="/ogretmen-paneli?mode=student"
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#0f2942] px-4 py-1.5 text-xs font-bold text-white hover:bg-sky-700 transition shadow-sm"
                 >
                   Puan İçin Giriş Yap
@@ -523,20 +536,21 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
               <span className="text-[11px] font-bold text-sky-600">Tıklayarak haftaya geç →</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {[
+              {([
                 { w: 1, title: "Algoritma & Sıralama", color: "text-amber-700 bg-amber-50" },
                 { w: 2, title: "Döngüler (Tekrar)", color: "text-sky-700 bg-sky-50" },
                 { w: 3, title: "Koşul (Eğer-İse)", color: "text-indigo-700 bg-indigo-50" },
-                { w: 4, title: "İkili Kod (0/1)", color: "text-violet-700 bg-violet-50" },
-                { w: totalWeeks, title: "Proje & Uygulama", color: "text-emerald-700 bg-emerald-50" },
-              ].map((sample) => (
+                ...(totalWeeks > 4
+                  ? [{ w: 4, title: "İkili Kod (0/1)", color: "text-violet-700 bg-violet-50" }]
+                  : []),
+                ...(totalWeeks >= 4
+                  ? [{ w: totalWeeks, title: "Proje & Uygulama", color: "text-emerald-700 bg-emerald-50" }]
+                  : []),
+              ]).map((sample) => (
                 <button
                   key={sample.w}
                   type="button"
-                  onClick={() => {
-                    setWeek(sample.w);
-                    setTaskIdx(0);
-                  }}
+                  onClick={() => selectWeek(sample.w)}
                   className={`flex flex-col items-center justify-between rounded-2xl border p-2.5 text-center transition hover:border-sky-400 ${
                     week === sample.w
                       ? "border-sky-500 bg-sky-50/70"
@@ -580,7 +594,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 </span>
               </div>
               <p className="text-[11px] text-slate-500">
-                Haftalık 24 göreve ek olarak uygulamalı simülasyon ve sesli kodlama pratiği yap.
+                Haftalık {TASKS_PER_WEEK} göreve ek olarak uygulamalı simülasyon ve sesli kodlama pratiği yap.
               </p>
             </div>
           </div>
@@ -640,11 +654,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           {isPracticeWeek ? (
             <button
               type="button"
-              onClick={() => {
-                setWeek(activeLeagueWeek);
-                setTaskIdx(0);
-                setShowWeekSummary(false);
-              }}
+              onClick={() => selectWeek(activeLeagueWeek)}
               className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
             >
               Canlı Lige Git ({activeLeagueWeek}. Hafta) →
@@ -652,11 +662,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           ) : week > 1 ? (
             <button
               type="button"
-              onClick={() => {
-                setWeek(1);
-                setTaskIdx(0);
-                setShowWeekSummary(false);
-              }}
+              onClick={() => selectWeek(1)}
               className="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition"
             >
               Yeni Başlayanlar: 1. Hafta Antrenman →
@@ -730,7 +736,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 onChange={(e) => {
                   setSummerWeeks(Number(e.target.value));
                   setWeek(1);
-                  setTaskIdx(0);
+                  resetAttemptState();
                 }}
                 className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-slate-900"
               >
@@ -752,21 +758,18 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           <CalendarDays className="h-4 w-4 shrink-0 text-slate-500" />
           <select
             value={week}
-            onChange={(e) => {
-              setWeek(Number(e.target.value));
-              setTaskIdx(0);
-              setStartedWeek(false);
-            }}
+            onChange={(e) => selectWeek(Number(e.target.value))}
             className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 shadow-sm"
           >
             {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((w) => {
               const key = `${track}:${program}:${totalWeeks}:${w}`;
               const done = (progress[key] || []).length;
               const meta = getDifficultyMeta(w, totalWeeks);
+              const locked = weekAccess.lockEnabled && w > weekAccess.maxUnlockedWeek;
               return (
                 <option key={w} value={w}>
-                  {done >= TASKS_PER_WEEK ? "✓ " : ""}
-                  {w}. Hafta — {meta.label} ({done}/{TASKS_PER_WEEK})
+                  {locked ? "🔒 " : done >= TASKS_PER_WEEK ? "✓ " : ""}
+                  {w}. Hafta — {locked ? "Kilitli" : `${meta.label} (${done}/${TASKS_PER_WEEK})`}
                 </option>
               );
             })}
@@ -783,16 +786,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
             return (
               <button
                 key={w}
-                onClick={() => {
-                  setWeek(w);
-                  setAttemptPoints(0);
-                  setAttemptTimeMs(0);
-                  setAttemptDoneCount(0);
-                  setStreak(0);
-                  setRecordBadge(null);
-                  setTaskIdx(0);
-                  setStartedWeek(false);
-                }}
+                type="button"
+                onClick={() => selectWeek(w)}
                 className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                   locked
                     ? "border-slate-200 bg-slate-100 text-slate-400"
@@ -853,11 +848,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
           </p>
           <button
             type="button"
-            onClick={() => {
-              setWeek(weekAccess.maxUnlockedWeek);
-              setTaskIdx(0);
-              setStartedWeek(false);
-            }}
+            onClick={() => selectWeek(weekAccess.maxUnlockedWeek)}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700"
           >
             {weekAccess.maxUnlockedWeek}. Haftaya Dön
@@ -1072,7 +1063,8 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                 const on = Boolean(binaryState[i]);
                 return (
                   <button
-                    key={val}
+                    key={`${val}-${i}`}
+                    type="button"
                     onClick={() => handleToggleBit(i)}
                     className={`flex h-24 w-14 sm:h-28 sm:w-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 font-extrabold transition active:scale-95 ${
                       on
@@ -1154,7 +1146,7 @@ export function WeeklyPlanBeta({ initialTrack = "ilkokul" }: WeeklyPlanBetaProps
                   </span>
                 )}
                 {!activeStudent && (
-                  <Link href="/ogretmen-paneli" className="underline text-indigo-700">
+                  <Link href="/ogretmen-paneli?mode=student" className="underline text-indigo-700">
                     Tabloya kaydetmek için giriş yap
                   </Link>
                 )}

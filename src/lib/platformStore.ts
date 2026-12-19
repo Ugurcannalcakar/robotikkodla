@@ -116,52 +116,57 @@ const DEFAULT_SCORES: WeeklyScoreEntry[] = [
   },
 ];
 
-const DEFAULT_DATA: PlatformData = {
-  summerSchool: DEFAULT_SUMMER_SCHOOL,
-  weekAccess: DEFAULT_WEEK_ACCESS,
-  weeklyScores: DEFAULT_SCORES,
-  teachers: [],
-  students: [],
-};
+function cloneDefaultData(): PlatformData {
+  return {
+    summerSchool: { ...DEFAULT_SUMMER_SCHOOL },
+    weekAccess: { ...DEFAULT_WEEK_ACCESS },
+    weeklyScores: DEFAULT_SCORES.map((s) => ({ ...s })),
+    teachers: [],
+    students: [],
+  };
+}
 
 export function loadPlatformData(): PlatformData {
-  if (typeof window === "undefined") return DEFAULT_DATA;
+  if (typeof window === "undefined") return cloneDefaultData();
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(DEFAULT_DATA));
-      return DEFAULT_DATA;
+      const fresh = cloneDefaultData();
+      localStorage.setItem(STORE_KEY, JSON.stringify(fresh));
+      return fresh;
     }
     const parsed = JSON.parse(raw) as Partial<PlatformData>;
     return {
-      teachers: Array.isArray(parsed.teachers) ? parsed.teachers : DEFAULT_DATA.teachers,
-      students: Array.isArray(parsed.students) ? parsed.students : DEFAULT_DATA.students,
+      teachers: Array.isArray(parsed.teachers) ? parsed.teachers : [],
+      students: Array.isArray(parsed.students) ? parsed.students : [],
       weeklyScores: Array.isArray(parsed.weeklyScores)
         ? parsed.weeklyScores
-        : DEFAULT_SCORES,
+        : DEFAULT_SCORES.map((s) => ({ ...s })),
       summerSchool:
         parsed.summerSchool && typeof parsed.summerSchool.enabled === "boolean"
           ? {
               enabled: parsed.summerSchool.enabled,
               defaultWeeks:
-                typeof parsed.summerSchool.defaultWeeks === "number"
-                  ? Math.min(8, Math.max(3, parsed.summerSchool.defaultWeeks))
+                typeof parsed.summerSchool.defaultWeeks === "number" &&
+                Number.isFinite(parsed.summerSchool.defaultWeeks)
+                  ? Math.min(8, Math.max(3, Math.round(parsed.summerSchool.defaultWeeks)))
                   : 4,
             }
-          : DEFAULT_SUMMER_SCHOOL,
+          : { ...DEFAULT_SUMMER_SCHOOL },
       weekAccess:
         parsed.weekAccess && typeof parsed.weekAccess.lockEnabled === "boolean"
           ? {
               lockEnabled: parsed.weekAccess.lockEnabled,
               maxUnlockedWeek:
-                typeof parsed.weekAccess.maxUnlockedWeek === "number"
-                  ? Math.min(37, Math.max(1, parsed.weekAccess.maxUnlockedWeek))
+                typeof parsed.weekAccess.maxUnlockedWeek === "number" &&
+                Number.isFinite(parsed.weekAccess.maxUnlockedWeek)
+                  ? Math.min(37, Math.max(1, Math.round(parsed.weekAccess.maxUnlockedWeek)))
                   : 37,
             }
-          : DEFAULT_WEEK_ACCESS,
+          : { ...DEFAULT_WEEK_ACCESS },
     };
   } catch {
-    return DEFAULT_DATA;
+    return cloneDefaultData();
   }
 }
 
@@ -246,6 +251,16 @@ export function saveBestWeeklyAttempt(params: {
   completedCount: number;
   totalTimeMs: number;
 }): { isNewRecord: boolean; bestPoints: number } {
+  const safePoints = Number.isFinite(params.attemptPoints)
+    ? Math.max(0, Math.round(params.attemptPoints))
+    : 0;
+  const safeTimeMs = Number.isFinite(params.totalTimeMs)
+    ? Math.max(500, Math.round(params.totalTimeMs))
+    : 1000;
+  const safeCompleted = Number.isFinite(params.completedCount)
+    ? Math.max(0, Math.round(params.completedCount))
+    : 0;
+
   const data = loadPlatformData();
   const idx = data.weeklyScores.findIndex(
     (s) => s.studentId === params.student.id && s.week === params.week
@@ -254,7 +269,10 @@ export function saveBestWeeklyAttempt(params: {
 
   if (idx >= 0) {
     const existing = data.weeklyScores[idx];
-    if (params.attemptPoints <= existing.points) {
+    const isBetter =
+      safePoints > existing.points ||
+      (safePoints === existing.points && safeTimeMs < existing.totalTimeMs);
+    if (!isBetter) {
       return { isNewRecord: false, bestPoints: existing.points };
     }
     const nextScores = data.weeklyScores.map((s, i) =>
@@ -264,15 +282,15 @@ export function saveBestWeeklyAttempt(params: {
             name: params.student.name,
             className: params.student.className,
             level: params.student.level,
-            points: params.attemptPoints,
-            completedCount: params.completedCount,
-            totalTimeMs: Math.round(params.totalTimeMs),
+            points: safePoints,
+            completedCount: safeCompleted,
+            totalTimeMs: safeTimeMs,
             updatedAt: today,
           }
         : s
     );
     savePlatformData({ ...data, weeklyScores: nextScores });
-    return { isNewRecord: true, bestPoints: params.attemptPoints };
+    return { isNewRecord: true, bestPoints: safePoints };
   }
 
   const nextScores = [
@@ -283,14 +301,14 @@ export function saveBestWeeklyAttempt(params: {
       className: params.student.className,
       level: params.student.level,
       week: params.week,
-      points: params.attemptPoints,
-      completedCount: params.completedCount,
-      totalTimeMs: Math.round(params.totalTimeMs),
+      points: safePoints,
+      completedCount: safeCompleted,
+      totalTimeMs: safeTimeMs,
       updatedAt: today,
     },
   ];
   savePlatformData({ ...data, weeklyScores: nextScores });
-  return { isNewRecord: true, bestPoints: params.attemptPoints };
+  return { isNewRecord: true, bestPoints: safePoints };
 }
 
 export type PrimaryThemeColor =
@@ -328,7 +346,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   customLogoUrl: "",
   announcementEnabled: false,
   announcementText:
-    "Yeni: 37 Haftalık MEB Uyumlu Robotik Kodlama Müfredatı & Canlı Sıralama Yayında!",
+    "Yeni: MEB Uyumlu Haftalık Kodlama Ligi & Canlı Sıralama Yayında!",
   footerDescription:
     "Okul öncesinden liseye tüm öğrenciler için tarayıcı tabanlı, oyunlaştırılmış robotik kodlama ve algoritma platformu.",
   footerContactEmail: "",
@@ -369,42 +387,29 @@ export function saveSiteSettings(settings: SiteSettings) {
   }
 }
 
-const BLOCKED_USERNAME_ROOTS = [
-  "amk",
-  "aq",
-  "sik",
+// Unambiguous profanity roots safe for substring matching
+const BLOCKED_SUBSTRING_ROOTS = [
   "siktir",
   "yarrak",
   "yarak",
   "orospu",
   "oruspu",
   "kahpe",
-  "pic",
-  "got",
-  "gote",
   "gotveren",
   "ibne",
   "pezevenk",
   "pzvnk",
   "amcik",
-  "amcık",
   "tasak",
   "tassak",
   "gerizekali",
   "salak",
   "aptal",
-  "mal",
-  "oc",
-  "oç",
-  "mk",
-  "sg",
-  "anan",
   "bacin",
   "fuck",
   "shit",
   "bitch",
   "asshole",
-  "dick",
   "pussy",
   "whore",
   "slut",
@@ -412,14 +417,28 @@ const BLOCKED_USERNAME_ROOTS = [
   "nigger",
   "faggot",
   "porn",
-  "sex",
 ];
 
-/**
- * Checks if a username contains Turkish or English profanity/offensive terms.
- */
-export function containsProfanity(username: string): boolean {
-  const normalized = username
+// Short or ambiguous terms matched only as whole tokens so common Turkish names
+// (e.g. Kemal, Cemal, Işık, Canan, Koç, Hoca, Ocak) are never falsely blocked.
+const BLOCKED_EXACT_TOKENS = new Set([
+  "amk",
+  "aq",
+  "sik",
+  "pic",
+  "got",
+  "gote",
+  "mal",
+  "oc",
+  "mk",
+  "sg",
+  "anan",
+  "dick",
+  "sex",
+]);
+
+function normalizeTurkishLeet(input: string): string {
+  return input
     .toLowerCase()
     .replace(/ç/g, "c")
     .replace(/ğ/g, "g")
@@ -432,9 +451,25 @@ export function containsProfanity(username: string): boolean {
     .replace(/3/g, "e")
     .replace(/4/g, "a")
     .replace(/@/g, "a")
-    .replace(/\$/g, "s")
-    .replace(/[^a-z]/g, "");
+    .replace(/\$/g, "s");
+}
 
-  if (!normalized) return false;
-  return BLOCKED_USERNAME_ROOTS.some((bad) => normalized.includes(bad));
+/**
+ * Checks if a username contains Turkish or English profanity/offensive terms.
+ */
+export function containsProfanity(username: string): boolean {
+  const lowered = normalizeTurkishLeet(username);
+  const compact = lowered.replace(/[^a-z]/g, "");
+  if (!compact) return false;
+
+  if (BLOCKED_EXACT_TOKENS.has(compact)) return true;
+  if (BLOCKED_SUBSTRING_ROOTS.some((bad) => compact.includes(bad))) return true;
+
+  const tokens = username
+    .toLowerCase()
+    .split(/[^a-z0-9çğıöşü@$]+/i)
+    .map((t) => normalizeTurkishLeet(t).replace(/[^a-z]/g, ""))
+    .filter(Boolean);
+
+  return tokens.some((tok) => BLOCKED_EXACT_TOKENS.has(tok));
 }

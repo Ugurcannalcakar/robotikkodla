@@ -39,6 +39,7 @@ import {
   SHOP_ITEMS,
   loadGamification,
 } from "@/lib/gamification";
+import { TOTAL_WEEKS } from "@/lib/proceduralEngine";
 import { GamificationHUD } from "@/components/GamificationHUD";
 
 const LEVEL_ROUTE: Record<StudentAccount["level"], string> = {
@@ -56,39 +57,72 @@ export default function StudentProfilePage() {
   const [gameStats, setGameStats] = useState<DetailedGameProgress[]>([]);
   const [catFilter, setCatFilter] = useState<"all" | "Okul Öncesi" | "İlkokul" | "Ortaokul" | "Lise">("all");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [gamify, setGamify] = useState<GamificationState | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const active = getActiveStudent();
-    setStudent(active);
-    setGamify(loadGamification());
-    if (active) {
-      const data = loadPlatformData();
-      setAllWeeklyScores(data.weeklyScores);
-      const mine = data.weeklyScores
-        .filter((w) => w.studentId === active.id)
-        .sort((a, b) => a.week - b.week);
-      setScores(mine);
-      setGameStats(getAllDetailedGameProgress(active.id));
-      setCatFilter(active.level);
-      try {
-        setPhotoUrl(localStorage.getItem(`rk_student_photo_${active.id}`));
-      } catch {
+    let initializedFilter = false;
+    const syncAll = () => {
+      const active = getActiveStudent();
+      setGamify(loadGamification());
+      if (active) {
+        const data = loadPlatformData();
+        const freshStudent = data.students.find((s) => s.id === active.id) ?? active;
+        setStudent(freshStudent);
+        setAllWeeklyScores(data.weeklyScores);
+        const mine = data.weeklyScores
+          .filter((w) => w.studentId === freshStudent.id)
+          .sort((a, b) => a.week - b.week);
+        setScores(mine);
+        setGameStats(getAllDetailedGameProgress(freshStudent.id));
+        if (!initializedFilter) {
+          setCatFilter(freshStudent.level);
+          initializedFilter = true;
+        }
+        try {
+          setPhotoUrl(localStorage.getItem(`rk_student_photo_${freshStudent.id}`));
+        } catch {
+          setPhotoUrl(null);
+        }
+      } else {
+        setStudent(null);
+        setScores([]);
+        setGameStats([]);
         setPhotoUrl(null);
       }
-    }
-    setLoaded(true);
+      setLoaded(true);
+    };
+
+    syncAll();
 
     const onGamify = () => setGamify(loadGamification());
     window.addEventListener("rk-gamification-changed", onGamify);
-    return () => window.removeEventListener("rk-gamification-changed", onGamify);
+    window.addEventListener("rk-auth-changed", syncAll);
+    window.addEventListener("rk-arena-stats-changed", syncAll);
+    window.addEventListener("rk-profile-photo-changed", syncAll);
+    return () => {
+      window.removeEventListener("rk-gamification-changed", onGamify);
+      window.removeEventListener("rk-auth-changed", syncAll);
+      window.removeEventListener("rk-arena-stats-changed", syncAll);
+      window.removeEventListener("rk-profile-photo-changed", syncAll);
+    };
   }, []);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !student) return;
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("Lütfen yalnızca geçerli bir görsel dosyası seçin.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("Profil fotoğrafı en fazla 5 MB olabilir.");
+      return;
+    }
+    setPhotoError(null);
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -109,8 +143,11 @@ export default function StudentProfilePage() {
           setPhotoUrl(dataUrl);
           window.dispatchEvent(new Event("rk-profile-photo-changed"));
         } catch {
-          // ignore quota error
+          setPhotoError("Tarayıcı depolama alanı dolu olduğu için fotoğraf kaydedilemedi.");
         }
+      };
+      img.onerror = () => {
+        setPhotoError("Görsel dosyası okunamadı.");
       };
       img.src = String(reader.result);
     };
@@ -167,11 +204,11 @@ export default function StudentProfilePage() {
 
   const totalWeeklyPoints = scores.reduce((acc, s) => acc + s.points, 0);
   const totalTasks = scores.reduce((acc, s) => acc + s.completedCount, 0);
-  const progressPct = Math.min(100, Math.round((scores.length / 37) * 100));
+  const progressPct = Math.min(100, Math.round((scores.length / TOTAL_WEEKS) * 100));
   const avgSec =
     scores.length > 0
       ? Math.round(
-          scores.reduce((acc, s) => acc + s.totalTimeMs, 0) / scores.length / 1000
+          scores.reduce((acc, s) => acc + Math.max(0, s.totalTimeMs || 0), 0) / scores.length / 1000
         )
       : 0;
   const maxWeekPoints =
@@ -245,7 +282,7 @@ export default function StudentProfilePage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  student.name.charAt(0).toUpperCase()
+                  (student.name.trim().charAt(0) || "Ö").toLocaleUpperCase("tr-TR")
                 )}
                 <span className="print:hidden absolute inset-x-0 bottom-0 flex items-center justify-center bg-slate-950/70 py-0.5 text-[10px] font-bold text-white opacity-90 group-hover:opacity-100">
                   <Camera className="h-3 w-3" />
@@ -296,6 +333,11 @@ export default function StudentProfilePage() {
         </div>
 
         {/* Stat Strip */}
+        {photoError && (
+          <p className="mt-3 rounded-xl border border-rose-400/40 bg-rose-500/20 px-3 py-2 text-xs font-bold text-rose-200">
+            {photoError}
+          </p>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
           <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-slate-300">
