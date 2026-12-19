@@ -31,7 +31,7 @@ import { GradeMismatchBanner } from "@/components/GradeMismatchBanner";
 import { GradeVideoPlayer } from "@/components/GradeVideoPlayer";
 import { DroneRescueGame } from "@/components/games/DroneRescueGame";
 import { InfiniteModeBar, isArenaPermanentlyUnlocked, markArenaUnlocked, recordArenaWin, type InfiniteTier } from "@/components/InfiniteModeBar";
-import { canEarnForGrade, recordGamificationWin } from "@/lib/gamification";
+import { canEarnForGrade, playSuccessChime, playWrongSoft, recordGamificationWin } from "@/lib/gamification";
 import {
   StudentAccount,
   calculateKahootPoints,
@@ -91,6 +91,8 @@ export function LiseArenaHub() {
   const [tab, setTab] = useState<LiseTab>("algo");
   const [solved, setSolved] = useState<string[]>([]);
   const [xp, setXp] = useState(0);
+  const [weekPoints, setWeekPoints] = useState(0);
+  const [weekSolvedCount, setWeekSolvedCount] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
   const [activeStudent, setActiveStudent] = useState<StudentAccount | null>(null);
   const taskStartRef = useRef<number>(0);
@@ -117,13 +119,18 @@ export function LiseArenaHub() {
     }
   };
 
-  const pickLiseArenaWeek = (t: InfiniteTier) => {
+  const pickLiseArenaWeek = (t: InfiniteTier, avoidWeek?: number) => {
     const [min, max] =
       t === "kolay" ? [1, 8] : t === "orta" ? [9, 17] : t === "zor" ? [18, 26] : [27, LISE_TOTAL_WEEKS];
-    return min + Math.floor(Math.random() * (max - min + 1));
+    let picked = min + Math.floor(Math.random() * (max - min + 1));
+    if (avoidWeek !== undefined && max > min && picked === avoidWeek) {
+      picked = min + ((picked - min + 1) % (max - min + 1));
+    }
+    return picked;
   };
 
   useEffect(() => {
+    const syncAuth = () => setActiveStudent(getActiveStudent());
     const st = getActiveStudent();
     setActiveStudent(st);
     taskStartRef.current = Date.now();
@@ -147,7 +154,17 @@ export function LiseArenaHub() {
     } catch {
       // ignore
     }
+    window.addEventListener("rk-auth-changed", syncAuth);
+    return () => window.removeEventListener("rk-auth-changed", syncAuth);
   }, []);
+
+  // AI Lab states
+  const [temp, setTemp] = useState(AI_CLASSIFIER_SCENARIOS[0].initial);
+  const [w1, setW1] = useState(0.6);
+  const [w2, setW2] = useState(0.6);
+  const [bias, setBias] = useState(-0.4);
+  const [x1, setX1] = useState(1);
+  const [x2, setX2] = useState(1);
 
   useEffect(() => {
     taskStartRef.current = Date.now();
@@ -169,32 +186,30 @@ export function LiseArenaHub() {
             ? "Genç Mühendis"
             : "Stajyer Mühendis";
 
-  // AI Lab states
-  const [temp, setTemp] = useState(22);
-  const [w1, setW1] = useState(1.2);
-  const [w2, setW2] = useState(1.2);
-  const [bias, setBias] = useState(-1.8);
-  const [x1, setX1] = useState(1);
-  const [x2, setX2] = useState(1);
-
   const weekData = useMemo(() => generateLiseWeek(week, arenaMode === "infinite" ? arenaSeed : 0), [week, arenaMode, arenaSeed]);
   const tierMeta = getLiseTier(week);
 
   const markSolved = (id: string, pts = 100) => {
-    if (solved.includes(id)) return;
+    const scopedId = arenaMode === "infinite" ? `${id}@${arenaSeed}` : id;
+    if (solved.includes(scopedId)) return;
     const elapsedMs = Math.max(500, Date.now() - taskStartRef.current);
     const nextStreak = streak + 1;
     const earned = calculateKahootPoints(elapsedMs, 0, nextStreak);
     const gain = Math.max(pts, earned.points);
     const nextXp = xp + gain;
+    const nextWeekPts = weekPoints + gain;
+    const nextWeekSolved = weekSolvedCount + 1;
     const nextTime = totalTimeMs + elapsedMs;
-    const nextSolved = [...solved, id];
+    const nextSolved = [...solved, scopedId];
 
     setStreak(nextStreak);
     setSolved(nextSolved);
     setXp(nextXp);
+    setWeekPoints(nextWeekPts);
+    setWeekSolvedCount(nextWeekSolved);
     setTotalTimeMs(nextTime);
     setLastEarn(`+${gain} Puan (${earned.seconds} sn${earned.streakBonus > 0 ? `, Seri +${earned.streakBonus}` : ""})`);
+    playSuccessChime();
 
     const gradeAllowed = canEarnForGrade("Lise").allowed;
     if (arenaMode === "infinite") {
@@ -210,7 +225,7 @@ export function LiseArenaHub() {
         }
       }
       recordGamificationWin({
-        points: 0,
+        points: earned.points,
         streak: nextStreak,
         difficulty: "basic",
         category: "Lise",
@@ -221,8 +236,8 @@ export function LiseArenaHub() {
       saveBestWeeklyAttempt({
         student: activeStudent,
         week,
-        attemptPoints: nextXp,
-        completedCount: nextSolved.length,
+        attemptPoints: nextWeekPts,
+        completedCount: nextWeekSolved,
         totalTimeMs: nextTime,
       });
       setScoreRefresh((r) => r + 1);
@@ -232,20 +247,24 @@ export function LiseArenaHub() {
   const selectWeek = (w: number) => {
     setWeek(w);
     setPick(null);
+    setWeekPoints(0);
+    setWeekSolvedCount(0);
+    setTotalTimeMs(0);
+    setStreak(0);
   };
 
   const nextTabOrWeek = () => {
     setPick(null);
     if (arenaMode === "infinite") {
       setArenaSeed((s) => s + 1);
-      selectWeek(pickLiseArenaWeek(arenaTier));
+      selectWeek(pickLiseArenaWeek(arenaTier, week));
     } else if (week < 15) {
       selectWeek(week + 1);
     } else {
       markArenaUnlocked("highschool_arena");
       setArenaMode("infinite");
       setArenaSeed((s) => s + 1);
-      selectWeek(pickLiseArenaWeek(arenaTier));
+      selectWeek(pickLiseArenaWeek(arenaTier, week));
     }
   };
 
@@ -477,7 +496,7 @@ export function LiseArenaHub() {
         </div>
       )}
 
-      {/* View 4: 35-Week Full Arena Workspace */}
+      {/* View 4: Temel Parkur + Seviye Arenası Workspace */}
       {hubView === "arena" && (
       <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
@@ -534,7 +553,7 @@ export function LiseArenaHub() {
         onModeChange={(m) => {
           setArenaMode(m);
           if (m === "infinite") {
-            selectWeek(pickLiseArenaWeek(arenaTier));
+            selectWeek(pickLiseArenaWeek(arenaTier, week));
           } else {
             const firstUnsolved = Array.from({ length: 15 }, (_, i) => i + 1).find((w) => !arenaSolved.includes(w)) ?? 15;
             selectWeek(firstUnsolved);
@@ -544,7 +563,7 @@ export function LiseArenaHub() {
         onTierChange={(t) => {
           setArenaTier(t);
           setArenaSeed((s) => s + 1);
-          selectWeek(pickLiseArenaWeek(t));
+          selectWeek(pickLiseArenaWeek(t, week));
         }}
         basicDoneCount={arenaSolved.filter((id) => id <= 15).length}
         basicTotal={15}
@@ -587,7 +606,7 @@ export function LiseArenaHub() {
             type="button"
             onClick={() => {
               setArenaSeed((s) => s + 1);
-              selectWeek(pickLiseArenaWeek(arenaTier));
+              selectWeek(pickLiseArenaWeek(arenaTier, week));
             }}
             className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
           >
@@ -764,7 +783,7 @@ export function LiseArenaHub() {
 
                 {gateLearned ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-extrabold text-emerald-900">
-                    <span>✓ Tebrikler! Nöron {targetGate} kapısını 4/4 öğrendi! (+300 XP)</span>
+                    <span>✓ Tebrikler! Nöron {targetGate} kapısını 4/4 öğrendi!</span>
                     <button
                       onClick={() => { markSolved(`ai-${week}-${arenaSeed}`, 300); nextTabOrWeek(); }}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
@@ -797,10 +816,10 @@ export function LiseArenaHub() {
           <div className="rounded-2xl bg-slate-950 p-5">
             <svg viewBox="0 0 360 160" className="w-full h-44 sm:h-52">
               {weekData.data.values.map((v, i) => {
-                const max = Math.max(...weekData.data.values);
-                const h = Math.max(18, (v / max) * 105);
+                const max = Math.max(1, ...weekData.data.values);
+                const h = Math.max(18, (Math.max(0, v) / max) * 105);
                 return (
-                  <g key={weekData.data.labels[i]}>
+                  <g key={`${weekData.data.labels[i]}-${i}`}>
                     <rect x={28 + i * 64} y={130 - h} width="38" height={h} rx="8" fill={v === max ? "#10B981" : "#6366F1"} />
                     <text x={47 + i * 64} y={124 - h} textAnchor="middle" fill="#E2E8F0" fontSize="12" fontWeight="800" fontFamily="monospace">{v}</text>
                     <text x={47 + i * 64} y={148} textAnchor="middle" fill="#94A3B8" fontSize="12" fontWeight="700">{weekData.data.labels[i]}</text>
@@ -815,9 +834,16 @@ export function LiseArenaHub() {
             {weekData.data.options.map((opt) => (
               <button
                 key={opt}
+                type="button"
                 onClick={() => {
+                  if (pick === weekData.data.answer) return;
                   setPick(opt);
-                  if (opt === weekData.data.answer) markSolved(weekData.data.id, tierMeta.tier * 100);
+                  if (opt === weekData.data.answer) {
+                    markSolved(weekData.data.id, tierMeta.tier * 100);
+                  } else {
+                    setStreak(0);
+                    playWrongSoft();
+                  }
                 }}
                 className={`rounded-2xl border-2 py-3 text-sm font-extrabold transition ${
                   pick === opt
@@ -873,9 +899,16 @@ export function LiseArenaHub() {
             {activeQ.options.map((opt) => (
               <button
                 key={opt}
+                type="button"
                 onClick={() => {
+                  if (pick === activeQ.answer) return;
                   setPick(opt);
-                  if (opt === activeQ.answer) markSolved(activeQ.id, tierMeta.tier * 100);
+                  if (opt === activeQ.answer) {
+                    markSolved(activeQ.id, tierMeta.tier * 100);
+                  } else {
+                    setStreak(0);
+                    playWrongSoft();
+                  }
                 }}
                 className={`rounded-2xl border-2 px-4 py-3.5 text-left text-sm font-bold transition ${
                   pick === opt
@@ -893,7 +926,7 @@ export function LiseArenaHub() {
           {pick === activeQ.answer && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm font-bold text-emerald-900">
               <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0" /> {activeQ.explain} (+{tierMeta.tier * 100} XP)
+                <CheckCircle2 className="h-4 w-4 shrink-0" /> {activeQ.explain}
               </span>
               <button onClick={nextTabOrWeek} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white">
                 {arenaMode === "infinite" ? "Yeni Oyun" : "Sonraki Aşama"} <ArrowRight className="h-3.5 w-3.5" />

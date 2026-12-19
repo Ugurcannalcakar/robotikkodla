@@ -16,13 +16,14 @@ import {
   setActiveStudent,
   setActiveTeacher,
 } from "@/lib/platformStore";
+import { TOTAL_WEEKS } from "@/lib/proceduralEngine";
 
 export function TeacherPortal() {
   const [data, setData] = useState<PlatformData>({
     teachers: [],
     students: [],
     summerSchool: { enabled: false, defaultWeeks: 4 },
-    weekAccess: { lockEnabled: false, maxUnlockedWeek: 37 },
+    weekAccess: { lockEnabled: false, maxUnlockedWeek: TOTAL_WEEKS },
     weeklyScores: [],
   });
   const [mode, setMode] = useState<"teacher" | "student">("teacher");
@@ -63,11 +64,17 @@ export function TeacherPortal() {
   const [pendingMsg, setPendingMsg] = useState("");
 
   useEffect(() => {
-    setData(loadPlatformData());
+    const loaded = loadPlatformData();
+    setData(loaded);
     const active = getActiveStudent();
-    if (active) setCurrentStudent(active);
     const activeT = getActiveTeacher();
-    if (activeT) setCurrentTeacher(activeT);
+    if (active) {
+      const freshS = loaded.students.find((s) => s.id === active.id) ?? active;
+      setCurrentStudent(freshS);
+    } else if (activeT) {
+      const freshT = loaded.teachers.find((t) => t.id === activeT.id) ?? activeT;
+      setCurrentTeacher(freshT);
+    }
     try {
       const sp = new URLSearchParams(window.location.search);
       if (sp.get("mode") === "student") setMode("student");
@@ -94,6 +101,7 @@ export function TeacherPortal() {
           completedCount: p.completedCount,
           totalTimeMs: p.totalTimeMs,
         });
+        setData(loadPlatformData());
         setPendingMsg(
           `🎉 ${p.attemptPoints.toLocaleString("tr-TR")} puanın ${p.week}. Haftanın En İyileri tablosuna kaydedildi!`
         );
@@ -111,13 +119,17 @@ export function TeacherPortal() {
 
   const handleTeacherLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const found = data.teachers.find(
+    const fresh = loadPlatformData();
+    setData(fresh);
+    const found = fresh.teachers.find(
       (t) => t.email.toLowerCase() === tEmail.trim().toLowerCase() && t.password === tPass
     );
     if (!found) {
       setMsg("Hatalı e-posta veya şifre. Henüz hesabınız yoksa Kayıt Ol sekmesinden yeni üyelik oluşturabilirsiniz.");
       return;
     }
+    setActiveStudent(null);
+    setCurrentStudent(null);
     setCurrentTeacher(found);
     setActiveTeacher(found);
     setMsg("");
@@ -125,11 +137,12 @@ export function TeacherPortal() {
 
   const handleTeacherRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    const fresh = loadPlatformData();
     if (!tName.trim() || !tEmail.trim() || !tPhone.trim() || !tPass.trim()) {
       setMsg("Lütfen ad soyad, e-posta, telefon ve şifre alanlarını doldurun.");
       return;
     }
-    if (data.teachers.some((t) => t.email.toLowerCase() === tEmail.trim().toLowerCase())) {
+    if (fresh.teachers.some((t) => t.email.toLowerCase() === tEmail.trim().toLowerCase())) {
       setMsg("Bu e-posta zaten kayıtlı.");
       return;
     }
@@ -143,7 +156,9 @@ export function TeacherPortal() {
       credits: 50,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    persist({ ...data, teachers: [...data.teachers, newT] });
+    persist({ ...fresh, teachers: [...fresh.teachers, newT] });
+    setActiveStudent(null);
+    setCurrentStudent(null);
     setCurrentTeacher(newT);
     setActiveTeacher(newT);
     setMsg("");
@@ -152,15 +167,23 @@ export function TeacherPortal() {
   const handleAddStudent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentTeacher || !sName.trim()) return;
-    const autoUser =
-      sUser.trim() ||
-      sName
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9çğıöşü]+/g, ".")
-        .replace(/^\.+|\.+$/g, "");
+    const fresh = loadPlatformData();
+    const generatedFromName = sName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9çğıöşü]+/g, ".")
+      .replace(/^\.+|\.+$/g, "");
+    const autoUser = (
+      sUser.trim().toLowerCase().replace(/\s+/g, ".") ||
+      generatedFromName ||
+      `ogrenci.${Date.now().toString().slice(-4)}`
+    );
     if (containsProfanity(autoUser)) {
       setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
+      return;
+    }
+    if (fresh.students.some((s) => s.username.toLowerCase() === autoUser)) {
+      setMsg(`"${autoUser}" kullanıcı adı zaten kayıtlı. Lütfen farklı bir kullanıcı adı girin.`);
       return;
     }
     const newS: StudentAccount = {
@@ -176,7 +199,7 @@ export function TeacherPortal() {
       stars: 0,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    persist({ ...data, students: [...data.students, newS] });
+    persist({ ...fresh, students: [...fresh.students, newS] });
     setSName("");
     setSSchool("");
     setSPhone("");
@@ -186,42 +209,69 @@ export function TeacherPortal() {
   };
 
   const removeStudent = (id: string) => {
-    persist({ ...data, students: data.students.filter((s) => s.id !== id) });
+    const target = data.students.find((s) => s.id === id);
+    if (target && !window.confirm(`${target.name} adlı öğrenciyi silmek istediğinize emin misiniz?`)) {
+      return;
+    }
+    const fresh = loadPlatformData();
+    persist({ ...fresh, students: fresh.students.filter((s) => s.id !== id) });
+    if (getActiveStudent()?.id === id) {
+      setActiveStudent(null);
+    }
   };
 
   const [editingStudent, setEditingStudent] = useState<StudentAccount | null>(null);
 
   const saveEditedStudent = () => {
     if (!editingStudent || !editingStudent.name.trim() || !editingStudent.username.trim()) return;
-    if (containsProfanity(editingStudent.username)) {
+    const cleanUser = editingStudent.username.trim().toLowerCase().replace(/\s+/g, ".");
+    if (containsProfanity(cleanUser)) {
       setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
       return;
     }
-    const updated = data.students.map((s) =>
-      s.id === editingStudent.id
-        ? {
-            ...editingStudent,
-            name: editingStudent.name.trim(),
-            school: editingStudent.school?.trim() || s.school,
-            className: editingStudent.className.trim() || "1-A",
-            username: editingStudent.username.trim().toLowerCase(),
-            password: editingStudent.password.trim() || "1234",
-          }
-        : s
-    );
-    persist({ ...data, students: updated });
+    const fresh = loadPlatformData();
+    if (
+      fresh.students.some(
+        (s) => s.id !== editingStudent.id && s.username.toLowerCase() === cleanUser
+      )
+    ) {
+      setMsg(`"${cleanUser}" kullanıcı adı başka bir öğrenciye ait.`);
+      return;
+    }
+    let updatedAccount: StudentAccount | null = null;
+    const updated = fresh.students.map((s) => {
+      if (s.id !== editingStudent.id) return s;
+      updatedAccount = {
+        ...editingStudent,
+        name: editingStudent.name.trim(),
+        school: editingStudent.school?.trim() || s.school,
+        className: editingStudent.className.trim() || "1-A",
+        username: cleanUser,
+        password: editingStudent.password.trim() || s.password,
+      };
+      return updatedAccount;
+    });
+    persist({ ...fresh, students: updated });
+    if (updatedAccount && getActiveStudent()?.id === editingStudent.id) {
+      setActiveStudent(updatedAccount);
+    }
     setEditingStudent(null);
+    setMsg("");
   };
 
   const handleStudentLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const found = data.students.find(
+    const fresh = loadPlatformData();
+    setData(fresh);
+    const found = fresh.students.find(
       (s) => s.username.toLowerCase() === slUser.trim().toLowerCase() && s.password === slPass
     );
     if (!found) {
       setMsg("Kullanıcı adı veya şifre hatalı. Hesabın yoksa Kayıt Ol sekmesinden hemen üye olabilirsin.");
       return;
     }
+    setActiveTeacher(null);
+    setCurrentTeacher(null);
     setCurrentStudent(found);
     setActiveStudent(found);
     claimPendingScore(found);
@@ -238,6 +288,7 @@ export function TeacherPortal() {
 
   const handleStudentRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    const fresh = loadPlatformData();
     if (!srName.trim() || !srUser.trim() || !srPass.trim()) {
       setMsg("Lütfen ad soyad, kullanıcı adı ve şifre girin.");
       return;
@@ -247,7 +298,7 @@ export function TeacherPortal() {
       setMsg("Bu kullanıcı adı uygunsuz ifadeler içeriyor. Lütfen başka bir kullanıcı adı seçin.");
       return;
     }
-    if (data.students.some((s) => s.username.toLowerCase() === cleanUser)) {
+    if (fresh.students.some((s) => s.username.toLowerCase() === cleanUser)) {
       setMsg("Bu kullanıcı adı zaten alınmış. Başka bir tane deneyin.");
       return;
     }
@@ -264,7 +315,9 @@ export function TeacherPortal() {
       stars: 0,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    persist({ ...data, students: [...data.students, newS] });
+    persist({ ...fresh, students: [...fresh.students, newS] });
+    setActiveTeacher(null);
+    setCurrentTeacher(null);
     setCurrentStudent(newS);
     setActiveStudent(newS);
     claimPendingScore(newS);
@@ -426,9 +479,11 @@ export function TeacherPortal() {
                     <div className="relative">
                       <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                       <input
+                        type="email"
                         value={tEmail}
                         onChange={(e) => setTEmail(e.target.value)}
                         placeholder="E-posta adresiniz"
+                        required
                         className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
                       />
                     </div>
@@ -439,6 +494,7 @@ export function TeacherPortal() {
                         value={tPass}
                         onChange={(e) => setTPass(e.target.value)}
                         placeholder="Şifreniz"
+                        required
                         className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
                       />
                     </div>
@@ -496,6 +552,7 @@ export function TeacherPortal() {
                           value={slUser}
                           onChange={(e) => setSlUser(e.target.value)}
                           placeholder="Kullanıcı adınız"
+                          required
                           className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
                         />
                       </div>
@@ -506,6 +563,7 @@ export function TeacherPortal() {
                           value={slPass}
                           onChange={(e) => setSlPass(e.target.value)}
                           placeholder="Şifreniz"
+                          required
                           className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none"
                         />
                       </div>
@@ -585,7 +643,7 @@ export function TeacherPortal() {
               .filter((w) => w.studentId === currentStudent.id)
               .sort((a, b) => a.week - b.week);
             const myTotalPoints = myWeeks.reduce((acc, s) => acc + s.points, 0);
-            const myProgressPct = Math.min(100, Math.round((myWeeks.length / 37) * 100));
+            const myProgressPct = Math.min(100, Math.round((myWeeks.length / TOTAL_WEEKS) * 100));
             const myAvgSec =
               myWeeks.length > 0
                 ? Math.round(myWeeks.reduce((acc, s) => acc + s.totalTimeMs, 0) / myWeeks.length / 1000)
@@ -638,7 +696,7 @@ export function TeacherPortal() {
               Detaylı Gelişim Panelim &amp; PDF Rapor <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : currentStudent.level === "Ortaokul" ? "ortaokul" : "ilkokul"}`}
+              href={`/haftalik-plan?track=${currentStudent.level === "Okul Öncesi" ? "okul-oncesi" : currentStudent.level === "İlkokul" ? "ilkokul" : "ortaokul"}`}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700"
             >
               Haftalık Plan &amp; Puan Topla <ArrowRight className="h-4 w-4" />
@@ -662,6 +720,12 @@ export function TeacherPortal() {
               <LogOut className="h-4 w-4" /> Çıkış Yap
             </button>
           </div>
+
+          {msg && (
+            <p className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-700">
+              {msg}
+            </p>
+          )}
 
           {/* Add Student Form */}
           <form onSubmit={handleAddStudent} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
@@ -847,7 +911,7 @@ export function TeacherPortal() {
                 (ws) => ws.studentId === st.id
               );
               const weeksDone = stScores.length;
-              const progressPct = Math.min(100, Math.round((weeksDone / 37) * 100));
+              const progressPct = Math.min(100, Math.round((weeksDone / TOTAL_WEEKS) * 100));
               const totalPoints = stScores.reduce((acc, s) => acc + s.points, 0);
               const totalTasks = stScores.reduce(
                 (acc, s) => acc + s.completedCount,
@@ -1028,7 +1092,7 @@ export function TeacherPortal() {
                               <span>
                                 Aşama:{" "}
                                 {m.latestWeek > 0
-                                  ? `${m.latestWeek}. Hafta (${m.weeksDone}/37)`
+                                  ? `${m.latestWeek}. Hafta (${m.weeksDone} hafta)`
                                   : "Başlangıç"}
                               </span>
                               <span>%{m.progressPct}</span>
@@ -1078,10 +1142,20 @@ export function TeacherPortal() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.weeklyScores
-                    .filter((ws) => filteredMyStudents.some((ms) => ms.id === ws.studentId))
-                    .sort((a, b) => a.week - b.week || b.points - a.points)
-                    .map((ws) => {
+                  {(() => {
+                    const rows = data.weeklyScores
+                      .filter((ws) => filteredMyStudents.some((ms) => ms.id === ws.studentId))
+                      .sort((a, b) => a.week - b.week || b.points - a.points);
+                    if (rows.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-6 text-center text-xs text-slate-500">
+                            Henüz öğrencilerinize ait haftalık derece kaydı bulunmuyor.
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return rows.map((ws) => {
                       const ranked = data.weeklyScores
                         .filter((s) => s.week === ws.week)
                         .sort((a, b) => b.points - a.points || a.totalTimeMs - b.totalTimeMs);
@@ -1095,7 +1169,8 @@ export function TeacherPortal() {
                           <td className="px-4 py-2.5 font-extrabold text-indigo-700">{ws.points.toLocaleString("tr-TR")} p</td>
                         </tr>
                       );
-                    })}
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>

@@ -134,12 +134,30 @@ async function writeStore(store: AnalyticsStore) {
 function isAdminAuthenticated(token: string | undefined): boolean {
   const pw = process.env.ADMIN_PASSWORD?.trim();
   if (!pw || !token) return false;
-  const payload = `admin:${Math.floor(Date.now() / (1000 * 60 * 60 * 12))}`;
-  const expected = crypto.createHmac("sha256", pw).update(payload).digest("hex");
+  const dotIdx = token.indexOf(".");
+  if (dotIdx <= 0) return false;
+  const expStr = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!/^\d+$/.test(expStr) || !/^[a-f0-9]{64}$/.test(sig)) return false;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || Date.now() > exp) return false;
+  const expected = crypto.createHmac("sha256", pw).update(`admin:${exp}`).digest("hex");
   return (
-    token.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))
+    sig.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
   );
+}
+
+function sanitizeVisitPath(raw: unknown): string | null {
+  if (typeof raw !== "string") return "/";
+  const trimmed = raw.trim().split(/[?#]/)[0];
+  if (!trimmed) return "/";
+  if (!trimmed.startsWith("/") || trimmed.length > 120) return null;
+  if (!/^\/[a-zA-Z0-9\-_/.%]*$/.test(trimmed)) return null;
+  if (trimmed === "/__proto__" || trimmed === "/constructor" || trimmed === "/prototype") {
+    return null;
+  }
+  return trimmed;
 }
 
 function getIstanbulDateKey(date: Date = new Date()): string {
@@ -158,17 +176,20 @@ function getIstanbulTimeText(date: Date = new Date()): string {
 function extractClientIp(req: Request): string {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
-    return xff.split(",")[0].trim();
+    return xff.split(",")[0].trim().slice(0, 64);
   }
   const realIp = req.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
+  if (realIp) return realIp.trim().slice(0, 64);
   return "127.0.0.1";
 }
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { path?: string };
-    const visitPath = typeof body.path === "string" && body.path ? body.path : "/";
+    const body = (await req.json().catch(() => ({}))) as { path?: unknown };
+    const visitPath = sanitizeVisitPath(body.path);
+    if (!visitPath) {
+      return NextResponse.json({ ok: false, error: "Invalid path" }, { status: 400 });
+    }
 
     if (visitPath.startsWith("/rk-panel")) {
       return NextResponse.json({ ok: true, skipped: true });
@@ -187,11 +208,11 @@ export async function POST(req: Request) {
       store.allIps = [...store.allIps.slice(-5000), ip];
     }
 
-    if (!store.daily[today]) {
+    if (!Object.prototype.hasOwnProperty.call(store.daily, today)) {
       store.daily[today] = { views: 0, ips: [] };
     }
     store.daily[today].views += 1;
-    if (!store.daily[today].ips.includes(ip)) {
+    if (!store.daily[today].ips.includes(ip) && store.daily[today].ips.length < 5000) {
       store.daily[today].ips.push(ip);
     }
 
@@ -202,7 +223,18 @@ export async function POST(req: Request) {
       }
     }
 
-    store.pages[visitPath] = (store.pages[visitPath] ?? 0) + 1;
+    const prevCount = Object.prototype.hasOwnProperty.call(store.pages, visitPath)
+      ? store.pages[visitPath]
+      : 0;
+    store.pages[visitPath] = prevCount + 1;
+    const pageEntries = Object.entries(store.pages);
+    if (pageEntries.length > 100) {
+      const pruned = pageEntries
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 100);
+      store.pages = Object.fromEntries(pruned);
+    }
+
     store.recent = [
       {
         time: getIstanbulTimeText(now),

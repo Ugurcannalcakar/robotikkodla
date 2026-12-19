@@ -72,13 +72,34 @@ function statsStorageKey(studentId?: string | null): string {
   return `rk_arena_stats_v1_${studentId || "guest"}`;
 }
 
+function normalizeStats(raw?: Partial<GameArenaStats> | null): GameArenaStats {
+  const base = emptyStats();
+  if (!raw || typeof raw !== "object") return base;
+  return {
+    unlocked: Boolean(raw.unlocked),
+    arenaPlays:
+      typeof raw.arenaPlays === "number" && Number.isFinite(raw.arenaPlays) && raw.arenaPlays >= 0
+        ? raw.arenaPlays
+        : 0,
+    tierPlays: {
+      kolay: typeof raw.tierPlays?.kolay === "number" ? raw.tierPlays.kolay : 0,
+      orta: typeof raw.tierPlays?.orta === "number" ? raw.tierPlays.orta : 0,
+      zor: typeof raw.tierPlays?.zor === "number" ? raw.tierPlays.zor : 0,
+      ultra: typeof raw.tierPlays?.ultra === "number" ? raw.tierPlays.ultra : 0,
+    },
+    lastPlayedAt: typeof raw.lastPlayedAt === "string" ? raw.lastPlayedAt : undefined,
+  };
+}
+
 export function loadAllArenaStats(studentId?: string | null): Record<string, GameArenaStats> {
   if (typeof window === "undefined") return {};
   const sid = studentId !== undefined ? studentId : getActiveStudent()?.id ?? null;
   try {
     const raw = localStorage.getItem(statsStorageKey(sid));
     if (!raw) return {};
-    return JSON.parse(raw) as Record<string, GameArenaStats>;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return parsed as Record<string, GameArenaStats>;
   } catch {
     return {};
   }
@@ -103,14 +124,18 @@ export function getGameArenaStats(gameKey: string): GameArenaStats {
   const guestMap = loadAllArenaStats(null);
   const s = studentMap[gameKey];
   const g = guestMap[gameKey];
-  if (s) return s;
-  if (g && sid) {
-    // Migrate guest unlock for this specific game to logged-in student silently
-    const merged: GameArenaStats = { ...emptyStats(), ...g };
+  if (s) return normalizeStats(s);
+  if (g && sid && (g.unlocked || g.arenaPlays > 0)) {
+    // Migrate guest progress once to the logged-in student and clear guest entry
+    // so other students on a shared classroom computer do not inherit it.
+    const merged = normalizeStats(g);
     saveAllArenaStats({ ...studentMap, [gameKey]: merged }, sid, true);
+    const restGuest = { ...guestMap };
+    delete restGuest[gameKey];
+    saveAllArenaStats(restGuest, null, true);
     return merged;
   }
-  return g ?? emptyStats();
+  return g ? normalizeStats(g) : emptyStats();
 }
 
 export function markGameArenaUnlocked(gameKey: string) {
@@ -118,25 +143,26 @@ export function markGameArenaUnlocked(gameKey: string) {
   const now = new Date().toISOString();
   const sid = getActiveStudent()?.id ?? null;
 
-  // Idempotent: only write & dispatch if not already unlocked
-  const guestMap = loadAllArenaStats(null);
-  const gPrev = guestMap[gameKey] ?? emptyStats();
-  if (!gPrev.unlocked) {
-    saveAllArenaStats(
-      { ...guestMap, [gameKey]: { ...gPrev, unlocked: true, lastPlayedAt: now } },
-      null
-    );
-  }
-
+  // Idempotent and scoped: logged-in student unlocks stay isolated to that student
   if (sid) {
     const sMap = loadAllArenaStats(sid);
-    const sPrev = sMap[gameKey] ?? emptyStats();
+    const sPrev = normalizeStats(sMap[gameKey]);
     if (!sPrev.unlocked) {
       saveAllArenaStats(
         { ...sMap, [gameKey]: { ...sPrev, unlocked: true, lastPlayedAt: now } },
         sid
       );
     }
+    return;
+  }
+
+  const guestMap = loadAllArenaStats(null);
+  const gPrev = normalizeStats(guestMap[gameKey]);
+  if (!gPrev.unlocked) {
+    saveAllArenaStats(
+      { ...guestMap, [gameKey]: { ...gPrev, unlocked: true, lastPlayedAt: now } },
+      null
+    );
   }
 }
 
@@ -162,7 +188,7 @@ export function recordArenaWin(gameKey: string, tier: ArenaTier): GameArenaStats
   const now = new Date().toISOString();
   const sid = getActiveStudent()?.id ?? null;
   const map = loadAllArenaStats(sid);
-  const prev = map[gameKey] ?? emptyStats();
+  const prev = normalizeStats(map[gameKey]);
   const next: GameArenaStats = {
     unlocked: true,
     arenaPlays: prev.arenaPlays + 1,
@@ -230,11 +256,12 @@ export function getAllDetailedGameProgress(studentId?: string | null): DetailedG
         ? middleMap
         : highschoolMap;
     const arr = Array.isArray(src[item.tabId]) ? src[item.tabId] : [];
-    const basicDone = Math.min(
-      BASIC_LEVEL_TARGET,
-      arr.filter((id) => typeof id === "number" && id >= 1 && id <= BASIC_LEVEL_TARGET).length
+    const uniqueValidIds = new Set(
+      arr.filter((id) => typeof id === "number" && Number.isInteger(id) && id >= 1 && id <= BASIC_LEVEL_TARGET)
     );
-    const st = sStats[item.gameKey] ?? gStats[item.gameKey] ?? emptyStats();
+    const basicDone = Math.min(BASIC_LEVEL_TARGET, uniqueValidIds.size);
+    const rawSt = sid ? sStats[item.gameKey] : gStats[item.gameKey];
+    const st = normalizeStats(rawSt);
     const arenaUnlocked = st.unlocked || basicDone >= BASIC_LEVEL_TARGET;
     return {
       item,
